@@ -12,5 +12,5 @@ dependencyResolutionManagement {
         mavenCentral()
     }
 }
-rootProject.name = "Kantong"
+rootProject.name = "Catet"
 include(":app")

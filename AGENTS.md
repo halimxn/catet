@@ -9,7 +9,7 @@ Baca file ini **sebelum mengubah apa pun**. Semua aturan di sini sudah disetujui
 - **Nama:** `catet` (selalu huruf kecil di wordmark). Slogan: "Catet dulu, aman kemudian."
 - **Fungsi:** pencatat keuangan harian untuk pengguna Indonesia (Rupiah, bahasa Indonesia). Fokus utama: sisa uang bulan ini, jatah harian dari anggaran, dan riwayat yang mudah dibaca.
 - **Platform:** Android, Kotlin + Jetpack Compose + Room. minSdk 26. Rilis R8, ditandatangani debug key.
-- **ID aplikasi tetap `id.kantong.app`** dan paket kode tetap `id.kantong.app`. JANGAN diganti: menggantinya membuat aplikasi terpasang sebagai aplikasi baru dan data pengguna hilang.
+- **ID aplikasi dan paket kode: `id.catet.app`** (sejak v3.8.0, sebelumnya `id.kantong.app`; diganti atas keputusan pemilik). JANGAN diganti lagi: mengganti ID membuat aplikasi terpasang sebagai aplikasi baru dan data tidak ikut pindah. File cadangan tetap memakai kunci `"app": "kantong"` supaya cadangan lama bisa dipulihkan; database `catet.db`, preferensi `catet_prefs`.
 - **Referensi desain utama:** "R89" (Dribbble "pennykin", aplikasi uang saku keluarga): latar krem, hijau tua, kartu besar pastel (kuning, pink, sage), ikon dua warna. Fungsi dan alurnya mengikuti aplikasi "Meow Expense" (buku kas, subkategori, reimburse, bookmark, anggaran per periode, berulang).
 - **Mockup final:** folder `desain/`
   - `1-Beranda.png`
@@ -112,7 +112,7 @@ Baca file ini **sebelum mengubah apa pun**. Semua aturan di sini sudah disetujui
 
 ## 4. Navigasi dan alur ketuk
 
-**Tab bawah** (`ui/KantongApp.kt`):
+**Tab bawah** (`ui/CatetApp.kt`):
 - Empat tab: Beranda, Laporan, Aset, Saya.
 - Kapsul mengambang putih (`K.Tile`, tinggi 64dp, radius 32dp, margin samping 20dp, bayangan lembut) di atas gradasi krem. Tab aktif: pil kuning 54x30 di belakang ikon + label hijau ExtraBold; tab lain abu #9C968A.
 - Tidak ada tombol + mengambang.
@@ -292,7 +292,7 @@ export JAVA_HOME="D:/AndroidDev/jdk17"
 **Pasang:**
 - Perintah: `D:/AndroidDev/sdk/platform-tools/adb.exe install -r app/build/outputs/apk/release/app-release.apk`
 - HP OPPO menampilkan layar "Lanjutkan pemasangan"; ketuk tombolnya (sekitar 360,1368).
-- **Sebelum mengetuk lewat `adb shell input`, pastikan `dumpsys window` → `mCurrentFocus` berisi `id.kantong.app`.** Aplikasi lain bisa sedang terbuka di depan.
+- **Sebelum mengetuk lewat `adb shell input`, pastikan `dumpsys window` → `mCurrentFocus` berisi `id.catet.app`.** Aplikasi lain bisa sedang terbuka di depan.
 - Jangan mengubah setelan sistem HP dan jangan memasukkan PIN pengguna.
 
 ## 9. Cara kerja yang diharapkan

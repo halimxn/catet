@@ -10,8 +10,8 @@ description: Build APK rilis catet, pasang ke HP lewat adb, lalu ambil tangkapan
    `D:/AndroidDev/sdk/platform-tools/adb.exe install -r app/build/outputs/apk/release/app-release.apk`
    Di HP OPPO, ketuk "Lanjutkan pemasangan" (sekitar 360,1368).
 4. Buka aplikasi:
-   `adb shell am start -n id.kantong.app/.MainActivity`
-5. Sebelum setiap `adb shell input tap/swipe`, cek bahwa `adb shell dumpsys window | grep mCurrentFocus` berisi `id.kantong.app`. Kalau tidak, berhenti.
+   `adb shell am start -n id.catet.app/.MainActivity`
+5. Sebelum setiap `adb shell input tap/swipe`, cek bahwa `adb shell dumpsys window | grep mCurrentFocus` berisi `id.catet.app`. Kalau tidak, berhenti.
 6. Ambil tangkapan layar:
    `adb exec-out screencap -p > layar.png`
    Bandingkan dengan file di `desain/`.

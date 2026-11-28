@@ -6,15 +6,15 @@ plugins {
 }
 
 android {
-    namespace = "id.kantong.app"
+    namespace = "id.catet.app"
     compileSdk = 35
 
     defaultConfig {
-        applicationId = "id.kantong.app"
+        applicationId = "id.catet.app"
         minSdk = 26
         targetSdk = 35
-        versionCode = 37
-        versionName = "3.7.0"
+        versionCode = 38
+        versionName = "3.8.0"
     }
 
     buildTypes {

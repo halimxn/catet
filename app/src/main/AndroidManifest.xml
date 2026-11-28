@@ -39,7 +39,7 @@
         android:roundIcon="@mipmap/ic_launcher"
         android:label="@string/app_name"
         android:supportsRtl="true"
-        android:theme="@style/Theme.Kantong">
+        android:theme="@style/Theme.Catet">
         <activity
             android:name=".MainActivity"
             android:exported="true"
@@ -90,7 +90,7 @@
         </receiver>
         <provider
             android:name="androidx.core.content.FileProvider"
-            android:authorities="id.kantong.app.files"
+            android:authorities="id.catet.app.files"
             android:exported="false"
             android:grantUriPermissions="true">
             <meta-data android:name="android.support.FILE_PROVIDER_PATHS" android:resource="@xml/file_paths" />
