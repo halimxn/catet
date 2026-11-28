@@ -133,7 +133,7 @@ The visual style follows the "R89" reference: warm cream background, deep green 
 ## Project structure
 
 ```
-id.kantong.app
+id.catet.app
 ├── MainActivity.kt          Single activity, density scaled to a 390dp layout
 ├── data/
 │   ├── Model.kt             Room entities, DAOs, migrations
@@ -143,13 +143,13 @@ id.kantong.app
 │   ├── Format.kt            Rupiah and date formatting
 │   └── ViewPeriod.kt        Month shared by Beranda and Laporan
 └── ui/
-    ├── KantongApp.kt        Navigation and floating bottom bar
+    ├── CatetApp.kt          Navigation and floating bottom bar
     ├── theme/Theme.kt       Design tokens (K) and typography
     ├── components/          Cards, sheets, charts, icons, pickers
     └── screens/             Beranda, Tambah, Laporan, Aset, Saya and sub-screens
 ```
 
-The application ID stays `id.kantong.app` so existing installs keep their data.
+The application ID is `id.catet.app` (since 3.8.0; earlier builds were `id.kantong.app`). Moving from an old install: Cadangkan in the old app, install the new one, then Pulihkan. Backup files keep `"app": "kantong"` so old backups still restore.
 
 ## Build
 

@@ -9,6 +9,6 @@ trigger: always_on
 - Warna hanya dari token `K` (`ui/theme/Theme.kt`), font Nunito, ikon dengan `CatIcon(key)`, komponen dari `ui/components/Catet.kt` dan `Meow.kt`.
 - Tidak boleh ada babi dalam bentuk apa pun (gambar, ikon, kata "celengan"/"celeng"). Tidak boleh ada maskot.
 - Teks UI dalam bahasa Indonesia. Nominal ditulis "Rp7.004.500"; di daftar tanpa "Rp".
-- Jangan mengganti `applicationId`/paket `id.kantong.app`. Perubahan database wajib memakai Migration.
+- Jangan mengganti `applicationId`/paket `id.catet.app`. Perubahan database wajib memakai Migration.
 - Jangan menghapus fitur yang sudah ada; boleh dipindah asal tetap terjangkau.
 - Setiap perubahan tampilan dicek di HP (lebar ±360dp) dan dibandingkan dengan mockup sebelum dinyatakan selesai.
