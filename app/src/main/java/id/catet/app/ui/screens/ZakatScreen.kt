@@ -115,12 +115,12 @@ fun ZakatScreen(d: AppData, vm: AppViewModel, nav: Nav) {
     val nisab = gold * NISAB_GRAM
     val haulFrom = Prefs.haulStart.takeIf { it > 0 }?.let { s -> var x = s; val now = System.currentTimeMillis(); while (x + YEAR_MS <= now) x += YEAR_MS; x } ?: (System.currentTimeMillis() - YEAR_MS)
     val zakatPaidYear = d.allTxns.filter { isZakat(d, it) && it.time >= haulFrom }.sumOf { it.amount }
-    val maalDue = if (nisab > 0 && total >= nisab) (total * 25 / 1000 - zakatPaidYear).coerceAtLeast(0) else 0L
-    val monthStart = startOfMonth()
+    val maalDue = zakatDue(total, nisab, zakatPaidYear)
+    val monthStart = id.catet.app.data.cycleStart()
     val income = d.allTxns.filter { it.kind == "in" && it.time >= monthStart }.sumOf { it.amount }
     val incomeNisab = nisab / 12
     val zakatPaidMonth = d.allTxns.filter { isZakat(d, it) && it.time >= monthStart }.sumOf { it.amount }
-    val incomeDue = if (incomeNisab > 0 && income >= incomeNisab) (income * 25 / 1000 - zakatPaidMonth).coerceAtLeast(0) else 0L
+    val incomeDue = zakatDue(income, incomeNisab, zakatPaidMonth)
     val sedekahMonth = d.allTxns.filter { isSedekah(d, it) && it.time >= monthStart }.sumOf { it.amount }
     val target = Prefs.sedekahTarget
     val history = d.allTxns.filter { isZakat(d, it) || isSedekah(d, it) }.sortedByDescending { it.time }.take(5)
@@ -203,7 +203,7 @@ fun ZakatScreen(d: AppData, vm: AppViewModel, nav: Nav) {
             RedButton("Catat sedekah", Modifier.weight(1.3f)) { giving = true }
         }
         Text(
-            "Perkiraan sesuai pedoman BAZNAS (2,5%, nisab 85 g emas).", fontSize = 11.5.sp, fontWeight = FontWeight.SemiBold, color = K.Muted,
+            "Perkiraan sesuai pedoman BAZNAS (2,5%, nisab 85 g emas).", fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = K.Muted,
             textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth().padding(top = 12.dp, bottom = 40.dp),
         )
     }
@@ -216,7 +216,7 @@ fun ZakatScreen(d: AppData, vm: AppViewModel, nav: Nav) {
 
 @Composable
 private fun StatusChip(text: String, color: Color) {
-    Text(text, fontSize = 11.5.sp, fontWeight = FontWeight.ExtraBold, color = color, modifier = Modifier.clip(RoundedCornerShape(50)).background(K.Tile).padding(horizontal = 10.dp, vertical = 4.dp))
+    Text(text, fontSize = 12.sp, fontWeight = FontWeight.ExtraBold, color = color, modifier = Modifier.clip(RoundedCornerShape(50)).background(K.Tile).padding(horizontal = 10.dp, vertical = 4.dp))
 }
 
 @Composable
@@ -264,7 +264,7 @@ private fun CharitySheet(d: AppData, vm: AppViewModel, zakat: Boolean, suggestMa
             Column(Modifier.padding(top = 12.dp).fillMaxWidth().clip(RoundedCornerShape(26.dp)).background(K.Yellow).padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 NumField("Jumlah", amount, { amount = it }, Modifier.fillMaxWidth())
                 if (!zakat) Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(K.Tile).padding(horizontal = 12.dp, vertical = 8.dp)) {
-                    Text("Catatan (opsional)", fontSize = 11.5.sp, fontWeight = FontWeight.SemiBold, color = K.OnYellow)
+                    Text("Catatan (opsional)", fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = K.OnYellow)
                     androidx.compose.foundation.text.BasicTextField(
                         value = note, onValueChange = { note = it.take(40) }, singleLine = true,
                         textStyle = androidx.compose.ui.text.TextStyle(fontSize = 17.sp, fontWeight = FontWeight.ExtraBold, color = K.Ink),
@@ -309,3 +309,7 @@ private fun TargetSheet(initial: Long, onDismiss: () -> Unit, onSave: (Long) -> 
         }
     }
 }
+
+/** Zakat still due: 2.5% of [amount] once it reaches [nisab] (0 = unknown gold price), minus what was already [paid]. */
+internal fun zakatDue(amount: Long, nisab: Long, paid: Long): Long =
+    if (nisab > 0 && amount >= nisab) (amount * 25 / 1000 - paid).coerceAtLeast(0) else 0L

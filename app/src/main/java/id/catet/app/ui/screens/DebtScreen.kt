@@ -153,7 +153,7 @@ fun DebtsScreen(d: AppData, vm: AppViewModel, nav: Nav) {
                                 if (hidden) "•••••" else (if (lend(s.debt)) "+" else "−") + (if (s.done) s.debt.amount else s.remaining).grouped(),
                                 fontSize = 15.sp, fontWeight = FontWeight.ExtraBold, color = if (s.done) K.Muted else tint(s.debt),
                             )
-                            Text(if (s.done) "lunas" else if (s.paid > 0) "dari ${s.debt.amount.grouped()}" else "sisa", fontSize = 11.5.sp, fontWeight = FontWeight.SemiBold, color = K.Muted)
+                            Text(if (s.done) "lunas" else if (s.paid > 0) "dari ${s.debt.amount.grouped()}" else "sisa", fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = K.Muted)
                         }
                     }
                 }
@@ -207,7 +207,7 @@ fun DebtDetailScreen(d: AppData, vm: AppViewModel, nav: Nav, id: Long) {
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Column(Modifier.weight(1f)) {
-                    Text(if (x.installments > 0) "Cicilan berikutnya" else "Jatuh tempo", fontSize = 11.5.sp, fontWeight = FontWeight.SemiBold, color = K.Muted)
+                    Text(if (x.installments > 0) "Cicilan berikutnya" else "Jatuh tempo", fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = K.Muted)
                     Text("${if (hidden) "•••" else "Rp" + s.nextAmount.grouped()} · ${fmt(s.nextDue, "d MMM")}", fontSize = 15.sp, fontWeight = FontWeight.ExtraBold, color = K.Ink)
                 }
                 if (s.overdueDays > 0) Text("lewat ${s.overdueDays} hari", fontSize = 12.sp, fontWeight = FontWeight.ExtraBold, color = K.Danger)
@@ -228,7 +228,7 @@ fun DebtDetailScreen(d: AppData, vm: AppViewModel, nav: Nav, id: Long) {
                         Spacer(Modifier.width(10.dp))
                         Column(Modifier.weight(1f)) {
                             Text(fmt(it.due, "d MMM yyyy"), fontSize = 14.sp, fontWeight = FontWeight.ExtraBold, color = K.Ink)
-                            if (late) Text("belum dibayar", fontSize = 11.5.sp, fontWeight = FontWeight.Bold, color = K.Danger)
+                            if (late) Text("belum dibayar", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = K.Danger)
                         }
                         Text(if (hidden) "•••" else it.amount.grouped(), fontSize = 14.sp, fontWeight = FontWeight.ExtraBold, color = if (it.paid) K.Muted else K.Ink)
                     }
@@ -290,11 +290,11 @@ private fun accountOf(d: AppData, txnId: Long): String {
 @Composable
 private fun HistRow(tag: String, bg: Color, fg: Color, title: String, sub: String, onClick: () -> Unit) {
     Row(Modifier.fillMaxWidth().pressable(onClick).padding(vertical = 11.dp), verticalAlignment = Alignment.CenterVertically) {
-        Text(tag, fontSize = 11.5.sp, fontWeight = FontWeight.ExtraBold, color = fg, modifier = Modifier.clip(RoundedCornerShape(50)).background(bg).padding(horizontal = 9.dp, vertical = 3.dp))
+        Text(tag, fontSize = 12.sp, fontWeight = FontWeight.ExtraBold, color = fg, modifier = Modifier.clip(RoundedCornerShape(50)).background(bg).padding(horizontal = 9.dp, vertical = 3.dp))
         Spacer(Modifier.width(10.dp))
         Column(Modifier.weight(1f)) {
             Text(title, fontSize = 14.sp, fontWeight = FontWeight.ExtraBold, color = K.Ink, maxLines = 1)
-            Text(sub, fontSize = 11.5.sp, fontWeight = FontWeight.SemiBold, color = K.Muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(sub, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = K.Muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
     }
 }
@@ -312,7 +312,7 @@ private fun AccountChips(d: AppData, selected: Long, onPick: (Long) -> Unit) {
 @Composable
 private fun TextBox(label: String, value: String, onChange: (String) -> Unit, hint: String, modifier: Modifier = Modifier) {
     Column(modifier.clip(RoundedCornerShape(16.dp)).background(K.Tile).padding(horizontal = 12.dp, vertical = 8.dp)) {
-        Text(label, fontSize = 11.5.sp, fontWeight = FontWeight.SemiBold, color = K.OnYellow)
+        Text(label, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = K.OnYellow)
         Box {
             if (value.isEmpty()) Text(hint, fontSize = 17.sp, fontWeight = FontWeight.Bold, color = K.Muted.copy(alpha = 0.5f))
             BasicTextField(

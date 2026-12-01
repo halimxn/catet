@@ -1,5 +1,9 @@
 package id.catet.app.ui.components
 
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
@@ -56,6 +60,11 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import id.catet.app.ui.theme.K
 import id.catet.app.ui.theme.Tone
+
+/** [pressable] for a tap target that shows only an icon: [label] is read out by TalkBack. */
+@Composable
+fun Modifier.pressable(label: String, onClick: () -> Unit): Modifier =
+    this.semantics(mergeDescendants = true) { contentDescription = label; role = Role.Button }.pressable(onClick)
 
 /** Soft press feedback (scale 0.96) used by every tappable surface. */
 @Composable

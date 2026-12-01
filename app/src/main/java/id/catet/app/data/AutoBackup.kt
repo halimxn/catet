@@ -40,8 +40,8 @@ object AutoBackup {
         val uriText = Prefs.autoBackupUri
         if (uriText.isEmpty()) return "Belum ada file dipilih"
         val uri = Uri.parse(uriText)
-        val data = dataJson(ctx)
-        val sig = signature(data)
+        val data = Backup.json(ctx)
+        val sig = Backup.signature(data)
         if (!force && sig == Prefs.backupSig && Prefs.backupError.isEmpty()) return null
         val hasPermission = ctx.contentResolver.persistedUriPermissions.any { it.uri == uri && it.isWritePermission }
         val error: String? = if (!hasPermission) "izin file hilang" else try {
@@ -114,24 +114,6 @@ object AutoBackup {
         } catch (_: Exception) {
         }
     }
-
-    /** Same structure as [AppViewModel.exportTo], without "exportedAt" (added at write time). */
-    private suspend fun dataJson(ctx: Context): JSONObject {
-        val dao = Db.get(ctx).dao()
-        val root = JSONObject().put("app", "kantong").put("version", 2)
-        root.put("accounts", JSONArray(dao.allAccounts().sortedBy { it.id }.map { JSONObject().put("id", it.id).put("name", it.name).put("type", it.type).put("openingBalance", it.openingBalance).put("tone", it.tone).put("icon", it.icon).put("remark", it.remark) }))
-        root.put("categories", JSONArray(dao.allCategories().sortedBy { it.id }.map { JSONObject().put("id", it.id).put("name", it.name).put("icon", it.icon).put("tone", it.tone).put("kind", it.kind).put("budget", it.budget).put("sortOrder", it.sortOrder).put("parentId", it.parentId) }))
-        root.put("transactions", JSONArray(dao.allTransactions().sortedBy { it.id }.map { JSONObject().put("id", it.id).put("amount", it.amount).put("kind", it.kind).put("categoryId", it.categoryId ?: JSONObject.NULL).put("accountId", it.accountId).put("toAccountId", it.toAccountId ?: JSONObject.NULL).put("merchant", it.merchant).put("note", it.note).put("time", it.time).put("ledgerId", it.ledgerId).put("reimburse", it.reimburse).put("starred", it.starred).put("fee", it.fee) }))
-        root.put("ledgers", JSONArray(dao.allLedgers().sortedBy { it.id }.map { JSONObject().put("id", it.id).put("name", it.name).put("icon", it.icon).put("tone", it.tone).put("archived", it.archived).put("sortOrder", it.sortOrder) }))
-        root.put("budgets", JSONArray(dao.allBudgets().sortedBy { it.id }.map { JSONObject().put("id", it.id).put("name", it.name).put("period", it.period).put("categoryIds", it.categoryIds).put("amount", it.amount).put("start", it.start).put("end", it.end) }))
-        root.put("goals", JSONArray(dao.allGoals().sortedBy { it.id }.map { JSONObject().put("id", it.id).put("name", it.name).put("icon", it.icon).put("tone", it.tone).put("target", it.target).put("saved", it.saved).put("deadline", it.deadline ?: JSONObject.NULL) }))
-        root.put("bills", JSONArray(dao.allBills().sortedBy { it.id }.map { JSONObject().put("id", it.id).put("name", it.name).put("amount", it.amount).put("dueDay", it.dueDay).put("categoryId", it.categoryId ?: JSONObject.NULL).put("icon", it.icon).put("tone", it.tone).put("paidMonthKey", it.paidMonthKey) }))
-        return root
-    }
-
-    /** Hash of the whole data (any edit changes it, not only counts and sums). */
-    private fun signature(data: JSONObject): String =
-        MessageDigest.getInstance("SHA-256").digest(data.toString().toByteArray()).joinToString("") { "%02x".format(it) }
 
     // ---------- CSV export (Excel / Google Sheets) ----------
 

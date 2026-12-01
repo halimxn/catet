@@ -49,6 +49,8 @@ object Prefs {
     private var _reminderMinute by mutableIntStateOf(0)
     private var _pinHash by mutableStateOf("")
     private var _pinSalt by mutableStateOf("")
+    private var _pinFails by mutableIntStateOf(0)
+    private var _pinWaitUntil by mutableLongStateOf(0L)
 
     fun init(ctx: Context) {
         val p = ctx.getSharedPreferences("catet_prefs", Context.MODE_PRIVATE).also { sp = it }
@@ -86,6 +88,9 @@ object Prefs {
         _reminderMinute = p.getInt("reminder_minute", 0)
         _pinHash = p.getString("pin_hash", "") ?: ""
         _pinSalt = p.getString("pin_salt", "") ?: ""
+        _pinFails = p.getInt("pin_fails", 0)
+        _pinWaitUntil = p.getLong("pin_wait_until", 0L)
+        Cycle.payday = p.getInt("payday", 1)
     }
 
     /** For code that can run without MainActivity (broadcast receivers, background work). */
@@ -170,4 +175,10 @@ object Prefs {
     // Kunci aplikasi: salted SHA-256 of the 4-digit PIN ("" = no lock).
     var pinHash: String get() = _pinHash; set(v) { _pinHash = v; put("pin_hash", v) }
     var pinSalt: String get() = _pinSalt; set(v) { _pinSalt = v; put("pin_salt", v) }
+    /** Wrong PIN attempts in a row, and until when (wall clock) new attempts are refused. */
+    var pinFails: Int get() = _pinFails; set(v) { _pinFails = v; put("pin_fails", v) }
+    var pinWaitUntil: Long get() = _pinWaitUntil; set(v) { _pinWaitUntil = v; sp?.edit()?.putLong("pin_wait_until", v)?.apply() }
+
+    /** Day of the month the money month starts (gajian), 1–28; 1 = calendar month. See [Cycle]. */
+    var payday: Int get() = Cycle.payday; set(v) { Cycle.payday = v.coerceIn(1, 28); put("payday", Cycle.payday) }
 }

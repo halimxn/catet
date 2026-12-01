@@ -1,5 +1,7 @@
 package id.catet.app.data
 
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.getValue
 import kotlinx.coroutines.flow.collectLatest
 
 import android.app.Application
@@ -103,16 +105,16 @@ data class AppData(
     val reimbursed: List<Txn> get() = allTxns.filter { it.reimburse == 2 }
     val starred: List<Txn> get() = allTxns.filter { it.starred }
 
-    private val monthStart get() = startOfMonth()
-    val monthTxns: List<Txn> get() = txns.filter { it.time >= monthStart }
+    private val monthStart get() = cycleStart()
+    val monthTxns: List<Txn> get() = monthStart.let { s -> val e = cycleEnd(s); txns.filter { it.time in s until e } }
     val spentMonth: Long get() = monthTxns.filter { it.kind == "out" }.sumOf { it.amount }
     val incomeMonth: Long get() = monthTxns.filter { it.kind == "in" }.sumOf { it.amount }
     val spentToday: Long get() = txns.filter { it.kind == "out" && it.time >= startOfDay() }.sumOf { it.amount }
     val budgetTotal: Long get() = budgets.filter { it.period == "month" }.sumOf { limitOf(it) }
     val leftToSpend: Long get() = (budgetTotal - spentMonth)
     val safePerDay: Long get() {
-        val daysLeft = (daysInMonth() - dayOfMonth() + 1).coerceAtLeast(1)
-        return (leftToSpend / daysLeft).coerceAtLeast(0)
+        // rounded down to Rp500: easier to read, never more than what is really left
+        return (leftToSpend / cycleDaysLeft() / 500 * 500).coerceAtLeast(0)
     }
 
     fun category(id: Long?): Category? = categories.firstOrNull { it.id == id }
@@ -136,11 +138,11 @@ data class AppData(
     val totalBalance: Long get() = accounts.sumOf { balanceOf(it) }
     val savedInGoals: Long get() = goals.sumOf { it.saved }
 
-    /** Spending per day of the current month, index 0 = day 1, up to today. */
+    /** Spending per day of the current money month, index 0 = its first day, up to today. */
     val dailySpend: List<Long> get() {
-        val today = dayOfMonth()
+        val today = cycleDay()
         val arr = LongArray(today)
-        monthTxns.filter { it.kind == "out" }.forEach { val d = dayOfMonth(it.time) - 1; if (d in arr.indices) arr[d] += it.amount }
+        monthTxns.filter { it.kind == "out" }.forEach { val d = cycleDay(it.time) - 1; if (d in arr.indices) arr[d] += it.amount }
         return arr.toList()
     }
 }
@@ -198,7 +200,13 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     fun saveDetected(x: Detected, categoryId: Long?, accountId: Long) =
         viewModelScope.launch(Dispatchers.IO) { Detector.save(getApplication(), x.id, categoryId, accountId) }
     fun skipDetected(ids: List<Long>) = viewModelScope.launch(Dispatchers.IO) { ids.forEach { Detector.skip(getApplication(), it) } }
-    fun deleteTxn(t: Txn) = viewModelScope.launch(Dispatchers.IO) { dao.deleteTxn(t) }
+    /** The record deleted last, offered back for a few seconds ("Urungkan"); null when there is nothing to undo. */
+    var undoTxn by androidx.compose.runtime.mutableStateOf<Txn?>(null)
+        private set
+    fun deleteTxn(t: Txn) { undoTxn = t; viewModelScope.launch(Dispatchers.IO) { dao.deleteTxn(t) } }
+    /** Puts the last deleted record back with its own id, so links to it stay valid. */
+    fun undoDelete() { val t = undoTxn ?: return; undoTxn = null; viewModelScope.launch(Dispatchers.IO) { dao.upsertTxn(t) } }
+    fun dismissUndo() { undoTxn = null }
     fun saveCategory(c: Category) = viewModelScope.launch(Dispatchers.IO) { dao.upsertCategory(c) }
     fun saveGoal(g: Goal) = viewModelScope.launch(Dispatchers.IO) { dao.upsertGoal(g) }
     fun saveAccount(a: Account) = viewModelScope.launch(Dispatchers.IO) { dao.upsertAccount(a) }
@@ -332,46 +340,13 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     // ---------- Backup: one JSON file the user saves anywhere via the system picker (e.g. Google Drive). ----------
 
     suspend fun exportTo(uri: Uri) = withContext(Dispatchers.IO) {
-        val root = JSONObject().put("app", "kantong").put("version", 2).put("exportedAt", System.currentTimeMillis())
-        root.put("accounts", JSONArray(dao.allAccounts().map { JSONObject().put("id", it.id).put("name", it.name).put("type", it.type).put("openingBalance", it.openingBalance).put("tone", it.tone).put("icon", it.icon).put("remark", it.remark) }))
-        root.put("categories", JSONArray(dao.allCategories().map { JSONObject().put("id", it.id).put("name", it.name).put("icon", it.icon).put("tone", it.tone).put("kind", it.kind).put("budget", it.budget).put("sortOrder", it.sortOrder).put("parentId", it.parentId) }))
-        root.put("transactions", JSONArray(dao.allTransactions().map { JSONObject().put("id", it.id).put("amount", it.amount).put("kind", it.kind).put("categoryId", it.categoryId ?: JSONObject.NULL).put("accountId", it.accountId).put("toAccountId", it.toAccountId ?: JSONObject.NULL).put("merchant", it.merchant).put("note", it.note).put("time", it.time).put("ledgerId", it.ledgerId).put("reimburse", it.reimburse).put("starred", it.starred).put("fee", it.fee).put("photo", it.photo).put("items", it.items) }))
-        root.put("ledgers", JSONArray(dao.allLedgers().map { JSONObject().put("id", it.id).put("name", it.name).put("icon", it.icon).put("tone", it.tone).put("archived", it.archived).put("sortOrder", it.sortOrder) }))
-        root.put("budgets", JSONArray(dao.allBudgets().map { JSONObject().put("id", it.id).put("name", it.name).put("period", it.period).put("categoryIds", it.categoryIds).put("amount", it.amount).put("start", it.start).put("end", it.end).put("rollover", it.rollover).put("rolloverOver", it.rolloverOver) }))
-        root.put("holdings", JSONArray(dao.allHoldings().map { JSONObject().put("id", it.id).put("kind", it.kind).put("code", it.code).put("name", it.name).put("lastPrice", it.lastPrice).put("prevClose", it.prevClose).put("priceTime", it.priceTime).put("targetPrice", it.targetPrice).put("accountId", it.accountId).put("coupon", it.coupon) }))
-        root.put("invTxns", JSONArray(dao.allInvTxns().map { JSONObject().put("id", it.id).put("holdingId", it.holdingId).put("type", it.type).put("qty", it.qty).put("price", it.price).put("fee", it.fee).put("time", it.time).put("txnId", it.txnId) }))
-        root.put("debts", JSONArray(dao.allDebts().map { JSONObject().put("id", it.id).put("person", it.person).put("direction", it.direction).put("amount", it.amount).put("time", it.time).put("dueDate", it.dueDate).put("note", it.note).put("installments", it.installments).put("firstDue", it.firstDue).put("settled", it.settled).put("txnId", it.txnId).put("sourceTxnId", it.sourceTxnId) }))
-        root.put("debtPays", JSONArray(dao.allDebtPays().map { JSONObject().put("id", it.id).put("debtId", it.debtId).put("amount", it.amount).put("time", it.time).put("txnId", it.txnId) }))
-        root.put("goals", JSONArray(dao.allGoals().map { JSONObject().put("id", it.id).put("name", it.name).put("icon", it.icon).put("tone", it.tone).put("target", it.target).put("saved", it.saved).put("deadline", it.deadline ?: JSONObject.NULL) }))
-        root.put("bills", JSONArray(dao.allBills().map { JSONObject().put("id", it.id).put("name", it.name).put("amount", it.amount).put("dueDay", it.dueDay).put("categoryId", it.categoryId ?: JSONObject.NULL).put("icon", it.icon).put("tone", it.tone).put("paidMonthKey", it.paidMonthKey) }))
+        val root = Backup.json(getApplication()).put("exportedAt", System.currentTimeMillis())
         getApplication<Application>().contentResolver.openOutputStream(uri, "wt")!!.use { it.write(root.toString(2).toByteArray()) }
     }
 
     /** Replaces all data with the backup's content. Throws if the file is not a catet backup. */
     suspend fun importFrom(uri: Uri) = withContext(Dispatchers.IO) {
         val text = getApplication<Application>().contentResolver.openInputStream(uri)!!.use { it.readBytes().decodeToString() }
-        val root = JSONObject(text)
-        require(root.optString("app") == "kantong") { "Bukan file backup catet" }
-        fun JSONObject.longOrNull(k: String): Long? = if (isNull(k)) null else getLong(k)
-        fun arr(k: String): List<JSONObject> = root.getJSONArray(k).let { a -> (0 until a.length()).map { a.getJSONObject(it) } }
-        fun arrOrEmpty(k: String): List<JSONObject> = if (root.has(k)) arr(k) else emptyList()
-        val accounts = arr("accounts").map { Account(it.getLong("id"), it.getString("name"), it.getString("type"), it.getLong("openingBalance"), it.optString("tone", "SKY"), it.optString("icon"), it.optString("remark")) }
-        val cats = arr("categories").map { Category(it.getLong("id"), it.getString("name"), it.getString("icon"), it.getString("tone"), it.getString("kind"), it.getLong("budget"), it.optInt("sortOrder"), it.optLong("parentId")) }
-        val txns = arr("transactions").map { Txn(it.getLong("id"), it.getLong("amount"), it.getString("kind"), it.longOrNull("categoryId"), it.getLong("accountId"), it.longOrNull("toAccountId"), it.optString("merchant"), it.optString("note"), it.getLong("time"), it.optLong("ledgerId", 1), it.optInt("reimburse"), it.optBoolean("starred"), it.optLong("fee"), it.optString("photo"), it.optString("items")) }
-        val ledgers = arrOrEmpty("ledgers").map { Ledger(it.getLong("id"), it.getString("name"), it.getString("icon"), it.getString("tone"), it.optBoolean("archived"), it.optInt("sortOrder")) }.ifEmpty { Seed.ledgers() }
-        val budgets = arrOrEmpty("budgets").map { Budget(it.getLong("id"), it.getString("name"), it.getString("period"), it.getString("categoryIds"), it.getLong("amount"), it.optLong("start"), it.optLong("end"), it.optInt("rollover"), it.optInt("rolloverOver")) }
-            .ifEmpty { cats.filter { it.kind == "out" && it.budget > 0 }.map { Budget(name = it.name, period = "month", categoryIds = it.id.toString(), amount = it.budget) } }
-        val goals = arr("goals").map { Goal(it.getLong("id"), it.getString("name"), it.getString("icon"), it.getString("tone"), it.getLong("target"), it.getLong("saved"), it.longOrNull("deadline")) }
-        val bills = arr("bills").map { Bill(it.getLong("id"), it.getString("name"), it.getLong("amount"), it.getInt("dueDay"), it.longOrNull("categoryId"), it.getString("icon"), it.getString("tone"), it.optInt("paidMonthKey")) }
-        dao.clearTxns(); dao.clearBills(); dao.clearGoals(); dao.clearCategories(); dao.clearAccounts(); dao.clearLedgers(); dao.clearBudgets()
-        dao.insertAccounts(accounts); dao.insertCategories(cats); dao.insertTxns(txns); dao.insertGoals(goals); dao.insertBills(bills)
-        dao.insertLedgers(ledgers); dao.insertBudgets(budgets)
-        val holdings = arrOrEmpty("holdings").map { Holding(it.getLong("id"), it.getString("kind"), it.getString("code"), it.getString("name"), it.optLong("lastPrice"), it.optLong("prevClose"), it.optLong("priceTime"), it.optLong("targetPrice"), it.optLong("accountId"), it.optDouble("coupon", 0.0)) }
-        val invTxns = arrOrEmpty("invTxns").map { InvTxn(it.getLong("id"), it.getLong("holdingId"), it.getString("type"), it.getDouble("qty"), it.getLong("price"), it.optLong("fee"), it.getLong("time"), it.optLong("txnId")) }
-        dao.clearHoldings(); dao.clearInvTxns(); dao.insertHoldings(holdings); dao.insertInvTxns(invTxns)
-        val debts = arrOrEmpty("debts").map { Debt(it.getLong("id"), it.getString("person"), it.getString("direction"), it.getLong("amount"), it.getLong("time"), it.optLong("dueDate"), it.optString("note"), it.optInt("installments"), it.optLong("firstDue"), it.optInt("settled"), it.optLong("txnId"), it.optLong("sourceTxnId")) }
-        val pays = arrOrEmpty("debtPays").map { DebtPay(it.getLong("id"), it.getLong("debtId"), it.getLong("amount"), it.getLong("time"), it.optLong("txnId")) }
-        dao.clearDebts(); dao.clearDebtPays(); dao.insertDebts(debts); dao.insertDebtPays(pays)
-        dao.clearDetected()
+        Backup.restore(getApplication(), text)
     }
 }

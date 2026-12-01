@@ -32,6 +32,7 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.CloudDownload
+import androidx.compose.material.icons.rounded.Event
 import androidx.compose.material.icons.rounded.CloudOff
 import androidx.compose.material.icons.rounded.CloudSync
 import androidx.compose.material.icons.rounded.CloudUpload
@@ -53,6 +54,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
@@ -122,6 +124,7 @@ fun SettingsScreen(d: AppData, vm: AppViewModel, nav: Nav) {
     var about by remember { mutableStateOf(false) }
     var style by remember { mutableStateOf(false) }
     var widgets by remember { mutableStateOf(false) }
+    var payday by remember { mutableStateOf(false) }
     var budget by remember { mutableStateOf(false) }
     var confirmRestore by remember { mutableStateOf(false) }
     var status by remember { mutableStateOf<BackupStatus?>(null) }
@@ -326,7 +329,7 @@ fun SettingsScreen(d: AppData, vm: AppViewModel, nav: Nav) {
         SetGroup("Keamanan & pengingat") {
             SetRow(
                 Icons.Rounded.Lock, "Kunci PIN",
-                if (AppLock.enabled) "PIN diminta saat membuka catet" else "Minta PIN 4 angka saat membuka catet",
+                if (AppLock.enabled) "PIN diminta saat membuka catet" else "Minta PIN saat membuka catet",
                 divider = false, onClick = { pinMode = if (AppLock.enabled) PinMode.DISABLE else PinMode.SET },
                 trailing = { MeowToggle(AppLock.enabled) { pinMode = if (it) PinMode.SET else PinMode.DISABLE } },
             )
@@ -335,11 +338,20 @@ fun SettingsScreen(d: AppData, vm: AppViewModel, nav: Nav) {
             }
             SetRow(
                 Icons.Rounded.NotificationsActive, "Pengingat harian",
-                if (Prefs.reminder) "Setiap hari pukul $time" else "Ingatkan saya mencatat setiap hari",
+                if (Prefs.reminder) "Setiap hari pukul $time" else "Ingatkan mencatat tiap hari",
                 onClick = { setReminder(!Prefs.reminder) },
                 trailing = { MeowToggle(Prefs.reminder) { setReminder(it) } },
             )
             SetRow(Icons.Rounded.Schedule, "Jam pengingat", "Pukul $time", onClick = { pickTime() })
+        }
+
+        SetGroup("Bulan & gajian") {
+            SetRow(
+                Icons.Rounded.Event, "Tanggal gajian",
+                if (id.catet.app.data.Cycle.day == 1) "Tanggal 1 · bulan kalender biasa"
+                else "Tanggal ${id.catet.app.data.Cycle.day} · bulan ini ${id.catet.app.data.cycleRange(id.catet.app.data.cycleStart())}",
+                divider = false, onClick = { payday = true },
+            )
         }
 
         SetGroup("Tampilan") {
@@ -368,7 +380,7 @@ fun SettingsScreen(d: AppData, vm: AppViewModel, nav: Nav) {
                 trailing = { MeowToggle(Prefs.hideAmounts) { Prefs.hideAmounts = it } },
             )
             SetRow(
-                Icons.Rounded.Vibration, "Getar keyboard", "Getar saat mengetuk tombol angka",
+                Icons.Rounded.Vibration, "Getar keyboard", "Getar saat mengetik angka",
                 onClick = { Prefs.haptics = !Prefs.haptics },
                 trailing = { MeowToggle(Prefs.haptics) { Prefs.haptics = it } },
             )
@@ -377,14 +389,13 @@ fun SettingsScreen(d: AppData, vm: AppViewModel, nav: Nav) {
         SetGroup("Cadangan & sinkron") {
             SetRow(
                 Icons.Rounded.CloudSync, "Sinkron otomatis",
-                "File disimpan di Google Drive/penyimpanan pilihan Anda dan diperbarui otomatis",
-                divider = false, onClick = { setAutoBackup(!Prefs.autoBackup) },
+                "Cadangan diperbarui otomatis", onClick = { setAutoBackup(!Prefs.autoBackup) },
                 trailing = { MeowToggle(Prefs.autoBackup) { setAutoBackup(it) } },
             )
             if (syncUri.isEmpty()) {
                 SetRow(
                     Icons.Rounded.DriveFolderUpload, "Pilih file cadangan",
-                    "Pilih Google Drive dan akun Anda di layar berikutnya", onClick = { pickSyncFile() },
+                    "Pilih Google Drive atau folder", onClick = { pickSyncFile() },
                 )
             } else {
                 SetRow(
@@ -397,32 +408,32 @@ fun SettingsScreen(d: AppData, vm: AppViewModel, nav: Nav) {
                     fileName?.let { "Sekarang: $it" } ?: "Pilih lokasi atau akun Google lain", onClick = { pickSyncFile() },
                 )
                 SetRow(
-                    Icons.Rounded.CloudOff, "Matikan", "Berhenti sinkron dan lupakan file ini (filenya tidak dihapus)",
+                    Icons.Rounded.CloudOff, "Matikan", "Hentikan, file tidak dihapus",
                     onClick = { AutoBackup.forget(ctx) },
                 )
             }
             SetRow(
-                Icons.Rounded.CloudUpload, "Buat cadangan", "Simpan semua data ke satu file, misalnya di Google Drive",
+                Icons.Rounded.CloudUpload, "Buat cadangan", "Simpan semua data ke satu file",
                 onClick = { backupToFile() },
             )
             SetRow(
-                Icons.Rounded.CloudDownload, "Pulihkan cadangan", "Ganti semua data dengan isi file cadangan",
+                Icons.Rounded.CloudDownload, "Pulihkan cadangan", "Ganti data dengan isi cadangan",
                 onClick = { confirmRestore = true },
             )
             SetRow(
                 Icons.Rounded.PhoneAndroid, "Cadangan Android (Google)",
-                "Android juga mencadangkan data aplikasi ke akun Google Anda secara otomatis bila Cadangan Google aktif di HP",
+                "Ikut Cadangan Google di HP",
             )
         }
 
         SetGroup("Data") {
             SetRow(
-                Icons.Rounded.TableChart, "Ekspor ke CSV (Excel)", "Semua catatan dalam satu file untuk Excel atau Google Sheets",
+                Icons.Rounded.TableChart, "Ekspor ke CSV (Excel)", "Untuk Excel atau Google Sheets",
                 divider = false,
                 onClick = { AppLock.allowLeave(); csvLauncher.launch("catet-catatan-${fmt(System.currentTimeMillis(), "yyyyMMdd")}.csv") },
             )
             SetRow(
-                Icons.Rounded.DeleteForever, "Hapus semua data", "Hapus semua catatan, akun, anggaran, dan tabungan",
+                Icons.Rounded.DeleteForever, "Hapus semua data", "Hapus semua data di HP ini",
                 titleColor = K.Danger, iconTint = K.Danger, onClick = { confirmWipe = true },
             )
         }
@@ -463,6 +474,7 @@ fun SettingsScreen(d: AppData, vm: AppViewModel, nav: Nav) {
     }
 
     if (style) RecordStyleSheet(d) { style = false }
+    if (payday) PaydaySheet { payday = false }
     if (widgets) WidgetSheet { widgets = false }
 
     if (budget) BudgetSheet(d, vm) { budget = false }
@@ -669,6 +681,58 @@ fun RecordStyleSheet(d: AppData, onDismiss: () -> Unit) {
             StyleToggle("Ikon akun", Prefs.showAccountIcon) { Prefs.showAccountIcon = it }
             StyleToggle("Ikon buku kas", Prefs.showLedgerIcon) { Prefs.showLedgerIcon = it }
             StyleToggle("Ikon reimburse", Prefs.showReimburseIcon) { Prefs.showReimburseIcon = it }
+        }
+    }
+}
+
+/**
+ * "Tanggal gajian": the day the money month starts (1–28). Sisa uang, jatah harian, anggaran bulanan and
+ * Laporan then count from payday to the day before the next one.
+ */
+@Composable
+private fun PaydaySheet(onDismiss: () -> Unit) {
+    val ctx = androidx.compose.ui.platform.LocalContext.current
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
+    var day by remember { mutableIntStateOf(id.catet.app.data.Cycle.day) }
+    Overlay(onDismiss) {
+        id.catet.app.ui.components.CatetSheet {
+            id.catet.app.ui.components.SheetHeader("Tanggal gajian", onDismiss, size = 21)
+            Text(
+                "Sisa uang, jatah harian, anggaran bulanan, dan laporan dihitung dari tanggal gajian sampai sehari sebelum gajian berikutnya.",
+                fontSize = 14.sp, fontWeight = FontWeight.Medium, color = K.Muted,
+            )
+            Column(
+                Modifier.fillMaxWidth().padding(top = 14.dp).clip(RoundedCornerShape(22.dp)).background(K.Card).padding(10.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                (1..28).chunked(7).forEach { row ->
+                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        row.forEach { n ->
+                            val on = n == day
+                            Box(
+                                Modifier.weight(1f).height(40.dp).clip(RoundedCornerShape(13.dp)).background(if (on) K.Green else K.Tile).pressable { day = n },
+                                contentAlignment = Alignment.Center,
+                            ) { Text("$n", fontSize = 15.sp, fontWeight = FontWeight.ExtraBold, color = if (on) K.OnGreen else K.Ink2) }
+                        }
+                    }
+                }
+            }
+            // preview of the month that would be running now
+            val start = id.catet.app.data.cycleStart(payday = day)
+            val preview = if (day == 1) "Bulan kalender biasa (tanggal 1 sampai akhir bulan)."
+            else "Bulan berjalan: ${id.catet.app.data.cycleRange(start, day)}, dinamai ${id.catet.app.data.cycleName(start, day)}. " +
+                "Gajian berikutnya ${id.catet.app.data.fmt(id.catet.app.data.cycleEnd(payday = day), "EEEE, d MMM")}."
+            Text(preview, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = K.Ink2, modifier = Modifier.padding(top = 12.dp, start = 4.dp))
+            Text("Gajian tanggal 29–31? Pilih 28.", fontSize = 13.sp, color = K.Muted, modifier = Modifier.padding(top = 4.dp, start = 4.dp))
+            Row(Modifier.fillMaxWidth().padding(top = 16.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                id.catet.app.ui.components.CreamButton("Batal", Modifier.weight(1f), onClick = onDismiss)
+                id.catet.app.ui.components.RedButton("Simpan", Modifier.weight(1.6f)) {
+                    Prefs.payday = day
+                    id.catet.app.data.ViewPeriod.monthStart = 0L
+                    scope.launch { runCatching { id.catet.app.widget.CatetWidgets.refresh(ctx) } }
+                    onDismiss()
+                }
+            }
         }
     }
 }

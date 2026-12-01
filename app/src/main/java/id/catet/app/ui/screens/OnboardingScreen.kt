@@ -1,5 +1,7 @@
 package id.catet.app.ui.screens
 
+import androidx.compose.material.icons.rounded.Remove
+import androidx.compose.material.icons.rounded.Add
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -79,7 +81,9 @@ fun OnboardingScreen(d: AppData, vm: AppViewModel) {
     val monthBudgets = d.budgets.filter { it.period == "month" }
     var budget by rememberSaveable { mutableStateOf(if (monthBudgets.isEmpty()) "" else monthBudgets.sumOf { it.amount }.toString()) }
 
+    var payday by rememberSaveable { mutableIntStateOf(Prefs.payday) }
     fun finish() {
+        Prefs.payday = payday
         // ledger name
         if (ledger != null && ledgerName.isNotBlank() && ledgerName.trim() != ledger.name) vm.saveLedger(ledger.copy(name = ledgerName.trim()))
         // balances: keep history, shift the opening balance so today's balance matches what the user typed
@@ -147,6 +151,16 @@ fun OnboardingScreen(d: AppData, vm: AppViewModel) {
                     }
                 }
                 3 -> CCard(K.SageCard, radius = 28.dp) {
+                    // payday: the money month runs from gajian to the day before the next one
+                    Row(Modifier.fillMaxWidth().padding(bottom = 14.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Column(Modifier.weight(1f)) {
+                            Text("Tanggal gajian", fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = K.Ink2)
+                            Text(if (payday == 1) "Bulan kalender biasa" else "Bulan dihitung dari tanggal $payday", fontSize = 13.sp, color = K.Muted)
+                        }
+                        id.catet.app.ui.components.CRoundButton(androidx.compose.material.icons.Icons.Rounded.Remove, "Tanggal sebelumnya", { payday = if (payday <= 1) 28 else payday - 1 }, size = 38.dp)
+                        Text("$payday", fontSize = 20.sp, fontWeight = FontWeight.ExtraBold, color = K.Green, textAlign = androidx.compose.ui.text.style.TextAlign.Center, modifier = Modifier.width(44.dp))
+                        id.catet.app.ui.components.CRoundButton(androidx.compose.material.icons.Icons.Rounded.Add, "Tanggal berikutnya", { payday = if (payday >= 28) 1 else payday + 1 }, size = 38.dp)
+                    }
                     if (monthBudgets.isNotEmpty()) {
                         Text("Anggaran bulanan sudah ada", fontSize = 16.sp, fontWeight = FontWeight.Bold, color = K.Ink)
                         Text("${monthBudgets.size} anggaran, total Rp${monthBudgets.sumOf { it.amount }.grouped()}. Ubah kapan saja lewat Saya › Anggaran.", fontSize = 14.sp, color = K.Muted, modifier = Modifier.padding(top = 4.dp))
@@ -161,7 +175,7 @@ fun OnboardingScreen(d: AppData, vm: AppViewModel) {
                             Spacer(Modifier.width(10.dp))
                             Column {
                                 Text("Jatah harian", fontSize = 13.sp, color = K.Muted)
-                                Text(if (amt > 0) "± Rp${(amt / daysInMonth()).grouped()} per hari" else "Isi anggaran untuk melihat jatah", fontSize = 15.5.sp, fontWeight = FontWeight.ExtraBold, color = K.Green)
+                                Text(if (amt > 0) "± Rp${(amt / id.catet.app.data.cycleDays(payday = payday)).grouped()} per hari" else "Isi anggaran untuk melihat jatah", fontSize = 15.5.sp, fontWeight = FontWeight.ExtraBold, color = K.Green)
                             }
                         }
                         Spacer(Modifier.height(10.dp))
@@ -196,7 +210,7 @@ private fun Welcome() {
     Spacer(Modifier.height(16.dp))
     listOf(
         Triple("bill", "Catat dalam hitungan detik", "Pilih kategori, ketik nominal, simpan."),
-        Triple("envelope", "Jatah harian otomatis", "Anggaran bulanan dibagi rata sampai akhir bulan."),
+        Triple("jar", "Jatah harian otomatis", "Anggaran bulanan dibagi rata per hari sampai gajian berikutnya."),
         Triple("report", "Laporan yang mudah dibaca", "Lihat ke mana uang pergi tiap bulan."),
     ).forEach { (icon, title, sub) ->
         Row(Modifier.fillMaxWidth().padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {

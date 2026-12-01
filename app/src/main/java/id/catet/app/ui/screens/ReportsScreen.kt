@@ -56,7 +56,13 @@ import id.catet.app.data.grouped
 import id.catet.app.data.reportRange
 import id.catet.app.data.rupiah
 import id.catet.app.data.startOfDay
-import id.catet.app.data.startOfMonth
+import id.catet.app.data.cycleDays
+import id.catet.app.data.cycleEnd
+import id.catet.app.data.cycleNameMonth
+import id.catet.app.data.cycleOfMonth
+import id.catet.app.data.cycleShift
+import id.catet.app.data.cycleStart
+import id.catet.app.data.previousRange
 import id.catet.app.ui.Nav
 import id.catet.app.ui.R
 import id.catet.app.ui.components.BarGroup
@@ -95,6 +101,7 @@ private val FlowTrack get() = K.c(0xFFF3E3B5, 0xFF5A4C28)
 fun ReportsScreen(d: AppData, vm: AppViewModel, nav: Nav) {
     var mode by rememberSaveable { mutableStateOf("month") }
     var anchor by rememberSaveable { mutableLongStateOf(System.currentTimeMillis()) }
+    var rangeTo by rememberSaveable { mutableLongStateOf(0L) } // end (exclusive) of a "range"; its start is [anchor]
     val tab = 0
     var summaryKind by rememberSaveable { mutableStateOf("out") }
     var ledgerMenu by remember { mutableStateOf(false) }
@@ -104,7 +111,11 @@ fun ReportsScreen(d: AppData, vm: AppViewModel, nav: Nav) {
 
     val v = d.forLedger(Prefs.ledger)
     val ledger = d.ledger(Prefs.ledger)
-    val (from, to) = if (mode == "month") ViewPeriod.start() to ViewPeriod.end() else reportRange(mode, anchor)
+    val (from, to) = when (mode) {
+        "month" -> ViewPeriod.start() to ViewPeriod.end()
+        "range" -> startOfDay(anchor) to maxOf(rangeTo, startOfDay(anchor) + DAY)
+        else -> reportRange(mode, anchor)
+    }
     val now = System.currentTimeMillis()
     val slots = dayIndex(to - 1, from) + 1
     val elapsed = when { now < from -> 0; now >= to -> slots; else -> dayIndex(now, from) + 1 }
@@ -118,10 +129,10 @@ fun ReportsScreen(d: AppData, vm: AppViewModel, nav: Nav) {
     val focusTotal = focusRecs.sumOf { it.amount }
     val daily = LongArray(slots).also { arr -> focusRecs.forEach { t -> dayIndex(t.time, from).let { if (it in arr.indices) arr[it] += t.amount } } }.toList()
     val perDay = if (elapsed > 0) focusTotal / elapsed else 0L
-    val word = when (mode) { "week" -> "mingguan"; "year" -> fmt(from, "yyyy"); else -> fmt(from, "MMMM") }
+    val word = when (mode) { "week" -> "mingguan"; "year" -> fmt(from, "yyyy"); "range" -> ""; else -> fmt(cycleNameMonth(from), "MMMM") }
     val range = rangeText(mode, from, to, elapsed)
     val openCat: (Category) -> Unit = { vm.openHistoryFor(it.id); nav.go(R.SEARCH) }
-    val setMonth: (Long) -> Unit = { t -> startOfMonth(t).let { s -> ViewPeriod.monthStart = if (s == startOfMonth()) 0L else s } }
+    val setMonth: (Long) -> Unit = { t -> ViewPeriod.show(t) }
 
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).statusBarsPadding().padding(horizontal = 20.dp)) {
         // Title, ledger, search and period.
@@ -146,7 +157,7 @@ fun ReportsScreen(d: AppData, vm: AppViewModel, nav: Nav) {
         Spacer(Modifier.height(12.dp))
         CCard(K.Yellow, radius = 26.dp, padding = CardPad) {
             if (tab == 0) {
-                CardHead("Arus kas $word", range)
+                CardHead("Arus kas $word".trim(), range)
                 Money(income - spent, 36.sp, Modifier.padding(top = 4.dp), color = if (income - spent < 0) K.Danger else K.Green)
                 Text("sisa = masuk − keluar", fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = K.Muted)
                 val top = maxOf(income, spent)
@@ -155,8 +166,9 @@ fun ReportsScreen(d: AppData, vm: AppViewModel, nav: Nav) {
                     "Keluar", spent.rupiah() + if (income > 0) " · " + percent(spent, income) else "", K.ChartOut,
                     frac(spent, top), Modifier.padding(top = 9.dp),
                 )
+                CompareLine(v.txns, mode, from, to, elapsed, spent, Modifier.padding(top = 10.dp))
             } else {
-                CardHead((if (focus == "out") "Pengeluaran " else "Pemasukan ") + word, range)
+                CardHead(((if (focus == "out") "Pengeluaran " else "Pemasukan ") + word).trim(), range)
                 Money(focusTotal, 36.sp, Modifier.padding(top = 4.dp), color = if (focus == "out") K.Ink else K.Green)
                 val sub = when {
                     focus == "in" -> "sisa ${(income - spent).rupiah()} setelah pengeluaran"
@@ -169,12 +181,12 @@ fun ReportsScreen(d: AppData, vm: AppViewModel, nav: Nav) {
 
         // 2) Last 6 months / weeks (12 months in year mode).
         // Stable window: the latest 6 periods while the chosen one is among them, so tapping a bar never shifts the chart.
-        val latest = buckets(mode, if (mode == "week") startOfWeek() else startOfMonth())
+        val latest = buckets(mode, if (mode == "week") startOfWeek() else cycleStart())
         val buckets = if (mode != "year" && latest.any { from in it.from until it.to }) latest else buckets(mode, from)
         val series = if (tab == 0) listOf("in", "out") else listOf(focus)
         val colors = series.map { if (it == "in") K.ChartIn else K.ChartOut }
         val groups = buckets.map { b -> BarGroup(b.label, series.map { k -> v.txns.filter { it.kind == k && it.time in b.from until b.to }.sumOf { it.amount } }) }
-        val selected = if (mode == "year") (if (today >= 0) Calendar.getInstance().get(Calendar.MONTH) else 11) else buckets.indexOfFirst { from in it.from until it.to }.takeIf { it >= 0 } ?: buckets.lastIndex
+        val selected = if (mode == "year") (if (today >= 0) Calendar.getInstance().get(Calendar.MONTH) else 11) else buckets.indexOfFirst { (if (mode == "range") to - 1 else from) in it.from until it.to }.takeIf { it >= 0 } ?: buckets.lastIndex
         Spacer(Modifier.height(12.dp))
         CCard(K.Card, radius = 26.dp, padding = CardPad) {
             CardHead(
@@ -190,12 +202,20 @@ fun ReportsScreen(d: AppData, vm: AppViewModel, nav: Nav) {
                 val b = buckets[i]
                 when (mode) {
                     "week" -> anchor = b.from
-                    "year" -> { mode = "month"; setMonth(b.from) }
-                    else -> setMonth(b.from)
+                    "year" -> { mode = "month"; setMonth(cycleOfMonth(b.from)) }
+                    else -> { mode = "month"; setMonth(b.from) }
                 }
             }
-            if (groups.all { g -> g.values.all { it == 0L } }) Text(
-                "Belum ada catatan · ketuk bulan lain untuk melihatnya", fontSize = 12.5.sp, fontWeight = FontWeight.SemiBold, color = K.Muted,
+            val filled = groups.count { g -> g.values.any { it != 0L } }
+            val selFilled = groups.getOrNull(selected)?.values?.any { it != 0L } == true
+            val note = when {
+                filled == 0 -> "Belum ada catatan · ketuk bulan lain untuk melihatnya"
+                !selFilled && mode != "year" -> "Belum ada catatan di periode ini · ketuk batang lain"
+                filled == 1 && (mode == "month" || mode == "range") -> "Bulan-bulan sebelumnya belum ada catatan"
+                else -> null
+            }
+            if (note != null) Text(
+                note, fontSize = 12.5.sp, fontWeight = FontWeight.SemiBold, color = K.Muted,
                 textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
             )
         }
@@ -222,8 +242,8 @@ fun ReportsScreen(d: AppData, vm: AppViewModel, nav: Nav) {
             if (focusTotal == 0L) {
                 EmptyText(if (focus == "out") "Belum ada pengeluaran di periode ini." else "Belum ada pemasukan di periode ini.")
             } else {
-                val monthBudget = if (focus == "out") d.budgets.filter { it.period == "month" }.sumOf { it.amount } else 0L
-                val limit = if (monthBudget > 0) monthBudget / daysInMonth(from) else 0L
+                val monthBudget = if (focus == "out") v.budgetTotal else 0L
+                val limit = if (monthBudget > 0) monthBudget / cycleDays(from) else 0L
                 DailyLine(
                     daily.take(elapsed), slots, if (focus == "out") K.ChartOut else K.ChartIn, K.SageCard, xLabels(mode, from, slots, today),
                     peakText = { i, amount -> "${fmt(from + i * DAY + DAY / 2, "d MMM")} · ${compactRp(amount)}" },
@@ -261,7 +281,7 @@ fun ReportsScreen(d: AppData, vm: AppViewModel, nav: Nav) {
         if (mode == "month") {
             Spacer(Modifier.height(12.dp))
             CCard(K.Card, radius = 26.dp, padding = CardPad) {
-                CardHead(if (focus == "out") "Kalender pengeluaran" else "Kalender pemasukan", fmt(from, "MMMM"))
+                CardHead(if (focus == "out") "Kalender pengeluaran" else "Kalender pemasukan", fmt(cycleNameMonth(from), "MMMM"))
                 MonthHeatmap(from, daily, elapsed, today)
             }
         }
@@ -279,9 +299,13 @@ fun ReportsScreen(d: AppData, vm: AppViewModel, nav: Nav) {
     }
     if (pdfOpen) PdfExportSheet(d, from) { pdfOpen = false }
     if (periodOpen) {
-        PeriodCard(mode, if (mode == "month") from else anchor, { periodOpen = false }) { m, a ->
+        PeriodCard(mode, if (mode == "month") cycleNameMonth(from) else anchor, { periodOpen = false }, rangeEnd = rangeTo) { m, a, e ->
             mode = m
-            if (m == "month") setMonth(a) else anchor = a
+            when (m) {
+                "month" -> setMonth(cycleOfMonth(a))
+                "range" -> { anchor = a; rangeTo = e }
+                else -> anchor = a
+            }
             periodOpen = false
         }
     }
@@ -294,11 +318,49 @@ private fun dayIndex(time: Long, from: Long): Int = ((startOfDay(time) - from + 
 
 private fun plus(time: Long, field: Int, amount: Int): Long = Calendar.getInstance().apply { timeInMillis = time; add(field, amount) }.timeInMillis
 
-/** Chip text: "Nov 2026", "17–23 Nov" or "2026". */
+/** Chip text: "Nov 2026", "17–23 Nov", "2026" or "30 hari" (a range; its dates are on the cash-flow card). */
 private fun periodLabel(mode: String, from: Long, to: Long): String = when (mode) {
     "week" -> weekText(from, to)
     "year" -> fmt(from, "yyyy")
-    else -> fmt(from, "MMM yyyy")
+    "range" -> "${dayIndex(to - 1, from) + 1} hari"
+    else -> fmt(cycleNameMonth(from), "MMM yyyy")
+}
+
+/** "3–9 Nov", "25 Okt – 24 Nov" or "1 Des 2025 – 28 Nov 2026" for the days [first]..[last]. */
+private fun spanText(first: Long, last: Long): String = when {
+    fmt(first, "yyyy") != fmt(last, "yyyy") -> "${fmt(first, "d MMM yyyy")} – ${fmt(last, "d MMM yyyy")}"
+    fmt(first, "MM") == fmt(last, "MM") -> if (startOfDay(first) == startOfDay(last)) fmt(first, "d MMM") else "${fmt(first, "d")}–${fmt(last, "d MMM")}"
+    else -> "${fmt(first, "d MMM")} – ${fmt(last, "d MMM")}"
+}
+
+/**
+ * "Keluar ▲12% vs Okt" against the period before. While the period is still running, both sides cover the same
+ * number of days ("… pada 4 hari pertama"), so a half-finished month is not compared with a full one.
+ */
+@Composable
+private fun CompareLine(txns: List<Txn>, mode: String, from: Long, to: Long, elapsed: Int, spent: Long, modifier: Modifier) {
+    val days = dayIndex(to - 1, from) + 1
+    if (elapsed <= 0) return
+    val (pf, pt) = previousRange(mode, from, to)
+    val cut = if (elapsed < days) minOf(pt, pf + elapsed * DAY) else pt
+    val before = txns.filter { it.kind == "out" && it.time in pf until cut }.sumOf { it.amount }
+    if (before <= 0L) return
+    val change = ((spent - before) * 100 / before)
+    val name = when (mode) {
+        "week" -> "minggu lalu"
+        "year" -> fmt(pf, "yyyy")
+        "month" -> fmt(cycleNameMonth(pf), "MMM")
+        else -> "$days hari sebelumnya"
+    }
+    val up = change > 0
+    val text = when {
+        change == 0L -> "Keluar sama dengan $name"
+        else -> "Keluar ${if (up) "▲" else "▼"}${abs(change)}% vs $name"
+    } + if (elapsed < days) ", pada $elapsed hari pertama" else ""
+    Text(
+        text, fontSize = 13.sp, fontWeight = FontWeight.Bold, color = if (up) K.Danger else K.Green, maxLines = 2,
+        modifier = modifier.clip(RoundedCornerShape(50)).background(K.veil(0.6f)).padding(horizontal = 10.dp, vertical = 4.dp),
+    )
 }
 
 private fun weekText(from: Long, to: Long): String {
@@ -313,7 +375,7 @@ private fun rangeText(mode: String, from: Long, to: Long, elapsed: Int): String 
     else -> {
         val days = dayIndex(to - 1, from) + 1
         val last = if (elapsed in 1 until days) elapsed else days
-        "1–$last ${fmt(from, "MMM")}"
+        spanText(from, from + (last - 1) * DAY)
     }
 }
 
@@ -323,15 +385,21 @@ private class Bucket(val label: String, val from: Long, val to: Long)
 private fun buckets(mode: String, from: Long): List<Bucket> = when (mode) {
     "week" -> (5 downTo 0).map { i -> plus(from, Calendar.DAY_OF_YEAR, -7 * i).let { s -> Bucket(fmt(s, "d/M"), s, plus(s, Calendar.DAY_OF_YEAR, 7)) } }
     "year" -> (0 until 12).map { i -> plus(from, Calendar.MONTH, i).let { s -> Bucket(fmt(s, "MMM").take(3), s, plus(s, Calendar.MONTH, 1)) } }
-    else -> (5 downTo 0).map { i -> plus(from, Calendar.MONTH, -i).let { s -> Bucket(fmt(s, "MMM").take(3), s, plus(s, Calendar.MONTH, 1)) } }
+    else -> (5 downTo 0).map { i -> cycleShift(from, -i).let { s -> Bucket(fmt(cycleNameMonth(s), "MMM").take(3), s, cycleEnd(s)) } }
 }
 
 /** X labels of the daily line: weekdays (week), 1/8/15/22/last + today (month), quarter months (year). */
 private fun xLabels(mode: String, from: Long, slots: Int, today: Int): List<XLabel> = when {
     slots <= 7 -> (0 until slots).map { XLabel(it, fmt(from + it * DAY + DAY / 2, "EEE").take(3), it == today) }
     mode == "year" -> listOf(0, 3, 6, 9).map { m -> plus(from, Calendar.MONTH, m).let { XLabel(dayIndex(it, from), fmt(it, "MMM").take(3)) } }
-    else -> listOf(0, 7, 14, 21, slots - 1).filter { today < 0 || abs(it - today) >= 3 }.map { XLabel(it, "${it + 1}") } +
-        (if (today >= 0) listOf(XLabel(today, "${today + 1}", bold = true)) else emptyList())
+    else -> {
+        val pat = if (slots > 31) "d/M" else "d"
+        fun day(i: Int) = fmt(from + i * DAY + DAY / 2, pat)
+        val marks = if (slots > 31) listOf(0, slots / 3, 2 * slots / 3, slots - 1) else listOf(0, 7, 14, 21, slots - 1)
+        marks.filter { it in 0 until slots }.distinct().filter { it == 0 || it == slots - 1 || slots - 1 - it >= 3 }
+            .filter { today < 0 || abs(it - today) >= 3 }.map { XLabel(it, day(it)) } +
+            (if (today >= 0) listOf(XLabel(today, day(today), bold = true)) else emptyList())
+    }
 }
 
 /** Weekday name with the highest total, or "–". */
@@ -435,7 +503,7 @@ private fun CategoryDonut(slices: List<ReportSlice>, total: Long, kind: String, 
     Row(Modifier.padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
         Donut(rows.map { it.second.toFloat() to it.third }, size = 120.dp, stroke = 20.dp) {
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                Text(if (kind == "out") "Keluar" else "Masuk", fontSize = 11.5.sp, fontWeight = FontWeight.SemiBold, color = K.Muted)
+                Text(if (kind == "out") "Keluar" else "Masuk", fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = K.Muted)
                 Text(compactRp(total), fontSize = 16.sp, fontWeight = FontWeight.ExtraBold, color = K.Ink, maxLines = 1)
             }
         }

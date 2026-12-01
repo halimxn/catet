@@ -204,7 +204,7 @@ fun CategoryAddScreen(d: AppData, vm: AppViewModel, nav: Nav, kind: String, edit
                                     Box(
                                         Modifier.size(54.dp).clip(RoundedCornerShape(16.dp)).background(if (on) K.Yellow else K.Tile)
                                             .border(if (on) 2.dp else 0.dp, if (on) K.Green else Color.Transparent, RoundedCornerShape(16.dp))
-                                            .pressable { icon = key },
+                                            .pressable("Ikon $key") { icon = key },
                                         contentAlignment = Alignment.Center,
                                     ) { CatIcon(key, 38.dp) }
                                 }

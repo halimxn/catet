@@ -302,9 +302,6 @@ private fun DrawScope.drawIllus(key: String) {
             fatStroke(path { moveTo(13f, 9.5f); lineTo(33f, 9.5f); moveTo(30f, 6.5f); lineTo(33f, 9.5f); lineTo(30f, 12.5f) }, tone(0xFF68ECB4))
             fatStroke(path { moveTo(35f, 19.5f); lineTo(15f, 19.5f); moveTo(18f, 16.5f); lineTo(15f, 19.5f); lineTo(18f, 22.5f) }, tone(0xFFFF8662))
         }
-        "kanto" -> { // the hamster mascot, head and body (same drawing as Kanto, scaled to the 48 grid)
-            scale(0.44f, 0.44f, pivot = Offset.Zero) { translate(-6f, -14f) { drawKanto(KantoMood.SMILE, coin = false) } }
-        }
         "card" -> { // credit card with chip and stripe
             drawRoundRect(tone(0xFF8EC9F2), Offset(4f, 11f), Size(40f, 27f), CornerRadius(5f, 5f))
             drawRect(tone(0xFF5E9CE0), Offset(4f, 17f), Size(40f, 5f))

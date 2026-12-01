@@ -76,7 +76,23 @@ object AppLock {
     val enabled: Boolean get() = Prefs.pinHash.isNotEmpty()
     val locked: Boolean get() = enabled && !unlocked
 
-    fun check(pin: String): Boolean = enabled && hash(pin, Prefs.pinSalt) == Prefs.pinHash
+    /** Seconds before the next attempt is allowed (0 = now). After 5 wrong PINs in a row: 30 s, then doubling up to 15 min. */
+    fun waitSeconds(now: Long = System.currentTimeMillis()): Int = ((Prefs.pinWaitUntil - now + 999) / 1000).toInt().coerceAtLeast(0)
+
+    /** Checks [pin], counting wrong attempts; always false while a wait is running. */
+    fun check(pin: String): Boolean {
+        if (!enabled || waitSeconds() > 0) return false
+        val ok = hash(pin, Prefs.pinSalt) == Prefs.pinHash
+        if (ok) { Prefs.pinFails = 0; Prefs.pinWaitUntil = 0L } else {
+            val fails = Prefs.pinFails + 1
+            Prefs.pinFails = fails
+            if (fails >= 5) Prefs.pinWaitUntil = System.currentTimeMillis() + waitAfter(fails) * 1000L
+        }
+        return ok
+    }
+
+    /** 30 s after the 5th wrong PIN, doubling with each further one, at most 15 minutes. */
+    internal fun waitAfter(fails: Int): Long = if (fails < 5) 0 else minOf(30L shl minOf(fails - 5, 10), 900L)
 
     fun unlock(pin: String): Boolean = check(pin).also { if (it) unlocked = true }
 
@@ -91,6 +107,8 @@ object AppLock {
     fun clear() {
         Prefs.pinHash = ""
         Prefs.pinSalt = ""
+        Prefs.pinFails = 0
+        Prefs.pinWaitUntil = 0L
     }
 
     /** Call right before opening a system screen (file picker): coming back from it does not lock the app. */
@@ -148,11 +166,17 @@ private fun LockScreen() {
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             Spacer(Modifier.weight(1f))
+            val wait = rememberWait()
             PinEntry(
                 title = "Masukkan PIN",
-                message = if (error) "PIN salah, coba lagi" else "catet terkunci",
-                error = error,
+                message = when {
+                    wait > 0 -> "Terlalu banyak salah. Coba lagi dalam ${waitText(wait)}"
+                    error -> "PIN salah, coba lagi" + (5 - Prefs.pinFails).let { if (it in 1..2) " · $it kesempatan lagi" else "" }
+                    else -> "catet terkunci"
+                },
+                error = error || wait > 0,
                 big = true,
+                blocked = wait > 0,
                 header = {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         CatetLogo(46.dp)
@@ -168,6 +192,20 @@ private fun LockScreen() {
         }
     }
 }
+
+/** Seconds left on the PIN wait, ticking down once a second. */
+@Composable
+private fun rememberWait(): Int {
+    var left by remember { mutableIntStateOf(AppLock.waitSeconds()) }
+    LaunchedEffect(Prefs.pinWaitUntil) {
+        left = AppLock.waitSeconds()
+        while (left > 0) { kotlinx.coroutines.delay(1_000); left = AppLock.waitSeconds() }
+    }
+    return left
+}
+
+/** "45 detik" or "3 menit". */
+private fun waitText(s: Int): String = if (s < 60) "$s detik" else "${(s + 59) / 60} menit"
 
 private fun Context.findActivity(): Activity? {
     var c: Context? = this
@@ -208,7 +246,7 @@ fun PinSheet(mode: PinMode, onDismiss: () -> Unit, onDone: () -> Unit) {
                         error = null
                         if (mode == PinMode.DISABLE) { AppLock.clear(); onDone() } else step = 1
                         true
-                    } else { error = "PIN salah"; false }
+                    } else { error = AppLock.waitSeconds().let { if (it > 0) "Terlalu banyak salah. Coba lagi dalam ${waitText(it)}" else "PIN salah" }; false }
                     1 -> { first = pin; error = null; step = 2; true }
                     else -> if (pin == first) { AppLock.setPin(pin); onDone(); true } else {
                         error = "PIN tidak sama, coba lagi"; first = ""; step = 1; false
@@ -230,6 +268,7 @@ private fun PinEntry(
     error: Boolean,
     big: Boolean,
     header: @Composable () -> Unit = {},
+    blocked: Boolean = false,
     onComplete: (String) -> Boolean,
 ) {
     val tick = rememberTick()
@@ -244,7 +283,7 @@ private fun PinEntry(
         }
     }
     fun type(c: Char) {
-        if (pin.length >= 4) return
+        if (pin.length >= 4 || blocked) return
         tick()
         pin += c
         if (pin.length == 4) {

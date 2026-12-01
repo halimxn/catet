@@ -103,7 +103,7 @@ private fun badge(p: Position): Pair<Color, Color> = when (p.h.kind) {
 private fun Badge(p: Position, size: Int = 42) {
     val (bg, fg) = badge(p)
     Box(Modifier.size(size.dp).clip(RoundedCornerShape(14.dp)).background(bg), contentAlignment = Alignment.Center) {
-        Text(if (p.h.kind == "gold") "Au" else p.h.code.take(4), fontSize = 10.5.sp, fontWeight = FontWeight.ExtraBold, color = fg, maxLines = 1)
+        Text(if (p.h.kind == "gold") "Au" else p.h.code.take(4), fontSize = 12.sp, fontWeight = FontWeight.ExtraBold, color = fg, maxLines = 1)
     }
 }
 
@@ -204,7 +204,7 @@ fun InvestSection(d: AppData, vm: AppViewModel, nav: Nav, hidden: Boolean) {
                     byKind.forEach { (k, v) -> Box(Modifier.weight(v.toFloat()).fillMaxSize().clip(RoundedCornerShape(4.dp)).background(kindColor(k))) }
                 }
                 Row(Modifier.padding(top = 7.dp), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-                    byKind.forEach { (k, v) -> Text("${InvKind.label(k)} ${Math.round(v * 100.0 / value)}%", fontSize = 11.5.sp, fontWeight = FontWeight.Bold, color = K.OnSage) }
+                    byKind.forEach { (k, v) -> Text("${InvKind.label(k)} ${Math.round(v * 100.0 / value)}%", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = K.OnSage) }
                 }
             }
         }
@@ -242,7 +242,7 @@ fun InvestSection(d: AppData, vm: AppViewModel, nav: Nav, hidden: Boolean) {
 @Composable
 private fun PctBox(label: String, v: Double, modifier: Modifier) {
     Column(modifier.clip(RoundedCornerShape(16.dp)).background(K.Tile).padding(horizontal = 12.dp, vertical = 9.dp)) {
-        Text(label, fontSize = 11.5.sp, fontWeight = FontWeight.SemiBold, color = K.Muted)
+        Text(label, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = K.Muted)
         Text(pct(v), fontSize = 17.sp, fontWeight = FontWeight.ExtraBold, color = gainColor(v))
     }
 }
@@ -299,8 +299,8 @@ fun HoldingScreen(d: AppData, vm: AppViewModel, nav: Nav, id: Long) {
             if (chart) {
                 PriceChart(closes, p.avg, h.targetPrice.toDouble(), Modifier.padding(top = 10.dp).fillMaxWidth().height(80.dp))
                 Row(Modifier.padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-                    if (p.avg > 0) Text("- - rata-rata ${Math.round(p.avg).grouped()}", fontSize = 11.5.sp, fontWeight = FontWeight.Bold, color = K.OnSage)
-                    if (h.targetPrice > 0) Text("- - target ${h.targetPrice.grouped()}", fontSize = 11.5.sp, fontWeight = FontWeight.Bold, color = GoldInk)
+                    if (p.avg > 0) Text("- - rata-rata ${Math.round(p.avg).grouped()}", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = K.OnSage)
+                    if (h.targetPrice > 0) Text("- - target ${h.targetPrice.grouped()}", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = GoldInk)
                 }
                 Row(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                     listOf("5d" to "1M", "1mo" to "1B", "3mo" to "3B", "1y" to "1T").forEach { (r, l) ->
@@ -341,7 +341,7 @@ fun HoldingScreen(d: AppData, vm: AppViewModel, nav: Nav, id: Long) {
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Column(Modifier.weight(1f)) {
-                Text("Target jual", fontSize = 11.5.sp, fontWeight = FontWeight.SemiBold, color = K.Muted)
+                Text("Target jual", fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = K.Muted)
                 Text(if (h.targetPrice > 0) h.targetPrice.grouped() + if (h.lastPrice >= h.targetPrice) " · tercapai" else "" else "Belum diatur", fontSize = 15.sp, fontWeight = FontWeight.ExtraBold, color = if (h.targetPrice > 0 && h.lastPrice >= h.targetPrice) K.ChartIn else K.Ink)
             }
             Text("Atur ›", fontSize = 13.sp, fontWeight = FontWeight.ExtraBold, color = K.Green)
@@ -357,14 +357,14 @@ fun HoldingScreen(d: AppData, vm: AppViewModel, nav: Nav, id: Long) {
                 if (i > 0) Box(Modifier.fillMaxWidth().height(1.dp).background(K.Line))
                 val (label, bg, fg) = when (t.type) { "buy" -> Triple("Beli", K.SageCard, K.Green); "sell" -> Triple("Jual", K.Pink, K.Danger); else -> Triple("Dividen", K.Yellow, GoldInk) }
                 Row(Modifier.fillMaxWidth().pressable { removeTx = t }.padding(vertical = 11.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Text(label, fontSize = 11.5.sp, fontWeight = FontWeight.ExtraBold, color = fg, modifier = Modifier.clip(RoundedCornerShape(50)).background(bg).padding(horizontal = 9.dp, vertical = 3.dp))
+                    Text(label, fontSize = 12.sp, fontWeight = FontWeight.ExtraBold, color = fg, modifier = Modifier.clip(RoundedCornerShape(50)).background(bg).padding(horizontal = 9.dp, vertical = 3.dp))
                     Spacer(Modifier.width(10.dp))
                     Column(Modifier.weight(1f)) {
                         Text(
                             if (t.type == "dividend") "Rp${t.price.grouped()} × ${t.qty.toLong().grouped()} lembar" else "${InvKind.qtyText(h.kind, t.qty)} × ${InvKind.priceText(h.kind, t.price.toDouble())}",
                             fontSize = 13.5.sp, fontWeight = FontWeight.ExtraBold, color = K.Ink, maxLines = 1,
                         )
-                        Text(fmt(t.time, "d MMM yyyy") + (d.account(d.allTxns.firstOrNull { it.id == t.txnId }?.let { it.toAccountId ?: it.accountId })?.let { " · ${it.name}" } ?: ""), fontSize = 11.5.sp, fontWeight = FontWeight.SemiBold, color = K.Muted)
+                        Text(fmt(t.time, "d MMM yyyy") + (d.account(d.allTxns.firstOrNull { it.id == t.txnId }?.let { it.toAccountId ?: it.accountId })?.let { " · ${it.name}" } ?: ""), fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = K.Muted)
                     }
                     val amt = (t.qty * t.price).toLong()
                     Text(
@@ -407,7 +407,7 @@ fun HoldingScreen(d: AppData, vm: AppViewModel, nav: Nav, id: Long) {
 @Composable
 private fun Stat(label: String, value: String, bg: Color, labelColor: Color, modifier: Modifier, valueColor: Color = K.Ink) {
     Column(modifier.clip(RoundedCornerShape(16.dp)).background(bg).padding(horizontal = 12.dp, vertical = 10.dp)) {
-        Text(label, fontSize = 11.5.sp, fontWeight = FontWeight.SemiBold, color = labelColor, maxLines = 1)
+        Text(label, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = labelColor, maxLines = 1)
         Text(value, fontSize = 15.sp, fontWeight = FontWeight.ExtraBold, color = valueColor, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }
@@ -448,7 +448,7 @@ private fun PriceChart(closes: List<Double>, avg: Double, target: Double, modifi
 @Composable
 internal fun NumField(label: String, text: String, onChange: (String) -> Unit, modifier: Modifier = Modifier, decimal: Boolean = false, suffix: String = "") {
     Column(modifier.clip(RoundedCornerShape(16.dp)).background(K.Tile).padding(horizontal = 12.dp, vertical = 8.dp)) {
-        Text(label, fontSize = 11.5.sp, fontWeight = FontWeight.SemiBold, color = K.OnYellow, maxLines = 1)
+        Text(label, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = K.OnYellow, maxLines = 1)
         Row(verticalAlignment = Alignment.CenterVertically) {
             Box(Modifier.weight(1f)) {
                 if (text.isEmpty()) Text("0", fontSize = 19.sp, fontWeight = FontWeight.ExtraBold, color = K.Muted.copy(alpha = 0.5f))
@@ -551,7 +551,7 @@ fun InvTxnSheet(d: AppData, vm: AppViewModel, h: Holding?, p: Position?, mode: S
                         }
                         if (checking) Text("Mengambil harga…", fontSize = 12.5.sp, fontWeight = FontWeight.Bold, color = K.OnYellow, modifier = Modifier.padding(start = 4.dp))
                         if (code.isNotEmpty() && code !in Prices.GOLD_VENDORS) Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(K.Tile).padding(horizontal = 12.dp, vertical = 8.dp)) {
-                            Text("Nama", fontSize = 11.5.sp, fontWeight = FontWeight.SemiBold, color = K.OnYellow)
+                            Text("Nama", fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = K.OnYellow)
                             BasicTextField(
                                 value = name, onValueChange = { name = it.take(40) }, singleLine = true,
                                 textStyle = TextStyle(fontSize = 17.sp, fontWeight = FontWeight.ExtraBold, color = K.Ink), cursorBrush = SolidColor(K.Green), modifier = Modifier.fillMaxWidth(),
@@ -560,7 +560,7 @@ fun InvTxnSheet(d: AppData, vm: AppViewModel, h: Holding?, p: Position?, mode: S
                     } else if (mode == "new") {
                         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             Column(Modifier.weight(1f).clip(RoundedCornerShape(16.dp)).background(K.Tile).padding(horizontal = 12.dp, vertical = 8.dp)) {
-                                Text(if (kind == "stock") "Kode saham" else if (kind == "bond") "Kode seri, mis. ORI025T6" else "Kode / nama singkat", fontSize = 11.5.sp, fontWeight = FontWeight.SemiBold, color = K.OnYellow)
+                                Text(if (kind == "stock") "Kode saham" else if (kind == "bond") "Kode seri, mis. ORI025T6" else "Kode / nama singkat", fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = K.OnYellow)
                                 BasicTextField(
                                     value = code, onValueChange = { code = it.uppercase().filter { c -> c.isLetterOrDigit() }.take(10); quote = null }, singleLine = true,
                                     textStyle = TextStyle(fontSize = 19.sp, fontWeight = FontWeight.ExtraBold, color = K.Ink), cursorBrush = SolidColor(K.Green), modifier = Modifier.fillMaxWidth(),
@@ -596,7 +596,7 @@ fun InvTxnSheet(d: AppData, vm: AppViewModel, h: Holding?, p: Position?, mode: S
                         bondNote?.let { Text(it, fontSize = 12.5.sp, fontWeight = FontWeight.Bold, color = K.ChartIn, modifier = Modifier.padding(start = 4.dp)) }
                         quote?.let { Text("✓ ${it.name} · ${it.price.grouped()}", fontSize = 12.5.sp, fontWeight = FontWeight.Bold, color = K.ChartIn, modifier = Modifier.padding(start = 4.dp)) }
                         if (kind != "stock" && kind != "bond") Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(K.Tile).padding(horizontal = 12.dp, vertical = 8.dp)) {
-                            Text("Nama", fontSize = 11.5.sp, fontWeight = FontWeight.SemiBold, color = K.OnYellow)
+                            Text("Nama", fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = K.OnYellow)
                             BasicTextField(
                                 value = name, onValueChange = { name = it.take(40) }, singleLine = true,
                                 textStyle = TextStyle(fontSize = 17.sp, fontWeight = FontWeight.ExtraBold, color = K.Ink), cursorBrush = SolidColor(K.Green), modifier = Modifier.fillMaxWidth(),
@@ -753,7 +753,7 @@ internal fun ChoiceGrid(options: List<Pair<String, String>>, selected: String, c
                         horizontalAlignment = Alignment.CenterHorizontally,
                     ) {
                         Text(label, fontSize = 13.sp, fontWeight = FontWeight.ExtraBold, color = if (on) K.OnGreen else K.Ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        sub?.invoke(key)?.let { Text(it, fontSize = 11.sp, fontWeight = FontWeight.SemiBold, color = if (on) K.OnGreen.copy(alpha = 0.8f) else K.Muted, maxLines = 1) }
+                        sub?.invoke(key)?.let { Text(it, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = if (on) K.OnGreen.copy(alpha = 0.8f) else K.Muted, maxLines = 1) }
                     }
                 }
                 repeat(cols - row.size) { Spacer(Modifier.weight(1f)) }

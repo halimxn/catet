@@ -296,7 +296,7 @@ private fun MonthChip(month: Long?, onClick: () -> Unit, onClear: (() -> Unit)?)
             .padding(start = 16.dp, end = if (onClear != null) 8.dp else 12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text(month?.let { fmt(it, "MMMM yyyy") } ?: "Semua waktu", fontSize = 15.sp, fontWeight = FontWeight.Bold, color = K.Ink, maxLines = 1)
+        Text(month?.let { id.catet.app.data.cycleName(it) } ?: "Semua waktu", fontSize = 15.sp, fontWeight = FontWeight.Bold, color = K.Ink, maxLines = 1)
         Spacer(Modifier.width(4.dp))
         if (onClear != null) {
             Icon(Icons.Rounded.Close, "Semua waktu", tint = K.Ink, modifier = Modifier.size(26.dp).clip(CircleShape).clickable(onClick = onClear).padding(4.dp))

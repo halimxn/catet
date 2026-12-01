@@ -233,9 +233,9 @@ fun CPicker(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(Modifier.weight(1f)) {
-            Text(label, fontSize = 11.5.sp, fontWeight = FontWeight.SemiBold, color = K.Muted, maxLines = 1)
+            Text(label, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = K.Muted, maxLines = 1)
             Text(cur?.label ?: empty, fontSize = 15.sp, fontWeight = FontWeight.ExtraBold, color = if (cur == null) K.Muted else K.Ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            cur?.sub?.let { Text(it, fontSize = 11.5.sp, fontWeight = FontWeight.SemiBold, color = K.Muted, maxLines = 1, overflow = TextOverflow.Ellipsis) }
+            cur?.sub?.let { Text(it, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = K.Muted, maxLines = 1, overflow = TextOverflow.Ellipsis) }
         }
         Text("Pilih ›", fontSize = 13.sp, fontWeight = FontWeight.ExtraBold, color = K.Green)
     }

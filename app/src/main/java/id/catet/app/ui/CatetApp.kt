@@ -13,6 +13,9 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.windowInsetsTopHeight
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -218,8 +221,33 @@ fun CatetApp() {
         if (onMain) BottomBar(tab, nav, Modifier.align(Alignment.BottomCenter))
         // Back from another tab returns to Beranda first.
         BackHandler(enabled = onMain && tab != R.HOME) { tab = R.HOME }
+        // Opaque strip behind the status bar: scrolled content no longer runs under the clock and icons.
+        Box(Modifier.align(Alignment.TopCenter).fillMaxWidth().windowInsetsTopHeight(WindowInsets.statusBars).background(if (onMain) K.Bg else K.Sheet))
         OverlayHostView(overlays)
+        UndoBar(vm, Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(start = 20.dp, end = 20.dp, bottom = if (onMain) 92.dp else 18.dp))
     } }
+}
+
+/** "Catatan dihapus · Urungkan" for 4.5 seconds after a record is deleted. */
+@Composable
+private fun UndoBar(vm: AppViewModel, modifier: Modifier) {
+    val t = vm.undoTxn ?: return
+    androidx.compose.runtime.LaunchedEffect(t) { kotlinx.coroutines.delay(4_500); vm.dismissUndo() }
+    androidx.compose.foundation.layout.Row(
+        modifier.fillMaxWidth().shadow(10.dp, androidx.compose.foundation.shape.RoundedCornerShape(22.dp), spotColor = K.Ink.copy(alpha = 0.25f))
+            .clip(androidx.compose.foundation.shape.RoundedCornerShape(22.dp)).background(if (K.dark) K.Field.copy(alpha = 0.95f) else K.Tile) // K.Tile is see-through in dark mode
+            .border(1.dp, K.Line, androidx.compose.foundation.shape.RoundedCornerShape(22.dp)).padding(start = 16.dp, end = 6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        androidx.compose.material3.Text(
+            "Catatan dihapus", fontSize = 15.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold, color = K.Ink,
+            modifier = Modifier.weight(1f).padding(vertical = 14.dp),
+        )
+        androidx.compose.material3.Text(
+            "Urungkan", fontSize = 15.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.ExtraBold, color = K.Green,
+            modifier = Modifier.clip(androidx.compose.foundation.shape.RoundedCornerShape(16.dp)).pressable { vm.undoDelete() }.padding(horizontal = 12.dp, vertical = 10.dp),
+        )
+    }
 }
 
 /** Opaque full-size surface for pushed sub-screens. */

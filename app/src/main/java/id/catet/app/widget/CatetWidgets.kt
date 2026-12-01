@@ -43,6 +43,7 @@ import androidx.glance.unit.ColorProvider
 import id.catet.app.MainActivity
 import kotlinx.coroutines.sync.withLock
 import id.catet.app.data.AppData
+import id.catet.app.data.cycleDaysLeft
 import id.catet.app.data.Category
 import id.catet.app.data.Db
 import id.catet.app.data.Prefs
@@ -105,8 +106,8 @@ private suspend fun loadFresh(ctx: Context): WData {
     val dueBills = all.bills.count { it.paidMonthKey != monthKey() && it.dueDay <= dayOfMonth() + 3 }
     return WData(
         v.spentToday, (v.safePerDay - v.spentToday).coerceAtLeast(0), v.budgetTotal, v.spentMonth,
-        (daysInMonth() - dayOfMonth() + 1).coerceAtLeast(1), warnings, favorites, Prefs.hideAmounts,
-        java.text.SimpleDateFormat("MMMM", java.util.Locale("in", "ID")).format(java.util.Date()),
+        cycleDaysLeft(), warnings, favorites, Prefs.hideAmounts,
+        id.catet.app.data.fmt(id.catet.app.data.cycleNameMonth(id.catet.app.data.cycleStart()), "MMMM"),
         v.incomeMonth - v.spentMonth, v.safePerDay, lastDays, s.current, s.today, recent,
         dao.pendingDetectedCount() + dueBills, dao.pendingDetectedCount(),
     )

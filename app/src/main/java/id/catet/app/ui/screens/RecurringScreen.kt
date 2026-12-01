@@ -218,7 +218,7 @@ private fun RecurringCardR89(d: AppData, b: Bill, onPay: (() -> Unit)?, onClick:
                 Spacer(Modifier.height(3.dp))
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(
-                        statusLabel, fontSize = 11.5.sp, fontWeight = FontWeight.Bold, color = statusColor,
+                        statusLabel, fontSize = 12.sp, fontWeight = FontWeight.Bold, color = statusColor,
                         modifier = Modifier.clip(RoundedCornerShape(6.dp)).background(statusBg).padding(horizontal = 7.dp, vertical = 2.dp),
                     )
                     Spacer(Modifier.width(8.dp))
