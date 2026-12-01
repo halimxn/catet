@@ -114,7 +114,7 @@ fun BudgetSheet(d: AppData, vm: AppViewModel, onDismiss: () -> Unit) {
             }
         } else {
             CatetSheet {
-                SheetHeader("Anggaran ${fmt(System.currentTimeMillis(), "MMMM")}", onDismiss)
+                SheetHeader("Anggaran ${fmt(id.catet.app.data.cycleNameMonth(id.catet.app.data.cycleStart()), "MMMM")}", onDismiss)
                 Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState())) {
                     if (d.budgets.isEmpty()) {
                         Column(Modifier.fillMaxWidth().padding(vertical = 32.dp), horizontalAlignment = Alignment.CenterHorizontally) {
@@ -152,13 +152,13 @@ private fun budPct(part: Long, whole: Long): Int = if (whole > 0) (part * 100.0 
 private fun BudgetSummary(total: Long, spent: Long) {
     val left = total - spent
     val now = System.currentTimeMillis()
-    val daysLeft = daysInMonth(now) - dayOfMonth(now) + 1
+    val daysLeft = id.catet.app.data.cycleDaysLeft(now)
     CCard(K.Yellow, radius = 26.dp) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             BudgetRing(if (total > 0) spent.toFloat() / total else 0f, 92.dp, 12.dp) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     Text("${budPct(spent, total)}%", fontSize = 21.sp, fontWeight = FontWeight.ExtraBold, color = K.Green, maxLines = 1)
-                    Text("terpakai", fontSize = 11.sp, fontWeight = FontWeight.Medium, color = K.Muted, maxLines = 1)
+                    Text("terpakai", fontSize = 12.sp, fontWeight = FontWeight.Medium, color = K.Muted, maxLines = 1)
                 }
             }
             Spacer(Modifier.width(18.dp))

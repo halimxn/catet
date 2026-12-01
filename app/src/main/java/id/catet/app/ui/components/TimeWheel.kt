@@ -82,7 +82,7 @@ fun TimePickerCard(
                         Wheel(minutes, 60, minute, Modifier.weight(1f))
                     }
                 }
-                Text("Menit cepat", fontSize = 11.5.sp, fontWeight = FontWeight.ExtraBold, color = K.Ink2, modifier = Modifier.padding(start = 2.dp, top = 12.dp, bottom = 6.dp))
+                Text("Menit cepat", fontSize = 12.sp, fontWeight = FontWeight.ExtraBold, color = K.Ink2, modifier = Modifier.padding(start = 2.dp, top = 12.dp, bottom = 6.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     listOf(0, 15, 30, 45).forEach { m ->
                         TimeChip(":%02d".format(m), Modifier.weight(1f), if (minute == m) K.Green else K.Tile, if (minute == m) K.OnGreen else K.Ink) { go(hour, m) }
@@ -111,7 +111,7 @@ fun TimePickerCard(
 
 @Composable
 private fun WheelLabel(text: String, modifier: Modifier) =
-    Text(text, fontSize = 11.5.sp, fontWeight = FontWeight.ExtraBold, color = K.Ink2, textAlign = TextAlign.Center, modifier = modifier)
+    Text(text, fontSize = 12.sp, fontWeight = FontWeight.ExtraBold, color = K.Ink2, textAlign = TextAlign.Center, modifier = modifier)
 
 @Composable
 private fun Wheel(state: LazyListState, count: Int, selected: Int, modifier: Modifier) {

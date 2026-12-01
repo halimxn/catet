@@ -63,6 +63,11 @@ import id.catet.app.data.Txn
 import id.catet.app.data.ViewPeriod
 import id.catet.app.data.dayOfMonth
 import id.catet.app.data.daysInMonth
+import id.catet.app.data.Cycle
+import id.catet.app.data.cycleDaysLeft
+import id.catet.app.data.cycleName
+import id.catet.app.data.cycleNameMonth
+import id.catet.app.data.cycleRange
 import id.catet.app.data.fmt
 import id.catet.app.data.grouped
 import id.catet.app.data.monthKey
@@ -117,7 +122,8 @@ fun HomeScreen(d: AppData, vm: AppViewModel, nav: Nav) {
     val income = monthTx.filter { it.kind == "in" }.sumOf { it.amount }
     val spent = monthTx.filter { it.kind == "out" }.sumOf { it.amount }
     val current = ViewPeriod.isCurrent()
-    val daysLeft = (daysInMonth() - dayOfMonth() + 1).coerceAtLeast(1)
+    val daysLeft = cycleDaysLeft()
+    val payday = Cycle.day > 1
     val budgetTotal = v.budgetTotal
     val endOfMonth = to - 1
 
@@ -137,7 +143,7 @@ fun HomeScreen(d: AppData, vm: AppViewModel, nav: Nav) {
                 Spacer(Modifier.width(6.dp))
                 Column {
                     Text(ledger?.name ?: "Semua buku", fontSize = 13.5.sp, fontWeight = FontWeight.ExtraBold, color = K.Ink, maxLines = 1, lineHeight = 15.sp, modifier = Modifier.widthIn(max = 110.dp))
-                    Text("Buku kas", fontSize = 10.5.sp, fontWeight = FontWeight.SemiBold, color = K.Muted, lineHeight = 12.sp)
+                    Text("Buku kas", fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = K.Muted, lineHeight = 13.sp)
                 }
                 Icon(Icons.Rounded.KeyboardArrowDown, "Pilih buku kas", tint = K.Ink, modifier = Modifier.padding(start = 2.dp).size(17.dp))
             }
@@ -147,11 +153,16 @@ fun HomeScreen(d: AppData, vm: AppViewModel, nav: Nav) {
         Row(Modifier.fillMaxWidth().padding(top = 20.dp), verticalAlignment = Alignment.Bottom) {
             Column(Modifier.weight(1f).pressable { period = true }) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(fmt(from, "MMMM yyyy"), fontSize = 27.sp, fontWeight = FontWeight.ExtraBold, color = K.Ink, letterSpacing = (-0.3).sp, maxLines = 1)
+                    Text(cycleName(from), fontSize = 27.sp, fontWeight = FontWeight.ExtraBold, color = K.Ink, letterSpacing = (-0.3).sp, maxLines = 1)
                     Icon(Icons.Rounded.KeyboardArrowDown, "Pilih bulan", tint = K.Ink, modifier = Modifier.size(23.dp))
                 }
                 Text(
-                    if (current) fmt(System.currentTimeMillis(), "EEEE, d MMM") + " · sisa $daysLeft hari" else "${monthTx.size} catatan",
+                    when {
+                        current && payday -> (if (daysLeft == 1) "Gajian besok" else "Gajian $daysLeft hari lagi") + " · " + fmt(to, "EEEE, d MMM")
+                        current -> fmt(System.currentTimeMillis(), "EEEE, d MMM") + " · sisa $daysLeft hari"
+                        payday -> "${cycleRange(from)} · ${monthTx.size} catatan"
+                        else -> "${monthTx.size} catatan"
+                    },
                     fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = K.Muted,
                 )
             }
@@ -173,7 +184,7 @@ fun HomeScreen(d: AppData, vm: AppViewModel, nav: Nav) {
                 Text("${streak.current}", fontSize = 17.sp, fontWeight = FontWeight.ExtraBold, color = if (streak.today) K.Ink else K.Muted)
             }
             Box(
-                Modifier.size(46.dp).clip(CircleShape).background(K.Tile).border(1.dp, K.Line, CircleShape).pressable { nav.go(R.SEARCH) },
+                Modifier.size(46.dp).clip(CircleShape).background(K.Tile).border(1.dp, K.Line, CircleShape).pressable("Cari catatan") { nav.go(R.SEARCH) },
                 contentAlignment = Alignment.Center,
             ) { CatIcon("search", 28.dp) }
         }
@@ -196,14 +207,23 @@ fun HomeScreen(d: AppData, vm: AppViewModel, nav: Nav) {
                         BudgetRing(v.spentMonth.toFloat() / budgetTotal, 64.dp, 9.dp) {
                             Text("${(v.spentMonth * 100 / budgetTotal)}%", fontSize = 14.sp, fontWeight = FontWeight.ExtraBold, color = K.Green)
                         }
-                        Text("anggaran", fontSize = 11.5.sp, fontWeight = FontWeight.SemiBold, color = K.OnYellow)
+                        Text("anggaran", fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = K.OnYellow)
                     }
                 }
             }
             Spacer(Modifier.height(14.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(9.dp)) {
-                InOutBox("↙ Masuk", "+" + income.grouped(), K.Income, hidden, Modifier.weight(1f))
-                InOutBox("↗ Keluar", "−" + spent.grouped(), K.Expense, hidden, Modifier.weight(1f))
+                val inCount = monthTx.count { it.kind == "in" }
+                val outCount = monthTx.count { it.kind == "out" }
+                InOutBox(
+                    "Masuk", income.grouped(), if (inCount == 0) "belum ada" else "$inCount catatan",
+                    K.Income, hidden, Modifier.weight(1f), tint = K.ChartIn, arrow = Icons.Rounded.ArrowDownward,
+                )
+                InOutBox(
+                    "Keluar", spent.grouped(),
+                    when { income > 0 && spent > 0 -> "${(spent * 100 / income)}% dari masuk"; outCount == 0 -> "belum ada"; else -> "$outCount catatan" },
+                    K.Expense, hidden, Modifier.weight(1f), tint = K.ChartOut, arrow = Icons.Rounded.ArrowUpward,
+                )
             }
             Spacer(Modifier.height(10.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -310,7 +330,7 @@ fun HomeScreen(d: AppData, vm: AppViewModel, nav: Nav) {
                     }
                 } else {
                     Text("Jatah harian", fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = K.OnSage)
-                    Text("Atur anggaran bulanan supaya tahu jatah belanja per hari sampai akhir bulan.", fontSize = 14.sp, fontWeight = FontWeight.Medium, color = K.Muted, modifier = Modifier.padding(top = 4.dp))
+                    Text("Atur anggaran bulanan supaya tahu jatah belanja per hari sampai " + (if (payday) "gajian." else "akhir bulan."), fontSize = 14.sp, fontWeight = FontWeight.Medium, color = K.Muted, modifier = Modifier.padding(top = 4.dp))
                     Spacer(Modifier.height(12.dp))
                     RedButton("Atur anggaran", Modifier.fillMaxWidth()) { budget = true }
                 }
@@ -322,7 +342,7 @@ fun HomeScreen(d: AppData, vm: AppViewModel, nav: Nav) {
         val recent = monthTx.take(40)
         if (recent.isEmpty()) {
             id.catet.app.ui.components.CEmpty(
-                "Belum ada catatan di ${fmt(from, "MMMM")}. Ketuk Pengeluaran atau Pemasukan di atas untuk mulai mencatat.", "pencil",
+                "Belum ada catatan di ${fmt(cycleNameMonth(from), "MMMM")}. Ketuk Pengeluaran atau Pemasukan di atas untuk mulai mencatat.", "pencil",
                 Modifier.padding(top = 6.dp).clip(RoundedCornerShape(24.dp)).background(K.Card),
             )
         } else {
@@ -383,10 +403,27 @@ private fun RowScope.QuickTile(icon: String, label: String, onClick: () -> Unit)
 
 /** Masuk / Keluar box on the yellow card: soft label, bold amount. */
 @Composable
-private fun InOutBox(label: String, value: String, color: Color, hidden: Boolean, modifier: Modifier) {
-    Column(modifier.clip(RoundedCornerShape(16.dp)).background(K.veil(0.55f)).padding(horizontal = 12.dp, vertical = 8.dp)) {
-        Text(label, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = K.OnYellow)
-        Text(if (hidden) "•••••" else value, fontSize = 15.5.sp, fontWeight = FontWeight.ExtraBold, color = color, maxLines = 1)
+private fun InOutBox(
+    label: String, value: String, note: String, color: Color, hidden: Boolean, modifier: Modifier,
+    tint: Color, arrow: androidx.compose.ui.graphics.vector.ImageVector,
+) {
+    Row(
+        modifier.clip(RoundedCornerShape(18.dp)).background(K.veil(0.55f)).padding(start = 10.dp, end = 8.dp, top = 10.dp, bottom = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        // arrow in a soft tinted circle: down = money coming in, up = money going out
+        Box(Modifier.size(32.dp).clip(CircleShape).background(tint.copy(alpha = 0.2f)), contentAlignment = Alignment.Center) {
+            Icon(arrow, null, tint = tint, modifier = Modifier.size(18.dp))
+        }
+        Spacer(Modifier.width(9.dp))
+        Column(Modifier.weight(1f)) {
+            Text(label, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = K.OnYellow, lineHeight = 14.sp)
+            Text(
+                if (hidden) "•••••" else value, fontSize = if (value.length > 10) 14.sp else 16.5.sp, fontWeight = FontWeight.ExtraBold,
+                color = color, maxLines = 1, lineHeight = 20.sp,
+            )
+            Text(note, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = K.Muted, maxLines = 1, lineHeight = 14.sp)
+        }
     }
 }
 
@@ -429,7 +466,7 @@ private fun WeekStrip(v: AppData, perDay: Long) {
                     )
                 }
                 Text(
-                    names[i], fontSize = 11.sp, fontWeight = if (i == todayIdx) FontWeight.ExtraBold else FontWeight.SemiBold,
+                    names[i], fontSize = 12.sp, fontWeight = if (i == todayIdx) FontWeight.ExtraBold else FontWeight.SemiBold,
                     color = if (i == todayIdx) K.Ink else K.OnSage, modifier = Modifier.padding(top = 4.dp),
                 )
             }

@@ -483,7 +483,7 @@ private fun TransferAccountChip(d: AppData, chosen: Account?, hint: String, nav:
         }
         Spacer(Modifier.width(6.dp))
         Column(Modifier.weight(1f)) {
-            Text(hint, fontSize = 11.5.sp, fontWeight = FontWeight.SemiBold, color = K.Muted, maxLines = 1)
+            Text(hint, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = K.Muted, maxLines = 1)
             Text(chosen?.name ?: "Pilih akun", fontSize = 14.sp, fontWeight = FontWeight.Bold, color = if (chosen != null) K.Ink else K.Muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
     }

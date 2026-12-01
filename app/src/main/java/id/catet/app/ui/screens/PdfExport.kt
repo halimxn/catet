@@ -32,7 +32,10 @@ import id.catet.app.data.AppData
 import id.catet.app.data.PdfReport
 import id.catet.app.data.Prefs
 import id.catet.app.data.fmt
-import id.catet.app.data.startOfMonth
+import id.catet.app.data.cycleName
+import id.catet.app.data.cycleNameMonth
+import id.catet.app.data.cycleShift
+import id.catet.app.data.cycleStart
 import id.catet.app.ui.components.CPicker
 import id.catet.app.ui.components.CatetSheet
 import id.catet.app.ui.components.CreamButton
@@ -53,13 +56,13 @@ import java.util.Calendar
 fun PdfExportSheet(d: AppData, initialMonth: Long, onDismiss: () -> Unit) {
     val ctx = LocalContext.current
     val scope = rememberCoroutineScope()
-    var month by remember { mutableLongStateOf(startOfMonth(initialMonth)) }
+    var month by remember { mutableLongStateOf(cycleStart(initialMonth)) }
     var ledger by remember { mutableLongStateOf(Prefs.ledger) }
     var withList by remember { mutableStateOf(true) }
     var busy by remember { mutableStateOf<String?>(null) }
-    val months = (0 until 12).map { i -> Calendar.getInstance().apply { timeInMillis = startOfMonth(); add(Calendar.MONTH, -i) }.timeInMillis }
+    val months = (0 until 12).map { i -> cycleShift(cycleStart(), -i) }
     val info = remember(month, ledger, withList, d) { PdfReport.info(d, month, ledger, withList) }
-    val fileName = "catet-laporan-${fmt(month, "yyyy-MM")}.pdf"
+    val fileName = "catet-laporan-${fmt(cycleNameMonth(month), "yyyy-MM")}.pdf"
 
     val save = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/pdf")) { uri ->
         if (uri == null) return@rememberLauncherForActivityResult
@@ -78,7 +81,7 @@ fun PdfExportSheet(d: AppData, initialMonth: Long, onDismiss: () -> Unit) {
                 Modifier.padding(top = 14.dp).fillMaxWidth().clip(RoundedCornerShape(26.dp)).background(K.Yellow).padding(12.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                CPicker("Periode", months.map { SelOpt(it.toString(), fmt(it, "MMMM yyyy")) }, month.toString(), title = "Pilih bulan") { month = it.toLong() }
+                CPicker("Periode", months.map { SelOpt(it.toString(), cycleName(it)) }, month.toString(), title = "Pilih bulan") { month = it.toLong() }
                 CPicker(
                     "Buku kas", listOf(SelOpt("0", "Semua buku")) + d.activeLedgers.map { SelOpt(it.id.toString(), it.name, icon = it.icon) },
                     ledger.toString(), title = "Pilih buku kas",

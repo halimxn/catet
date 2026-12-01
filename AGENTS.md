@@ -23,7 +23,7 @@ Baca file ini **sebelum mengubah apa pun**. Semua aturan di sini sudah disetujui
 ## 2. Aturan wajib (tidak boleh dilanggar)
 
 1. **Tidak ada babi.** Tidak boleh ada gambar, ikon, ilustrasi, emoji, maupun kata yang berkaitan dengan babi, termasuk "celengan" atau "celeng", bahkan sebagai opsi yang ditolak. Untuk tabungan, pakai toples koin, kantong uang, atau target.
-2. **Tidak ada maskot.** Hamster Kanto di `Mascot.kt` hanya sisa lama; jangan dipakai di layar baru.
+2. **Tidak ada maskot.** Sisa hamster Kanto (`Mascot.kt`) sudah dihapus di v3.9.0; jangan ditambahkan lagi.
 3. **Bahasa Indonesia** yang singkat dan ramah. Nominal ditulis "Rp7.004.500": titik sebagai pemisah ribuan, tanpa desimal.
 4. **Warna hanya dari token `K`** (lihat bagian 3). Jangan menulis warna heksa baru di layar; kalau butuh warna baru, tambahkan ke `Theme.kt` dulu.
 5. **Hanya pastel dan tenang.** Tidak ada kartu atau chip gelap kecuali tombol utama hijau tua. Tidak ada gradasi mencolok, bayangan tebal, atau neon.
@@ -148,7 +148,7 @@ Baca file ini **sebelum mengubah apa pun**. Semua aturan di sini sudah disetujui
 
 **Beranda** (`HomeScreen.kt`), urutan wajib:
 1. Logo + "catet" (kiri); pil buku kas dua baris di kanan (ikon dua warna + nama + "Buku kas" + ▾).
-2. Judul bulan 27sp dengan ▾, di bawahnya satu baris "Minggu, 22 Nov · sisa N hari" (Muted). Tombol cari bulat 46dp dengan `CatIcon("search")` di kanan judul.
+2. Judul bulan 27sp dengan ▾, di bawahnya satu baris "Minggu, 22 Nov · sisa N hari" (Muted); bila tanggal gajian diatur: "Gajian N hari lagi · Senin, 25 Nov". Tombol cari bulat 46dp dengan `CatIcon("search")` di kanan judul.
    Warna teks mengikuti R89: `Ink` hijau-hitam, `Muted` abu-cokelat; label di kartu memakai `OnYellow` / `OnPink` / `OnSage`.
 3. Kartu **kuning**:
    - "Sisa uang bulan ini" + mata.
@@ -261,6 +261,17 @@ Baca file ini **sebelum mengubah apa pun**. Semua aturan di sini sudah disetujui
 - Mode gelap "senja redup" (`ui/theme/Theme.kt`): setiap token `K` punya pasangan gelap dan membaca `K.dark` (Compose state), jadi seluruh UI ikut berganti. `Tone` juga dihitung ulang. Warna sekali pakai lewat `K.c(terang, gelap)`, lapisan lembut di atas kartu berwarna lewat `K.veil(alpha)`, teks/ikon di atas tombol hijau pakai `K.OnGreen`.
   - Pilihan di Saya › Tampilan: Terang / Gelap / Sistem (`Prefs.theme`) dan "Gelap otomatis malam" 18.00–06.00 (`Prefs.autoNight`), diperiksa tiap menit (`isDarkTheme`). Ikon status bar ikut tema.
   - Jangan menulis `Color(0x…)` atau `Color.White` baru di layar; pakai token. Ikon stiker (`Illus.kt`) dan PDF sengaja tetap memakai palet terang. Widget punya `K` lokal sendiri yang mengikuti mode HP.
+
+- Siklus gajian (`Cycle`, `cycleStart/End/Days/Day/DaysLeft/Name/OfMonth/Shift/Range` di `data/Format.kt`, `Prefs.payday` 1–28, atur di Saya › Bulan & gajian dan langkah anggaran onboarding). "Bulan" untuk uang berjalan dari tanggal gajian sampai sehari sebelum gajian berikutnya dan dinamai bulan yang memuat hari terbanyak. Dipakai oleh `ViewPeriod`, `AppData.monthTxns/safePerDay/dailySpend`, anggaran periode bulan (`periodRange("month")`), Laporan, PDF, widget, zakat penghasilan, lencana "Pas anggaran". Tagihan rutin (`dueDay`, `paidMonthKey`), streak, dan lencana "sebulan tanpa absen" sengaja tetap memakai bulan kalender, karena jatuh tempo tagihan mengikuti tanggal kalender. Payday 1 = perilaku lama. `payday` ikut file cadangan JSON. Jeda PIN memakai jam HP, jadi bisa dilewati dengan memajukan jam (batasan yang diterima).
+- Laporan: tab **Rentang** di `PeriodCard` (pilihan cepat 7/30 hari, 3/6/12 bulan, tahun ini, plus dua tanggal via `CalendarCard`); baris pembanding "Keluar ▲12% vs Okt" (`CompareLine`, `previousRange`) yang membandingkan jumlah hari yang sama selama periode berjalan.
+- `PeriodSheet`: titik tingkat pengeluaran (warna `K.Heat`) di strip 2×6 bulan.
+- Urungkan hapus: `vm.deleteTxn` menyimpan `undoTxn`; `UndoBar` di `CatetApp` menampilkan "Catatan dihapus · Urungkan" 4,5 detik.
+- Batas PIN: setelah 5 kali salah, jeda 30 detik lalu berlipat sampai 15 menit (`AppLock.waitAfter`, `Prefs.pinFails`, `Prefs.pinWaitUntil`).
+- Test JVM: `CycleTest`, `MoneyTest` (anggaran, rollover, jatah harian, harga rata-rata), `RulesTest` (zakat, jeda PIN), `NotifParserTest`.
+- Ukuran teks minimal 12sp di UI aplikasi; tombol berisi ikon saja memakai `Modifier.pressable(label) { }` supaya terbaca TalkBack.
+- Aplikasi dikunci ke potret (`screenOrientation`); latar status bar buram di `CatetApp` supaya konten yang digulir tidak menabrak jam. Jatah harian (`safePerDay`) dibulatkan ke bawah per Rp500. Keterangan baris di Saya dibuat muat satu baris.
+
+- Satu format cadangan (`data/Backup.kt`: `json`, `signature`, `restore`) untuk semua jalur: Buat cadangan dan file sinkron (`AutoBackup`). Sinkron Google Drive lewat API sengaja tidak dibuat (keputusan pemilik: tanpa API/pendaftaran Google Cloud). Pemulihan berjalan dalam satu transaksi Room. File lama tanpa kunci `holdings`/`debts` tidak mengosongkan investasi/utang di HP. (Sebelum v3.9.0 file sinkron otomatis tidak memuat investasi, utang, dan rollover.)
 
 **Belum dibuat** (rencana berikutnya, urut prioritas):
 1. **Foto/pindai struk: DITUNDA** (keputusan pemilik). Sempat dibuat lalu dicabut. Kolom `Txn.photo` dan `Txn.items` (DB v6–v7, `MIGRATION_5_6`, `MIGRATION_6_7`) tetap ada tapi tidak dipakai; jangan dihapus karena migrasi tidak bisa dibalik.

@@ -203,7 +203,7 @@ private fun IconChoice(key: String, selected: Boolean, onClick: () -> Unit) {
     Box(
         Modifier.size(58.dp).clip(CircleShape).background(if (selected) K.Yellow else K.Card)
             .then(if (selected) Modifier.border(2.4.dp, K.Green, CircleShape) else Modifier)
-            .pressable(onClick),
+            .pressable("Ikon $key", onClick),
         contentAlignment = Alignment.Center,
     ) { CatIcon(key, 32.dp) }
 }

@@ -5,17 +5,20 @@ import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.setValue
 
 /**
- * Month being viewed on Beranda and Laporan (chosen in the period sheet). 0 = the current month.
+ * Money month (see [Cycle]) being viewed on Beranda and Laporan, chosen in the period sheet. 0 = the current one.
  * Not persisted: the app always opens on the current month.
  */
 object ViewPeriod {
     var monthStart by mutableLongStateOf(0L)
 
-    /** Start of the viewed month. */
-    fun start(): Long = if (monthStart == 0L) startOfMonth() else monthStart
+    /** Start of the viewed money month. */
+    fun start(): Long = if (monthStart == 0L) cycleStart() else cycleStart(monthStart)
 
     /** End (exclusive) of the viewed month. */
-    fun end(): Long = java.util.Calendar.getInstance().apply { timeInMillis = start(); add(java.util.Calendar.MONTH, 1) }.timeInMillis
+    fun end(): Long = cycleEnd(start())
 
-    fun isCurrent(): Boolean = start() == startOfMonth()
+    fun isCurrent(): Boolean = start() == cycleStart()
+
+    /** Views the money month holding [time] (0 when it is the current one). */
+    fun show(time: Long) { val s = cycleStart(time); monthStart = if (s == cycleStart()) 0L else s }
 }

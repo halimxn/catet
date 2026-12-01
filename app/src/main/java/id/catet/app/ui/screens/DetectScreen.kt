@@ -127,7 +127,7 @@ fun DetectScreen(d: AppData, vm: AppViewModel, nav: Nav) {
     val others = remember(installed) { DetectApps.all.filter { it !in installed }.map { it.name }.distinct() }
     val on = Prefs.detectOn
     val active = on && access
-    val monthStart = startOfMonth()
+    val monthStart = id.catet.app.data.cycleStart()
     val month = d.detected.filter { it.time >= monthStart }
 
     Column(Modifier.fillMaxSize().background(K.Bg).verticalScroll(rememberScrollState()).statusBarsPadding().padding(horizontal = 20.dp)) {
@@ -200,7 +200,7 @@ fun DetectScreen(d: AppData, vm: AppViewModel, nav: Nav) {
 private fun StatBox(value: String, label: String, modifier: Modifier) {
     Column(modifier.clip(RoundedCornerShape(16.dp)).background(K.Tile).padding(horizontal = 12.dp, vertical = 9.dp)) {
         Text(value, fontSize = 19.sp, fontWeight = FontWeight.ExtraBold, color = K.Ink)
-        Text(label, fontSize = 11.5.sp, fontWeight = FontWeight.SemiBold, color = K.OnYellow)
+        Text(label, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = K.OnYellow)
     }
 }
 

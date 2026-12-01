@@ -315,18 +315,6 @@ fun MeowFab(icon: ImageVector, label: String, onClick: () -> Unit, modifier: Mod
     ) { Icon(icon, label, tint = K.OnGreen, modifier = Modifier.size(size * 0.5f)) }
 }
 
-/** Kanto empty state with a heavy title and a friendly line. */
-@Composable
-fun EmptyState(title: String, text: String, modifier: Modifier = Modifier) {
-    Column(modifier.fillMaxWidth().padding(vertical = 28.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-        Kanto(104.dp, KantoMood.SMILE)
-        Spacer(Modifier.height(10.dp))
-        Text(title, fontSize = 17.sp, fontWeight = FontWeight.Bold, color = K.Ink)
-        Spacer(Modifier.height(4.dp))
-        Text(text, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = K.Ink2, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
-    }
-}
-
 /**
  * Text that shrinks (down to [minSize]) until every word fits on a line and the whole text fits in
  * [maxLines], so a long single word ("Transportasi") never breaks in the middle.
@@ -611,7 +599,7 @@ fun CalendarCard(initial: Long, onDismiss: () -> Unit, withTime: Boolean = true,
                     CRoundButton(Icons.Rounded.ChevronRight, "Bulan berikutnya", { step(1) }, size = 34.dp, outlined = true)
                 }
                 Row(Modifier.padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-                    WEEKDAYS.forEach { w -> Text(w, fontSize = 11.5.sp, fontWeight = FontWeight.Bold, color = K.Muted, textAlign = androidx.compose.ui.text.style.TextAlign.Center, modifier = Modifier.weight(1f)) }
+                    WEEKDAYS.forEach { w -> Text(w, fontSize = 12.sp, fontWeight = FontWeight.Bold, color = K.Muted, textAlign = androidx.compose.ui.text.style.TextAlign.Center, modifier = Modifier.weight(1f)) }
                 }
                 Spacer(Modifier.height(6.dp))
                 (0 until cells).chunked(7).forEach { week ->
@@ -646,13 +634,13 @@ fun CalendarCard(initial: Long, onDismiss: () -> Unit, withTime: Boolean = true,
                     }
                 }
                 if (d != null) Row(Modifier.padding(top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Text("Sedikit", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = K.Muted)
+                    Text("Sedikit", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = K.Muted)
                     K.Heat.forEach { Box(Modifier.padding(start = 4.dp).size(16.dp, 9.dp).clip(RoundedCornerShape(3.dp)).background(it)) }
-                    Text("Banyak", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = K.Muted, modifier = Modifier.padding(start = 4.dp).weight(1f))
+                    Text("Banyak", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = K.Muted, modifier = Modifier.padding(start = 4.dp).weight(1f))
                     Box(Modifier.size(16.dp, 11.dp).drawBehind {
                         drawRoundRect(K.YellowLine, cornerRadius = androidx.compose.ui.geometry.CornerRadius(3.dp.toPx()), style = androidx.compose.ui.graphics.drawscope.Stroke(1.4.dp.toPx(), pathEffect = dash))
                     })
-                    Text(" bulan lain", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = K.Muted)
+                    Text(" bulan lain", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = K.Muted)
                 }
             }
 
@@ -690,18 +678,26 @@ fun CalendarCard(initial: Long, onDismiss: () -> Unit, withTime: Boolean = true,
 }
 
 /**
- * Report period picker: Mingguan / Bulanan / Tahunan, month grid (or weeks of the month), year stepper.
- * Returns the mode ("week" | "month" | "year") and an anchor time inside the chosen period.
+ * Report period picker: Minggu / Bulan / Tahun / Rentang. Month grid (or weeks of the month), year stepper;
+ * Rentang has quick choices and two dates. Returns the mode ("week" | "month" | "year" | "range"), a time inside
+ * the chosen period (the start for a range) and, for a range only, its end (exclusive).
  */
 @Composable
-fun PeriodCard(mode: String, anchor: Long, onDismiss: () -> Unit, onConfirm: (String, Long) -> Unit) {
+fun PeriodCard(mode: String, anchor: Long, onDismiss: () -> Unit, rangeEnd: Long = 0L, onConfirm: (String, Long, Long) -> Unit) {
     var m by remember { mutableStateOf(mode) }
-    val start = Calendar.getInstance().apply { timeInMillis = anchor }
+    // month / week / year grids open on the period shown; for a range that is the month it ends in
+    val start = Calendar.getInstance().apply { timeInMillis = if (mode == "range" && rangeEnd > 0) rangeEnd - 1 else anchor }
     var year by remember { mutableIntStateOf(start.get(Calendar.YEAR)) }
     var month by remember { mutableIntStateOf(start.get(Calendar.MONTH)) }
     var week by remember { mutableIntStateOf((start.get(Calendar.DAY_OF_MONTH) - 1) / 7) }
     var page by remember { mutableIntStateOf(maxOf(start.get(Calendar.YEAR), Calendar.getInstance().get(Calendar.YEAR))) } // last year shown in the year grid
-    val now = Calendar.getInstance()
+    val dayMs = 86_400_000L
+    val today = id.catet.app.data.startOfDay()
+    var rFrom by remember { mutableLongStateOf(if (mode == "range") id.catet.app.data.startOfDay(anchor) else today - 29 * dayMs) }
+    var rLast by remember { mutableLongStateOf(if (mode == "range" && rangeEnd > 0) id.catet.app.data.startOfDay(rangeEnd - 1) else today) }
+    var pickFrom by remember { mutableStateOf(false) }
+    var pickLast by remember { mutableStateOf(false) }
+    val now = Calendar.getInstance().apply { timeInMillis = id.catet.app.data.cycleNameMonth(id.catet.app.data.cycleStart()) }
     val nowYear = now.get(Calendar.YEAR); val nowMonth = now.get(Calendar.MONTH)
     val full = listOf("Januari", "Februari", "Maret", "April", "Mei", "Juni", "Juli", "Agustus", "September", "Oktober", "November", "Desember")
     val days = Calendar.getInstance().apply { clear(); set(year, month, 1) }.getActualMaximum(Calendar.DAY_OF_MONTH)
@@ -720,61 +716,110 @@ fun PeriodCard(mode: String, anchor: Long, onDismiss: () -> Unit, onConfirm: (St
         ) { Text(label, fontSize = 13.5.sp, fontWeight = FontWeight.ExtraBold, color = if (on) K.OnGreen else if (dim) K.Muted.copy(alpha = 0.7f) else K.Ink2, maxLines = 1) }
     }
 
+    @Composable
+    fun DateTile(label: String, time: Long, modifier: Modifier, onClick: () -> Unit) {
+        Column(modifier.clip(RoundedCornerShape(16.dp)).background(K.Tile).pressable(onClick).padding(horizontal = 12.dp, vertical = 9.dp)) {
+            Text(label, fontSize = 13.sp, fontWeight = FontWeight.Bold, color = K.Muted)
+            Text(fmt(time, "d MMM yyyy"), fontSize = 15.sp, fontWeight = FontWeight.ExtraBold, color = K.Ink, maxLines = 1)
+        }
+    }
+
+    val modes = listOf("week", "month", "year", "range")
     Overlay(onDismiss) {
         CatetSheet {
             SheetHeader("Periode laporan", onDismiss, size = 21)
             MeowSegmented(
-                listOf("Minggu", "Bulan", "Tahun"), listOf("week", "month", "year").indexOf(m),
-                { m = listOf("week", "month", "year")[it] }, Modifier.padding(top = 14.dp).fillMaxWidth(), fill = true, fontSize = 14.sp,
+                listOf("Minggu", "Bulan", "Tahun", "Rentang"), modes.indexOf(m),
+                { m = modes[it] }, Modifier.padding(top = 14.dp).fillMaxWidth(), fill = true, fontSize = 14.sp,
             )
-            Row(Modifier.fillMaxWidth().padding(top = 14.dp), verticalAlignment = Alignment.CenterVertically) {
-                CRoundButton(Icons.Rounded.ChevronLeft, if (m == "year") "Sebelumnya" else "Tahun sebelumnya", { if (m == "year") page -= 6 else year-- }, size = 36.dp)
-                Text(
-                    if (m == "year") "${page - 5} – $page" else "$year", fontSize = 16.sp, fontWeight = FontWeight.ExtraBold, color = K.Ink,
-                    textAlign = androidx.compose.ui.text.style.TextAlign.Center, modifier = Modifier.weight(1f),
+            if (m == "range") {
+                // quick choices, then the two dates
+                fun back(field: Int, n: Int) = Calendar.getInstance().apply { timeInMillis = today; add(field, -n); add(Calendar.DAY_OF_YEAR, 1) }.timeInMillis
+                val presets = listOf(
+                    "7 hari terakhir" to (today - 6 * dayMs),
+                    "30 hari terakhir" to (today - 29 * dayMs),
+                    "3 bulan terakhir" to back(Calendar.MONTH, 3),
+                    "6 bulan terakhir" to back(Calendar.MONTH, 6),
+                    "Tahun ini" to id.catet.app.data.startOfYear(),
+                    "12 bulan terakhir" to back(Calendar.YEAR, 1),
                 )
-                CRoundButton(Icons.Rounded.ChevronRight, if (m == "year") "Berikutnya" else "Tahun berikutnya", { if (m == "year") page += 6 else year++ }, size = 36.dp)
-            }
-            Column(
-                Modifier.fillMaxWidth().padding(top = 12.dp).clip(RoundedCornerShape(22.dp)).background(K.Card).padding(10.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                if (m == "year") {
-                    (page - 5..page).chunked(3).forEach { row ->
+                Column(
+                    Modifier.fillMaxWidth().padding(top = 14.dp).clip(RoundedCornerShape(22.dp)).background(K.Card).padding(10.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    presets.chunked(2).forEach { row ->
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            row.forEach { y -> Cell("$y", y == year, y > nowYear, Modifier.weight(1f)) { year = y } }
-                        }
-                    }
-                } else {
-                    (0..11).chunked(6).forEach { row ->
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            row.forEach { i -> Cell(full[i].take(3), i == month, year > nowYear || (year == nowYear && i > nowMonth), Modifier.weight(1f)) { month = i } }
+                            row.forEach { (label, f) -> Cell(label, rFrom == f && rLast == today, false, Modifier.weight(1f)) { rFrom = f; rLast = today } }
                         }
                     }
                 }
-            }
-            if (m == "week") {
-                Text("Minggu ke", fontSize = 13.sp, fontWeight = FontWeight.ExtraBold, color = K.Ink2, modifier = Modifier.padding(start = 4.dp, top = 12.dp, bottom = 6.dp))
-                Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp)).background(K.Card).padding(10.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    (0 until weeks).forEach { i -> Cell("${i * 7 + 1}–${minOf(days, i * 7 + 7)}", i == w, false, Modifier.weight(1f)) { week = i } }
+                Row(Modifier.fillMaxWidth().padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    DateTile("Dari", rFrom, Modifier.weight(1f)) { pickFrom = true }
+                    DateTile("Sampai", rLast, Modifier.weight(1f)) { pickLast = true }
+                }
+                val n = Math.round((rLast - rFrom).toDouble() / dayMs).toInt() + 1
+                Text("$n hari", fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = K.Muted, modifier = Modifier.padding(start = 4.dp, top = 8.dp))
+            } else {
+                Row(Modifier.fillMaxWidth().padding(top = 14.dp), verticalAlignment = Alignment.CenterVertically) {
+                    CRoundButton(Icons.Rounded.ChevronLeft, if (m == "year") "Sebelumnya" else "Tahun sebelumnya", { if (m == "year") page -= 6 else year-- }, size = 36.dp)
+                    Text(
+                        if (m == "year") "${page - 5} – $page" else "$year", fontSize = 16.sp, fontWeight = FontWeight.ExtraBold, color = K.Ink,
+                        textAlign = androidx.compose.ui.text.style.TextAlign.Center, modifier = Modifier.weight(1f),
+                    )
+                    CRoundButton(Icons.Rounded.ChevronRight, if (m == "year") "Berikutnya" else "Tahun berikutnya", { if (m == "year") page += 6 else year++ }, size = 36.dp)
+                }
+                Column(
+                    Modifier.fillMaxWidth().padding(top = 12.dp).clip(RoundedCornerShape(22.dp)).background(K.Card).padding(10.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    if (m == "year") {
+                        (page - 5..page).chunked(3).forEach { row ->
+                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                row.forEach { y -> Cell("$y", y == year, y > nowYear, Modifier.weight(1f)) { year = y } }
+                            }
+                        }
+                    } else {
+                        (0..11).chunked(6).forEach { row ->
+                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                row.forEach { i -> Cell(full[i].take(3), i == month, year > nowYear || (year == nowYear && i > nowMonth), Modifier.weight(1f)) { month = i } }
+                            }
+                        }
+                    }
+                }
+                if (m == "week") {
+                    Text("Minggu ke", fontSize = 13.sp, fontWeight = FontWeight.ExtraBold, color = K.Ink2, modifier = Modifier.padding(start = 4.dp, top = 12.dp, bottom = 6.dp))
+                    Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp)).background(K.Card).padding(10.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        (0 until weeks).forEach { i -> Cell("${i * 7 + 1}–${minOf(days, i * 7 + 7)}", i == w, false, Modifier.weight(1f)) { week = i } }
+                    }
                 }
             }
             val label = when (m) {
                 "year" -> "Lihat $year"
                 "week" -> "Lihat ${w * 7 + 1}–${minOf(days, w * 7 + 7)} ${full[month].take(3)}"
+                "range" -> "Lihat rentang"
                 else -> "Lihat ${full[month]} $year"
             }
             Row(Modifier.fillMaxWidth().padding(top = 16.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 CreamButton("Batal", Modifier.weight(1f), onClick = onDismiss)
                 RedButton(label, Modifier.weight(1.6f)) {
-                    val day = if (m == "week") w * 7 + 1 else 1
-                    val chosen = Calendar.getInstance().apply {
-                        clear()
-                        set(year, if (m == "year") 0 else month, day, 12, 0, 0)
-                    }.timeInMillis
-                    onConfirm(m, chosen)
+                    if (m == "range") {
+                        onConfirm(m, rFrom, rLast + dayMs)
+                    } else {
+                        val day = if (m == "week") w * 7 + 1 else 1
+                        val chosen = Calendar.getInstance().apply {
+                            clear()
+                            set(year, if (m == "year") 0 else month, day, 12, 0, 0)
+                        }.timeInMillis
+                        onConfirm(m, chosen, 0L)
+                    }
                 }
             }
         }
+    }
+    if (pickFrom) CalendarCard(rFrom, { pickFrom = false }, withTime = false) { t ->
+        rFrom = id.catet.app.data.startOfDay(t); if (rLast < rFrom) rLast = rFrom; pickFrom = false
+    }
+    if (pickLast) CalendarCard(rLast, { pickLast = false }, withTime = false) { t ->
+        rLast = id.catet.app.data.startOfDay(t); if (rFrom > rLast) rFrom = rLast; pickLast = false
     }
 }

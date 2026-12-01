@@ -233,7 +233,7 @@ fun MonthHeatmap(monthStart: Long, values: List<Long>, elapsed: Int, today: Int,
     Column(modifier.fillMaxWidth().padding(top = 8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
             listOf("Sen", "Sel", "Rab", "Kam", "Jum", "Sab", "Min").forEach {
-                Text(it, Modifier.weight(1f), fontSize = 11.5.sp, fontWeight = FontWeight.Bold, color = K.Muted, textAlign = TextAlign.Center)
+                Text(it, Modifier.weight(1f), fontSize = 12.sp, fontWeight = FontWeight.Bold, color = K.Muted, textAlign = TextAlign.Center)
             }
         }
         cells.chunked(7).forEach { week ->
@@ -243,15 +243,15 @@ fun MonthHeatmap(monthStart: Long, values: List<Long>, elapsed: Int, today: Int,
                     if (i < 0) {
                         Spacer(Modifier.weight(1f).height(25.dp))
                     } else {
-                        HeatCell(i + 1, heatLevel(values[i], peak), future = i >= elapsed, today = i == today, Modifier.weight(1f))
+                        HeatCell(Calendar.getInstance().apply { timeInMillis = monthStart; add(Calendar.DAY_OF_YEAR, i) }.get(Calendar.DAY_OF_MONTH), heatLevel(values[i], peak), future = i >= elapsed, today = i == today, Modifier.weight(1f))
                     }
                 }
             }
         }
         Row(Modifier.padding(top = 4.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-            Text("sedikit", fontSize = 11.5.sp, fontWeight = FontWeight.Bold, color = K.Muted)
+            Text("sedikit", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = K.Muted)
             K.Heat.forEach { Box(Modifier.size(18.dp, 10.dp).clip(RoundedCornerShape(3.dp)).background(it)) }
-            Text("banyak", fontSize = 11.5.sp, fontWeight = FontWeight.Bold, color = K.Muted)
+            Text("banyak", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = K.Muted)
         }
     }
 }

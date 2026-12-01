@@ -250,7 +250,7 @@ internal fun LedgerFormSheet(d: AppData, vm: AppViewModel, editing: Ledger?, onD
                                 Modifier.weight(1f).aspectRatio(1f).clip(CircleShape)
                                     .background(if (on) K.Yellow else K.Field)
                                     .let { m -> if (on) m.border(2.dp, K.Green, CircleShape) else m }
-                                    .pressable { icon = k },
+                                    .pressable("Ikon $k") { icon = k },
                                 contentAlignment = Alignment.Center,
                             ) { CatIcon(k, 34.dp) }
                         }

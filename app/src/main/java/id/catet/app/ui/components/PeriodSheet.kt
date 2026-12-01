@@ -39,7 +39,15 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import id.catet.app.data.AppData
 import id.catet.app.data.ViewPeriod
-import id.catet.app.data.monthKey
+import id.catet.app.data.Cycle
+import id.catet.app.data.cycleDay
+import id.catet.app.data.cycleDays
+import id.catet.app.data.cycleEnd
+import id.catet.app.data.cycleNameMonth
+import id.catet.app.data.cycleOfMonth
+import id.catet.app.data.cycleRange
+import id.catet.app.data.cycleStart
+import id.catet.app.data.fmt
 import id.catet.app.data.short
 import id.catet.app.ui.theme.K
 import kotlinx.coroutines.launch
@@ -49,23 +57,20 @@ import kotlin.math.absoluteValue
 private val MONTHS = listOf("Januari", "Februari", "Maret", "April", "Mei", "Juni", "Juli", "Agustus", "September", "Oktober", "November", "Desember")
 private val CARD_TONES get() = listOf(K.SageCard, K.Pink, K.Card, K.Yellow) // one per quarter
 
-private fun monthStartOf(year: Int, month: Int): Long = Calendar.getInstance().apply {
-    clear(); set(year, month, 1, 0, 0, 0)
-}.timeInMillis
+/** Start of the money month named after [month] of [year] (see [Cycle]). */
+private fun monthStartOf(year: Int, month: Int): Long = cycleOfMonth(Calendar.getInstance().apply {
+    clear(); set(year, month, 1, 12, 0, 0)
+}.timeInMillis)
 
 private class MonthSum(val income: Long, val spent: Long, val daily: List<Long>)
 
 private fun monthSum(d: AppData?, year: Int, month: Int): MonthSum {
     if (d == null) return MonthSum(0, 0, emptyList())
     val from = monthStartOf(year, month)
-    val to = Calendar.getInstance().apply { timeInMillis = from; add(Calendar.MONTH, 1) }.timeInMillis
+    val to = cycleEnd(from)
     val tx = d.txns.filter { it.time in from until to }
-    val days = Calendar.getInstance().apply { timeInMillis = from }.getActualMaximum(Calendar.DAY_OF_MONTH)
-    val daily = LongArray(days)
-    tx.filter { it.kind == "out" }.forEach {
-        val day = Calendar.getInstance().apply { timeInMillis = it.time }.get(Calendar.DAY_OF_MONTH)
-        daily[day - 1] += it.amount
-    }
+    val daily = LongArray(cycleDays(from))
+    tx.filter { it.kind == "out" }.forEach { t -> (cycleDay(t.time) - 1).let { if (it in daily.indices) daily[it] += t.amount } }
     return MonthSum(tx.filter { it.kind == "in" }.sumOf { it.amount }, tx.filter { it.kind == "out" }.sumOf { it.amount }, daily.toList())
 }
 
@@ -80,10 +85,10 @@ fun PeriodSheet(
     onDismiss: () -> Unit,
     initial: Long = ViewPeriod.start(),
     d: AppData? = null,
-    onApply: (Long) -> Unit = { ViewPeriod.monthStart = if (monthKey(it) == monthKey()) 0L else it },
+    onApply: (Long) -> Unit = { ViewPeriod.show(it) },
 ) {
-    val init = Calendar.getInstance().apply { timeInMillis = initial }
-    val now = Calendar.getInstance()
+    val init = Calendar.getInstance().apply { timeInMillis = cycleNameMonth(cycleStart(initial)) }
+    val now = Calendar.getInstance().apply { timeInMillis = cycleNameMonth(cycleStart()) }
     val nowYear = now.get(Calendar.YEAR)
     val nowMonth = now.get(Calendar.MONTH)
     var year by remember { mutableIntStateOf(init.get(Calendar.YEAR)) }
@@ -105,7 +110,7 @@ fun PeriodSheet(
                 val off = ((pager.currentPage - m) + pager.currentPageOffsetFraction).absoluteValue.coerceIn(0f, 1f)
                 val fut = future(m)
                 MonthCard(
-                    month = m, year = year, sum = sums[m], future = fut,
+                    month = m, year = year, start = monthStartOf(year, m), sum = sums[m], future = fut,
                     label = when {
                         year == nowYear && m == nowMonth -> "Bulan ini"
                         fut -> "Belum tiba"
@@ -126,7 +131,8 @@ fun PeriodSheet(
                 CRoundButton(Icons.Rounded.ChevronRight, "Tahun berikutnya", { year++ }, size = 36.dp)
             }
 
-            // 2×6 month strip for quick jumps.
+            // 2×6 month strip for quick jumps; the dot under a month shows how much was spent (darker = more).
+            val peakSpent = sums.maxOf { it.spent }
             Column(
                 Modifier.fillMaxWidth().padding(top = 12.dp).clip(RoundedCornerShape(22.dp)).background(K.Card).padding(10.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
@@ -144,7 +150,12 @@ fun PeriodSheet(
                                 }.clip(RoundedCornerShape(13.dp)).pressable { scope.launch { pager.animateScrollToPage(m) } },
                                 contentAlignment = Alignment.Center,
                             ) {
-                                Text(MONTHS[m].take(3), fontSize = 13.sp, fontWeight = FontWeight.ExtraBold, color = if (on) K.OnGreen else if (fut) K.Muted.copy(alpha = 0.7f) else K.Ink2, maxLines = 1)
+                                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                    Text(MONTHS[m].take(3), fontSize = 13.sp, fontWeight = FontWeight.ExtraBold, color = if (on) K.OnGreen else if (fut) K.Muted.copy(alpha = 0.7f) else K.Ink2, maxLines = 1, lineHeight = 15.sp)
+                                    val spent = sums[m].spent
+                                    val level = if (peakSpent <= 0L || spent <= 0L) 0 else (1 + (spent * 3 / peakSpent)).toInt().coerceIn(1, 4)
+                                    Box(Modifier.padding(top = 2.dp).size(5.dp).clip(CircleShape).background(if (level == 0) Color.Transparent else if (on) K.OnGreen else K.Heat[level]))
+                                }
                             }
                         }
                     }
@@ -163,7 +174,7 @@ fun PeriodSheet(
 }
 
 @Composable
-private fun MonthCard(month: Int, year: Int, sum: MonthSum, future: Boolean, label: String?, modifier: Modifier) {
+private fun MonthCard(month: Int, year: Int, start: Long, sum: MonthSum, future: Boolean, label: String?, modifier: Modifier) {
     Column(
         modifier.fillMaxSize().clip(RoundedCornerShape(30.dp)).background(CARD_TONES[month / 3])
             .border(1.5.dp, K.c(0x142F2F2F, 0x14FFFFFF), RoundedCornerShape(30.dp)).padding(18.dp),
@@ -171,21 +182,21 @@ private fun MonthCard(month: Int, year: Int, sum: MonthSum, future: Boolean, lab
         Row(verticalAlignment = Alignment.Top) {
             Column(Modifier.weight(1f)) {
                 Text(MONTHS[month].take(3), fontSize = 44.sp, fontWeight = FontWeight.ExtraBold, color = K.Ink, lineHeight = 44.sp, letterSpacing = (-1).sp)
-                Text("${MONTHS[month]} $year", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = K.Ink2, modifier = Modifier.padding(top = 2.dp))
+                Text(if (Cycle.day > 1) cycleRange(start) + " " + fmt(cycleEnd(start) - 1, "yyyy") else "${MONTHS[month]} $year", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = K.Ink2, modifier = Modifier.padding(top = 2.dp))
             }
             Box(Modifier.size(58.dp).clip(CircleShape).background(K.Tile), contentAlignment = Alignment.Center) { CatIcon("history", 40.dp) }
         }
         Box(Modifier.height(30.dp).padding(top = 6.dp)) {
             if (label != null) {
                 Text(
-                    label, fontSize = 11.5.sp, fontWeight = FontWeight.ExtraBold, color = if (future) K.Muted else K.Green,
+                    label, fontSize = 12.sp, fontWeight = FontWeight.ExtraBold, color = if (future) K.Muted else K.Green,
                     modifier = Modifier.clip(RoundedCornerShape(50)).background(K.veil(0.70f)).padding(horizontal = 10.dp, vertical = 3.dp),
                 )
             }
         }
         Row(Modifier.padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            SumBox("Masuk", "+" + sum.income.short(), K.Income, Modifier.weight(1f))
-            SumBox("Keluar", "−" + sum.spent.short(), K.Ink, Modifier.weight(1f))
+            SumBox("Masuk", (if (sum.income > 0) "+" else "") + sum.income.short(), K.Income, Modifier.weight(1f))
+            SumBox("Keluar", (if (sum.spent > 0) "−" else "") + sum.spent.short(), K.Ink, Modifier.weight(1f))
         }
         Spacer(Modifier.weight(1f))
         val peak = sum.daily.maxOrNull() ?: 0L
@@ -207,7 +218,7 @@ private fun MonthCard(month: Int, year: Int, sum: MonthSum, future: Boolean, lab
 @Composable
 private fun SumBox(label: String, value: String, color: Color, modifier: Modifier) {
     Column(modifier.clip(RoundedCornerShape(16.dp)).background(K.veil(0.62f)).padding(horizontal = 10.dp, vertical = 8.dp)) {
-        Text(label, fontSize = 11.sp, fontWeight = FontWeight.Bold, color = K.Muted)
+        Text(label, fontSize = 12.sp, fontWeight = FontWeight.Bold, color = K.Muted)
         Text(value.replace(" ", ""), fontSize = 15.sp, fontWeight = FontWeight.ExtraBold, color = color, maxLines = 1)
     }
 }

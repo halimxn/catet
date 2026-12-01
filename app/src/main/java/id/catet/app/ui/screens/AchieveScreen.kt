@@ -91,13 +91,14 @@ internal class Badge(
 internal fun badgesOf(d: AppData, s: StreakInfo): List<Badge> {
     val n = d.allTxns.size
     val monthStart = startOfMonth()
-    val prevStart = startOfMonth(monthStart - DAY)
-    val prevSpent = d.allTxns.filter { it.kind == "out" && it.time >= prevStart && it.time < monthStart }
+    val cycle = id.catet.app.data.cycleStart()
+    val prevStart = id.catet.app.data.cycleShift(cycle, -1)
+    val prevSpent = d.allTxns.filter { it.kind == "out" && it.time >= prevStart && it.time < cycle }
     val budget = d.budgetTotal
     val underBudget = budget > 0 && prevSpent.size >= 5 && prevSpent.sumOf { it.amount } <= budget
     val goalBest = d.goals.filter { it.target > 0 }.maxOfOrNull { (it.saved.toFloat() / it.target).coerceAtMost(1f) } ?: 0f
     val sedekahTarget = Prefs.sedekahTarget
-    val sedekah = d.allTxns.filter { it.time >= monthStart && isSedekah(d, it) }.sumOf { it.amount }
+    val sedekah = d.allTxns.filter { it.time >= cycle && isSedekah(d, it) }.sumOf { it.amount }
     val borrow = d.debtStates.filter { it.debt.direction == "borrow" }
     val borrowTotal = borrow.sumOf { it.debt.amount }
     val borrowPaid = borrow.sumOf { it.debt.amount - it.remaining }
@@ -128,9 +129,9 @@ internal fun badgesOf(d: AppData, s: StreakInfo): List<Badge> {
         ),
         Badge(
             "budget", "Pas anggaran", "Sebulan penuh belanja tidak melewati anggaran", "envelope", K.SageCard,
-            if (budget > 0 && d.spentMonth <= budget) dayOfMonth().toFloat() / daysInMonth() else 0f,
-            when { budget <= 0 -> "Atur anggaran dulu"; d.spentMonth <= budget -> "Aman ${dayOfMonth()} / ${daysInMonth()} hari"; else -> "Bulan ini lewat anggaran" },
-            if (budget > 0 && d.spentMonth <= budget) "${daysInMonth() - dayOfMonth()} hari lagi" else null, underBudget,
+            if (budget > 0 && d.spentMonth <= budget) id.catet.app.data.cycleDay().toFloat() / id.catet.app.data.cycleDays() else 0f,
+            when { budget <= 0 -> "Atur anggaran dulu"; d.spentMonth <= budget -> "Aman ${id.catet.app.data.cycleDay()} / ${id.catet.app.data.cycleDays()} hari"; else -> "Bulan ini lewat anggaran" },
+            if (budget > 0 && d.spentMonth <= budget) "${id.catet.app.data.cycleDaysLeft() - 1} hari lagi" else null, underBudget,
         ),
         Badge(
             "goal", "Target tercapai", "Satu target tabungan terkumpul penuh", "jar", K.Yellow, goalBest,
@@ -302,7 +303,7 @@ fun AchieveScreen(d: AppData, nav: Nav) {
 private fun MiniStat(value: String, label: String, modifier: Modifier) {
     Column(modifier.clip(RoundedCornerShape(15.dp)).background(K.Tile).padding(horizontal = 12.dp, vertical = 8.dp)) {
         Text(value, fontSize = 16.sp, fontWeight = FontWeight.ExtraBold, color = K.Ink)
-        Text(label, fontSize = 11.5.sp, fontWeight = FontWeight.SemiBold, color = K.OnYellow)
+        Text(label, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = K.OnYellow)
     }
 }
 

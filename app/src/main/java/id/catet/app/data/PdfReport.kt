@@ -45,16 +45,16 @@ object PdfReport {
     /** Data for one month and ledger. */
     private class Rep(private val d: AppData, val from: Long, val to: Long, ledger: Long) {
         val v = d.forLedger(ledger)
-        val prevFrom = Calendar.getInstance().apply { timeInMillis = from; add(Calendar.MONTH, -1) }.timeInMillis
+        val prevFrom = cycleShift(from, -1)
         val tx = v.txns.filter { it.time in from until to && it.kind != "transfer" }.sortedByDescending { it.time }
         val prev = v.txns.filter { it.time in prevFrom until from && it.kind != "transfer" }
         val income = tx.filter { it.kind == "in" }.sumOf { it.amount }
         val spent = tx.filter { it.kind == "out" }.sumOf { it.amount }
         val pIncome = prev.filter { it.kind == "in" }.sumOf { it.amount }
         val pSpent = prev.filter { it.kind == "out" }.sumOf { it.amount }
-        val days = Calendar.getInstance().apply { timeInMillis = from }.getActualMaximum(Calendar.DAY_OF_MONTH)
-        val elapsed = if (System.currentTimeMillis() in from until to) dayOfMonth() else days
-        val daily = LongArray(days).also { a -> tx.filter { it.kind == "out" }.forEach { t -> a[Calendar.getInstance().apply { timeInMillis = t.time }.get(Calendar.DAY_OF_MONTH) - 1] += t.amount } }
+        val days = cycleDays(from)
+        val elapsed = if (System.currentTimeMillis() in from until to) cycleDay() else days
+        val daily = LongArray(days).also { a -> tx.filter { it.kind == "out" }.forEach { t -> (cycleDay(t.time) - 1).let { i -> if (i in a.indices) a[i] += t.amount } } }
         fun byRoot(list: List<Txn>, kind: String) = list.filter { it.kind == kind }.groupBy { v.rootOf(it.categoryId)?.name ?: "Tanpa kategori" }.mapValues { (_, l) -> l.sumOf { it.amount } }.toList().sortedByDescending { it.second }
         val cats = byRoot(tx, "out"); val pCats = byRoot(prev, "out").toMap()
         val incomeBy = byRoot(tx, "in")
@@ -106,19 +106,19 @@ object PdfReport {
     }
 
     fun info(d: AppData, from: Long, ledger: Long, withList: Boolean): Info {
-        val to = Calendar.getInstance().apply { timeInMillis = from; add(Calendar.MONTH, 1) }.timeInMillis
+        val to = cycleEnd(from)
         val n = d.forLedger(ledger).txns.count { it.time in from until to && it.kind != "transfer" }
         return Info(n, 2 + if (withList && n > 0) (n + 37) / 38 else 0)
     }
 
     /** Writes the report for the month starting at [from]. */
     fun write(ctx: Context, d: AppData, from: Long, ledger: Long, withList: Boolean, out: OutputStream) {
-        val to = Calendar.getInstance().apply { timeInMillis = from; add(Calendar.MONTH, 1) }.timeInMillis
+        val to = cycleEnd(from)
         val r = Rep(d, from, to, ledger)
         val base = ResourcesCompat.getFont(ctx, R.font.nunito) ?: Typeface.DEFAULT
         fun face(w: Int) = if (Build.VERSION.SDK_INT >= 28) Typeface.create(base, w, false) else Typeface.create(base, if (w >= 700) Typeface.BOLD else Typeface.NORMAL)
         val fReg = face(600); val fBold = face(800); val fBlack = face(900)
-        val month = fmt(from, "MMMM yyyy")
+        val month = cycleName(from) + if (Cycle.day > 1) " (${cycleRange(from)})" else ""
         val ledgerName = if (ledger == 0L) "Semua buku" else d.ledger(ledger)?.name ?: "Buku kas"
         val doc = PdfDocument()
         var pageNo = 0
@@ -183,7 +183,7 @@ object PdfReport {
         val peakDay = r.daily.indices.maxByOrNull { r.daily[it] }
         listOf(
             "Rata-rata/hari" to rp(if (r.elapsed > 0) r.spent / r.elapsed else 0),
-            "Hari terboros" to (peakDay?.takeIf { r.daily[it] > 0 }?.let { "${it + 1} ${fmt(from, "MMM")} · ${r.daily[it].short().replace(" ", "")}" } ?: "-"),
+            "Hari terboros" to (peakDay?.takeIf { r.daily[it] > 0 }?.let { "${fmt(from + it * 86_400_000L + 43_200_000L, "d MMM")} · ${r.daily[it].short().replace(" ", "")}" } ?: "-"),
             "Transaksi" to "${r.tx.size} · ${r.tx.count { it.kind == "in" }} masuk",
         ).forEachIndexed { i, (l, v2) ->
             val x = M + i * (bw + 8f)
