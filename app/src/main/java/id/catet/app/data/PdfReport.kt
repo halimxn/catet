@@ -302,7 +302,7 @@ object PdfReport {
 
         // ---------- transactions ----------
         if (withList && r.tx.isNotEmpty()) {
-            val cols = listOf("Tanggal" to tw * 0.13f, "Catatan" to tw * 0.37f, "Kategori" to tw * 0.2f, "Akun" to tw * 0.13f, "Jumlah" to tw * 0.17f)
+            val cols = listOf("Tanggal" to tw * 0.13f, "Keterangan" to tw * 0.37f, "Kategori" to tw * 0.2f, "Akun" to tw * 0.13f, "Jumlah" to tw * 0.17f)
             r.tx.chunked(38).forEachIndexed { i, chunk ->
                 newPage(if (i == 0) "" else "")
                 text("Catatan · $month" + if (i > 0) " (lanjutan)" else "", M, y + 14f, 15f, INK, fBlack); y += 26f

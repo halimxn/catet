@@ -1,8 +1,28 @@
+import java.util.Base64
+import java.util.Properties
+
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
     id("org.jetbrains.kotlin.plugin.compose")
     id("com.google.devtools.ksp")
+}
+
+// Supabase account (optional): supabase.url and supabase.anonKey in local.properties, which git ignores.
+// Without them the app works offline with no login. See supabase/README.md.
+val localProps = Properties().apply {
+    rootProject.file("local.properties").takeIf { it.exists() }?.inputStream()?.use { load(it) }
+}
+fun localProp(key: String): String = localProps.getProperty(key, "").trim().replace("\"", "")
+
+// Never build a secret key into the APK: it would bypass row level security for everyone.
+localProp("supabase.anonKey").let { key ->
+    val payload = key.split('.').getOrNull(1)?.let { part ->
+        runCatching { String(Base64.getUrlDecoder().decode(part.padEnd((part.length + 3) / 4 * 4, '='))) }.getOrNull()
+    }.orEmpty()
+    if (key.startsWith("sb_secret_") || payload.contains("\"service_role\"")) {
+        throw GradleException("supabase.anonKey berisi kunci rahasia (service_role / secret). Pakai kunci anon atau publishable.")
+    }
 }
 
 android {
@@ -15,6 +35,8 @@ android {
         targetSdk = 35
         versionCode = 40
         versionName = "3.10.0"
+        buildConfigField("String", "SUPABASE_URL", "\"${localProp("supabase.url")}\"")
+        buildConfigField("String", "SUPABASE_ANON_KEY", "\"${localProp("supabase.anonKey")}\"")
     }
 
     buildTypes {
@@ -31,7 +53,7 @@ android {
         targetCompatibility = JavaVersion.VERSION_17
     }
     kotlinOptions { jvmTarget = "17" }
-    buildFeatures { compose = true }
+    buildFeatures { compose = true; buildConfig = true }
 }
 
 dependencies {

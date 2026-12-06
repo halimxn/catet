@@ -5,4 +5,6 @@
     <include domain="database" path="catet.db-wal" />
     <include domain="database" path="catet.db-shm" />
     <include domain="sharedpref" path="." />
+    <!-- the account session stays on this phone; sign in again after a restore -->
+    <exclude domain="sharedpref" path="catet_cloud.xml" />
 </full-backup-content>

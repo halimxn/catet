@@ -4,7 +4,7 @@
 
 *Catet dulu, aman kemudian.*
 
-A calm, bright-blue personal finance tracker for Android, built with Jetpack Compose and Room. Works offline; the internet is only used to refresh stock prices when you tap refresh.
+A calm, bright-blue personal finance tracker for Android, built with Jetpack Compose and Room. Works offline; optionally syncs to your own Supabase account.
 
 [![Platform](https://img.shields.io/badge/Platform-Android-3DDC84.svg?style=flat-square&logo=android&logoColor=white)](https://developer.android.com/)
 [![Kotlin](https://img.shields.io/badge/Kotlin-2.0.21-7F52FF.svg?style=flat-square&logo=kotlin&logoColor=white)](https://kotlinlang.org/)
@@ -86,8 +86,11 @@ The app adapts to tablets: from 600dp wide it shows a side rail instead of the b
 - Cash and e-wallets, banks, credit cards and debts, with net worth.
 - Savings goals with progress.
 
+**Account and sync (optional)**
+- Build with a Supabase project (`supabase.url` and `supabase.anonKey` in `local.properties`) and catet asks for an email login, then keeps the same data on phone, tablet and web. Records are still saved on the phone first and sent when online; row level security keeps each account's rows private. Setup: [`supabase/README.md`](supabase/README.md). Without these keys the app works offline with no account, as before.
+
 **Privacy and data**
-- No analytics or tracking. The app only goes online when you refresh prices or open Zakat: it sends a stock ticker (e.g. BBCA.JK) to Yahoo Finance and reads the public gold (Galeri24) and bond (IBPA) price pages. Notification detection runs entirely on the phone.
+- No analytics or tracking. Apart from your own Supabase project (when configured), the app only goes online when you refresh prices or open Zakat: it sends a stock ticker (e.g. BBCA.JK) to Yahoo Finance and reads the public gold (Galeri24) and bond (IBPA) price pages. Notification detection runs entirely on the phone.
 - PIN lock, automatic backups through the Storage Access Framework, JSON and CSV export/import.
 
 ## Design system

@@ -10,6 +10,8 @@ import android.net.Uri
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.room.Room
+import androidx.room.RoomDatabase
+import androidx.sqlite.db.SupportSQLiteDatabase
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -21,7 +23,11 @@ import kotlinx.coroutines.withContext
 object Db {
     @Volatile private var db: CatetDb? = null
     fun get(ctx: Context): CatetDb = db ?: synchronized(this) {
-        db ?: Room.databaseBuilder(ctx.applicationContext, CatetDb::class.java, "catet.db").addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8).build().also { db = it }
+        db ?: Room.databaseBuilder(ctx.applicationContext, CatetDb::class.java, "catet.db").addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8)
+            .addCallback(object : RoomDatabase.Callback() {
+                override fun onOpen(db: SupportSQLiteDatabase) = Sync.install(db) // sync bookkeeping next to Room's tables
+            })
+            .build().also { db = it }
     }
 }
 
@@ -178,10 +184,16 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         viewModelScope.launch {
             data.collectLatest { d -> if (d.loaded) { kotlinx.coroutines.delay(800); id.catet.app.widget.CatetWidgets.refresh(getApplication()) } }
         }
+        // Send changes to the account a few seconds after they happen (no-op without an account).
+        viewModelScope.launch { data.collect { d -> if (d.loaded) Sync.request(getApplication()) } }
         // Receipt photos were removed as a feature: clear any files left from testing (records keep an unused name).
         viewModelScope.launch(Dispatchers.IO) { runCatching { java.io.File(app.filesDir, "receipts").deleteRecursively() } }
         viewModelScope.launch(Dispatchers.IO) {
-            if (dao.categoryCount() == 0) {
+            val empty = dao.categoryCount() == 0 && dao.allLedgers().isEmpty() && dao.allAccounts().isEmpty()
+            if (empty && Cloud.enabled) {
+                Seed.defaults(dao) // with an account, no sample data: it would be sent to the server
+            } else if (empty) {
+                // offline build: sample data so every screen has something to show
                 dao.insertAccounts(Seed.accounts()); dao.insertCategories(Seed.categories())
                 dao.insertLedgers(Seed.ledgers()); dao.insertBudgets(Seed.budgets())
                 dao.insertGoals(Seed.goals())

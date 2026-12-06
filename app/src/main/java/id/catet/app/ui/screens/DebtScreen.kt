@@ -357,7 +357,7 @@ private fun DebtAddSheet(d: AppData, vm: AppViewModel, onDismiss: () -> Unit) {
                         people.forEach { Pill(it) { person = it } }
                     }
                     NumField("Jumlah", amount, { amount = it }, Modifier.fillMaxWidth())
-                    TextBox("Catatan (opsional)", note, { note = it }, "Contoh: modal usaha", Modifier.fillMaxWidth())
+                    TextBox("Keterangan (opsional)", note, { note = it }, "Contoh: modal usaha", Modifier.fillMaxWidth())
                     Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         Pill("Tanggal ${fmt(time, "d MMM")}") { pick = "time" }
                         if (inst == 0) Pill(if (due > 0) "Jatuh tempo ${fmt(due, "d MMM")}" else "+ Jatuh tempo") { pick = "due" }

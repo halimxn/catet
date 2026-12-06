@@ -17,6 +17,7 @@ import androidx.lifecycle.LifecycleOwner
 import id.catet.app.data.AutoBackup
 import id.catet.app.data.Reminder
 import id.catet.app.ui.CatetApp
+import id.catet.app.ui.screens.CloudGate
 import id.catet.app.ui.screens.LockGate
 import id.catet.app.ui.theme.CatetTheme
 
@@ -29,10 +30,14 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         id.catet.app.data.Prefs.init(this)
+        id.catet.app.data.Cloud.init(this)
+        id.catet.app.data.Sync.init(this)
         id.catet.app.data.LaunchAction.handle(intent)
         Reminder.restore(this) // re-arms the daily reminder if it is on
         lifecycle.addObserver(object : DefaultLifecycleObserver {
             override fun onStop(owner: LifecycleOwner) { AutoBackup.onAppBackground(this@MainActivity) }
+            // back in the app: fetch what other devices changed (unless it was just done)
+            override fun onStart(owner: LifecycleOwner) { id.catet.app.data.Sync.request(this@MainActivity, delayMs = 0, freshFor = 30_000) }
         })
         // Phones stay in portrait (owner decision); tablets may rotate and get the wide layout.
         requestedOrientation = if (resources.configuration.smallestScreenWidthDp >= 600) android.content.pm.ActivityInfo.SCREEN_ORIENTATION_FULL_USER
@@ -52,7 +57,7 @@ class MainActivity : ComponentActivity() {
             val w = LocalConfiguration.current.screenWidthDp.toFloat()
             val scale = (w / DESIGN_WIDTH_DP).coerceIn(0.8f, 1f)
             CompositionLocalProvider(LocalDensity provides Density(base.density * scale, base.fontScale)) {
-                CatetTheme { LockGate { CatetApp() } }
+                CatetTheme { CloudGate { LockGate { CatetApp() } } }
             }
         }
     }

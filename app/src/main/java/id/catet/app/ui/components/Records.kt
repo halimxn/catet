@@ -336,7 +336,7 @@ fun RecordDetailCard(
                         InfoRow("Akun", d.account(t.accountId)?.name ?: "-")
                     }
                     InfoRow("Buku kas", d.ledger(t.ledgerId)?.name ?: "-")
-                    if (note != null) InfoRow("Catatan", note)
+                    if (note != null) InfoRow("Keterangan", note)
                     if (t.reimburse > 0) {
                         Column {
                             Box(Modifier.fillMaxWidth().height(1.dp).background(K.Line))

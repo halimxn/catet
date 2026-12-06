@@ -35,6 +35,8 @@ import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.Logout
+import androidx.compose.material.icons.rounded.AccountCircle
 import androidx.compose.material.icons.rounded.CloudDownload
 import androidx.compose.material.icons.rounded.Event
 import androidx.compose.material.icons.rounded.CloudOff
@@ -81,6 +83,8 @@ import androidx.core.content.ContextCompat
 import id.catet.app.data.AppData
 import id.catet.app.data.AppViewModel
 import id.catet.app.data.AutoBackup
+import id.catet.app.data.Cloud
+import id.catet.app.data.Sync
 import id.catet.app.data.Prefs
 import id.catet.app.data.Reminder
 import id.catet.app.data.Txn
@@ -134,6 +138,7 @@ fun SettingsScreen(d: AppData, vm: AppViewModel, nav: Nav) {
     var pinMode by remember { mutableStateOf<PinMode?>(null) }
     var notifDenied by remember { mutableStateOf(false) }
     var confirmWipe by remember { mutableStateOf(false) }
+    var confirmLogout by remember { mutableStateOf(false) }
     var syncing by remember { mutableStateOf(false) }
     var showTimePicker by remember { mutableStateOf(false) }
 
@@ -144,9 +149,9 @@ fun SettingsScreen(d: AppData, vm: AppViewModel, nav: Nav) {
             val error = AutoBackup.writeNow(ctx)
             syncing = false
             if (showResult) status = if (error == null) {
-                BackupStatus(true, "Sinkron otomatis aktif", "Data tersimpan di file pilihanmu dan diperbarui otomatis setiap kali catet ditutup.")
+                BackupStatus(true, "Cadangan otomatis aktif", "Data tersimpan di file pilihanmu dan diperbarui otomatis setiap kali catet ditutup.")
             } else {
-                BackupStatus(false, "Sinkron gagal", "Gagal: $error")
+                BackupStatus(false, "Cadangan gagal", "Gagal: $error")
             }
         }
     }
@@ -195,7 +200,7 @@ fun SettingsScreen(d: AppData, vm: AppViewModel, nav: Nav) {
         if (granted) Reminder.schedule(ctx, Prefs.reminderHour, Prefs.reminderMinute) else { Reminder.cancel(ctx); notifDenied = true }
     }
 
-    fun pickSyncFile() { AppLock.allowLeave(); syncLauncher.launch("catet-sinkron.json") }
+    fun pickSyncFile() { AppLock.allowLeave(); syncLauncher.launch("catet-cadangan-otomatis.json") }
     fun backupToFile() { AppLock.allowLeave(); exportLauncher.launch("catet-backup-${fmt(System.currentTimeMillis(), "yyyyMMdd")}.json") }
     fun setAutoBackup(on: Boolean) {
         when {
@@ -223,10 +228,10 @@ fun SettingsScreen(d: AppData, vm: AppViewModel, nav: Nav) {
     val fileName by produceState<String?>(null, syncUri) { value = if (syncUri.isEmpty()) null else displayName(ctx, syncUri) }
     val syncFailed = Prefs.backupError.isNotEmpty() && !syncing
     val syncStatus = when {
-        syncing -> "Menyinkronkan…"
+        syncing -> "Memperbarui…"
         Prefs.backupError.isNotEmpty() -> "Gagal: ${Prefs.backupError}"
-        Prefs.lastBackupAt > 0 -> "Sinkron terakhir: ${fmt(Prefs.lastBackupAt, "d MMM, HH.mm")}"
-        else -> "Belum pernah sinkron"
+        Prefs.lastBackupAt > 0 -> "Diperbarui ${fmt(Prefs.lastBackupAt, "d MMM, HH.mm")}"
+        else -> "Belum pernah diperbarui"
     }
     val autoOn = Prefs.autoBackup && syncUri.isNotEmpty()
 
@@ -258,13 +263,13 @@ fun SettingsScreen(d: AppData, vm: AppViewModel, nav: Nav) {
                 Spacer(Modifier.width(12.dp))
                 Column(Modifier.weight(1f)) {
                     val title = when {
-                        !autoOn -> "Sinkron otomatis mati"
-                        syncFailed -> "Sinkron otomatis gagal"
-                        else -> "Sinkron otomatis aktif"
+                        !autoOn -> "Cadangan otomatis mati"
+                        syncFailed -> "Cadangan otomatis gagal"
+                        else -> "Cadangan otomatis aktif"
                     }
                     val sub = when {
                         !autoOn -> "Cadangkan ke file agar data aman"
-                        syncing -> "Menyinkronkan…"
+                        syncing -> "Memperbarui…"
                         syncFailed -> "Gagal: ${Prefs.backupError}"
                         Prefs.lastBackupAt > 0 -> "Terakhir ${fmt(Prefs.lastBackupAt, "EEEE, d MMM · HH.mm")}"
                         else -> "Belum pernah dicadangkan"
@@ -321,6 +326,15 @@ fun SettingsScreen(d: AppData, vm: AppViewModel, nav: Nav) {
         // settings
         Spacer(Modifier.height(24.dp))
         CSection("Pengaturan")
+
+        if (Cloud.enabled && Cloud.signedIn) SetGroup("Akun") {
+            SetRow(
+                Icons.Rounded.AccountCircle, Cloud.email, syncStatus(), divider = false,
+                subtitleColor = if (Sync.error.isNotEmpty()) K.Danger else K.Muted,
+            )
+            SetRow(Icons.Rounded.Sync, "Sinkron sekarang", "Kirim perubahan dan ambil data dari perangkat lain", onClick = { scope.launch { Sync.now(ctx) } })
+            SetRow(Icons.AutoMirrored.Rounded.Logout, "Keluar", "Data tetap di akun, HP ini dikosongkan", onClick = { confirmLogout = true })
+        }
 
         SetGroup("Keamanan & pengingat") {
             SetRow(
@@ -382,10 +396,10 @@ fun SettingsScreen(d: AppData, vm: AppViewModel, nav: Nav) {
             )
         }
 
-        SetGroup("Cadangan & sinkron") {
+        SetGroup("Cadangan") {
             SetRow(
-                Icons.Rounded.CloudSync, "Sinkron otomatis",
-                "Cadangan diperbarui otomatis", onClick = { setAutoBackup(!Prefs.autoBackup) },
+                Icons.Rounded.CloudSync, "Cadangan otomatis",
+                "File cadangan diperbarui tiap catet ditutup", onClick = { setAutoBackup(!Prefs.autoBackup) },
                 trailing = { MeowToggle(Prefs.autoBackup) { setAutoBackup(it) } },
             )
             if (syncUri.isEmpty()) {
@@ -395,7 +409,7 @@ fun SettingsScreen(d: AppData, vm: AppViewModel, nav: Nav) {
                 )
             } else {
                 SetRow(
-                    Icons.Rounded.Sync, "Sinkron sekarang", syncStatus,
+                    Icons.Rounded.Sync, "Perbarui cadangan sekarang", syncStatus,
                     subtitleColor = if (syncFailed) K.Danger else K.Muted,
                     onClick = { syncNow(showResult = false) },
                 )
@@ -429,7 +443,7 @@ fun SettingsScreen(d: AppData, vm: AppViewModel, nav: Nav) {
                 onClick = { AppLock.allowLeave(); csvLauncher.launch("catet-catatan-${fmt(System.currentTimeMillis(), "yyyyMMdd")}.csv") },
             )
             SetRow(
-                Icons.Rounded.DeleteForever, "Hapus semua data", "Hapus semua data di HP ini",
+                Icons.Rounded.DeleteForever, "Hapus semua data", if (Cloud.signedIn) "Hapus semua data di HP ini dan di akun" else "Hapus semua data di HP ini",
                 titleColor = K.Danger, iconTint = K.Danger, onClick = { confirmWipe = true },
             )
         }
@@ -462,7 +476,10 @@ fun SettingsScreen(d: AppData, vm: AppViewModel, nav: Nav) {
                     Text("Tentang catet", fontSize = 20.sp, fontWeight = FontWeight.ExtraBold, color = K.Ink)
                 }
                 Spacer(Modifier.height(8.dp))
-                DialogText("catet mencatat keuanganmu tanpa perlu mendaftar dan tanpa iklan. Semua data tersimpan di HP ini; aktifkan sinkron otomatis atau buat cadangan agar aman.")
+                DialogText(
+                    if (Cloud.enabled) "catet mencatat keuanganmu tanpa iklan. Data tersimpan di HP ini dan di akunmu, jadi sama di HP, tablet, dan web."
+                    else "catet mencatat keuanganmu tanpa perlu mendaftar dan tanpa iklan. Semua data tersimpan di HP ini; aktifkan cadangan otomatis atau buat cadangan agar aman.",
+                )
                 Spacer(Modifier.height(16.dp))
                 RedButton("Oke", Modifier.fillMaxWidth()) { about = false }
             }
@@ -482,7 +499,7 @@ fun SettingsScreen(d: AppData, vm: AppViewModel, nav: Nav) {
             FloatingCard {
                 RedFirst("Pulihkan cadangan", 20.sp)
                 Spacer(Modifier.height(8.dp))
-                DialogText("Semua data sekarang akan diganti. Lanjutkan?")
+                DialogText(if (Cloud.signedIn) "Semua data sekarang akan diganti isi cadangan, di HP ini dan di akun ${Cloud.email} (ikut berubah di perangkat lain). Lanjutkan?" else "Semua data sekarang akan diganti. Lanjutkan?")
                 Spacer(Modifier.height(16.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     CreamButton("Batal", Modifier.weight(1f)) { confirmRestore = false }
@@ -525,7 +542,7 @@ fun SettingsScreen(d: AppData, vm: AppViewModel, nav: Nav) {
             FloatingCard {
                 RedFirst("Hapus semua data", 20.sp)
                 Spacer(Modifier.height(8.dp))
-                DialogText("Semua catatan, akun, anggaran, target tabungan, tagihan, investasi, utang, dan buku kas akan dihapus. Ini tidak bisa dibatalkan, jadi buat cadangan dulu bila perlu.")
+                DialogText("Semua catatan, akun, anggaran, target tabungan, tagihan, investasi, utang, dan buku kas akan dihapus" + (if (Cloud.signedIn) ", di HP ini dan di akun ${Cloud.email}" else "") + ". Ini tidak bisa dibatalkan, jadi buat cadangan dulu bila perlu.")
                 Spacer(Modifier.height(12.dp))
                 Text("Ketik HAPUS untuk melanjutkan", fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = K.Ink)
                 Spacer(Modifier.height(8.dp))
@@ -558,7 +575,7 @@ fun SettingsScreen(d: AppData, vm: AppViewModel, nav: Nav) {
                                 BackupStatus(
                                     true, "Semua data dihapus",
                                     "catet sekarang kosong. Kategori bawaan, buku kas Harian, dan akun Dompet sudah disiapkan." +
-                                        if (wasSyncing) " Sinkron otomatis dimatikan agar file cadanganmu tidak tertimpa." else "",
+                                        if (wasSyncing) " Cadangan otomatis dimatikan agar file cadanganmu tidak tertimpa." else "",
                                 )
                             } catch (e: Exception) {
                                 BackupStatus(false, "Gagal menghapus", e.message ?: "Coba lagi.")
@@ -567,6 +584,34 @@ fun SettingsScreen(d: AppData, vm: AppViewModel, nav: Nav) {
                             confirmWipe = false
                         }
                     }
+                }
+            }
+        }
+    }
+
+    if (confirmLogout) {
+        var busy by remember { mutableStateOf(false) }
+        var unsent by remember { mutableStateOf(false) }
+        fun logout(force: Boolean) {
+            busy = true
+            scope.launch {
+                val done = Sync.signOut(ctx, force)
+                busy = false
+                if (done) confirmLogout = false else unsent = true
+            }
+        }
+        Overlay({ if (!busy) confirmLogout = false }) {
+            FloatingCard {
+                RedFirst(if (unsent) "Ada perubahan belum terkirim" else "Keluar dari akun?", 20.sp)
+                Spacer(Modifier.height(8.dp))
+                DialogText(
+                    if (unsent) "${Sync.pending} perubahan belum terkirim karena tidak ada internet. Kalau keluar sekarang, perubahan itu hilang."
+                    else "Data tetap tersimpan di akun ${Cloud.email}. Setelah semua perubahan terkirim, data di HP ini dihapus.",
+                )
+                Spacer(Modifier.height(16.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    CreamButton("Batal", Modifier.weight(1f)) { if (!busy) confirmLogout = false }
+                    RedButton(if (busy) "Mengirim…" else if (unsent) "Keluar saja" else "Keluar", Modifier.weight(1f), enabled = !busy) { logout(force = unsent) }
                 }
             }
         }
@@ -672,7 +717,7 @@ fun RecordStyleSheet(d: AppData, onDismiss: () -> Unit) {
             Box(Modifier.padding(vertical = 16.dp).fillMaxWidth().height(1.dp).background(K.Line))
             StyleToggle("Latar berwarna", Prefs.colorBg) { Prefs.colorBg = it }
             StyleToggle("Ikon berwarna", Prefs.colorIcon) { Prefs.colorIcon = it }
-            StyleToggle("Tampilkan catatan", Prefs.showRemark) { Prefs.showRemark = it }
+            StyleToggle("Tampilkan keterangan", Prefs.showRemark) { Prefs.showRemark = it }
             StyleToggle("Tampilkan jam", Prefs.showTime) { Prefs.showTime = it }
             StyleToggle("Ikon akun", Prefs.showAccountIcon) { Prefs.showAccountIcon = it }
             StyleToggle("Ikon buku kas", Prefs.showLedgerIcon) { Prefs.showLedgerIcon = it }

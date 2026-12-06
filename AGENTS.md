@@ -288,16 +288,31 @@ Baca file ini **sebelum mengubah apa pun**. Semua aturan di sini sudah disetujui
 - Redesain r6 (v3.10.0): ikon garis baru dari `icons.py`, ukuran dan tebal huruf kartu/menu seperti referensi, tata letak tablet adaptif, teks dirapikan dengan glosarium di bawah, kode tak terpakai dibuang.
 
 **Glosarium kata (pakai yang sama di semua layar):**
-- **catatan** = satu entri uang (bukan "transaksi"); "transaksi" hanya untuk beli/jual/dividen investasi.
+- **catatan** = satu entri uang (bukan "transaksi"); "transaksi" hanya untuk beli/jual/dividen investasi. Kolom teks bebas pada catatan disebut **keterangan** (bukan "catatan").
 - **akun** = dompet, rekening, e-wallet yang dikelola pengguna; "rekening" hanya untuk rekening bank.
 - Sapaan **kamu** (-mu), bukan "Anda". "Saya" adalah suara pengguna (tab Saya, "Saya meminjamkan").
 - **tagihan rutin** dalam kalimat; "Berulang" sebagai nama layar/menu.
-- **Sinkron otomatis** = file cadangan otomatis (SAF); **Buat cadangan / Pulihkan** = cadangan manual.
+- **Sinkron** = akun Supabase (Saya › Akun); **Cadangan otomatis** = file cadangan yang diperbarui tiap catet ditutup (SAF); **Buat cadangan / Pulihkan** = cadangan manual.
 - Reimburse: **Menunggu / Belum diganti / Sudah diganti**. **pinjaman** untuk entri di Utang & piutang.
 - **dulu** (bukan "terlebih dahulu"); contoh di kolom isian diawali **Contoh:**; huruf kapital hanya di awal (gaya kalimat): "Ubah anggaran", bukan "Ubah Anggaran".
 - Teks yang tersimpan di database (merchant otomatis "Pinjamkan ke X", "Patungan · X", `GOLD_VENDORS`) jangan diubah karena dipakai sebagai kunci.
 
+- **Akun Supabase (wajib login, keputusan pemilik)** (`data/Cloud.kt`, `data/Sync.kt`, `ui/screens/LoginScreen.kt`, skema `supabase/migrations/`, panduan `supabase/README.md`):
+  - Aktif hanya bila `local.properties` berisi `supabase.url` dan `supabase.anonKey` (→ `BuildConfig`). Tanpa itu aplikasi berjalan luring seperti dulu, tanpa login. Jangan menaruh kunci `service_role` di aplikasi; jangan meng-commit `local.properties`.
+  - `CloudGate` (di `MainActivity`, sebelum `LockGate`): Masuk/Daftar/Lupa kata sandi (email), lalu `JoinScreen` saat pertama masuk di HP itu: akun kosong → data HP diunggah; HP tanpa catatan → data akun diambil; keduanya berisi → pengguna memilih Gabungkan (buku kas/akun/kategori bernama sama disatukan) atau Pakai data akun.
+  - Room tetap sumber data UI dan tetap bisa dipakai tanpa internet. Trigger SQLite memasukkan setiap perubahan ke `sync_queue`; `sync_ids` memetakan id lokal ↔ uuid server; `sync_meta` menyimpan pemilik dan `rev` terakhir. Tabel ini bukan entitas Room (dibuat di `Callback.onOpen`), jadi skema Room dan versi DB tidak berubah. Tulisan oleh sinkron memakai flag `applying` supaya tidak masuk antrean.
+  - Push (upsert + RPC `catet_mark_deleted` untuk hapus lunak), lalu pull per tabel `rev > terakhir` ditambah baris yang ditulis 10 menit terakhir (komit terlambat). Perubahan lokal yang belum terkirim menang atas salinan server, kecuali penghapusan: yang sudah dihapus tetap terhapus (juga dijaga trigger server `catet_keep_deleted`). Baris yang ditolak server dikirim satu per satu dan sisanya tetap antre; pull tetap jalan. Sinkron berjalan saat aplikasi dibuka, ±2,5 detik setelah data berubah, dan lewat Saya › Akun › Sinkron sekarang.
+  - Referensi ke baris yang belum tiba disimpan di `sync_pending` (bukan dibuang) dan diisi saat barisnya datang; saat dikirim, uuid yang ditunggu itu yang dipakai. Insert yang gagal membatalkan seluruh pull.
+  - "Pakai data akun" mengunduh semuanya dulu, baru mengganti data HP dalam satu transaksi. Gabungkan: baris bernama sama memakai versi akun.
+  - Sesi berakhir: aplikasi tetap bisa dipakai dengan bar "Masuk lagi" (`Sync.expired`); akun lain yang masuk harus mengonfirmasi sebelum data akun sebelumnya dihapus dari HP. Keluar memakai `Sync.signOut` (`NonCancellable`) dan mengembalikan pengaturan akun ke bawaan.
+  - Server menyimpan `lid` (id lokal) supaya perangkat lain memakai id yang sama bila masih bebas (buku kas 1 = default catatan baru).
+  - Build dengan akun tidak memasukkan data contoh saat pertama dibuka (`Seed.defaults` saja), karena data contoh akan ikut terkirim.
+  - Keluar: kirim antrean dulu, lalu HP dikosongkan (`Sync.reset`); data tetap di akun. "Hapus semua data" saat masuk juga menghapus data di akun.
+  - Tidak ikut sinkron: deteksi notifikasi, PIN, tema, tampilan. Ikut sinkron (tabel `settings`): gajian, zakat, target sedekah, broker, sakelar investasi.
+  - Sesi (`catet_cloud`) dikecualikan dari Cadangan Android.
+
 **Belum dibuat** (rencana berikutnya, urut prioritas):
+0. **Versi web (PWA) + Supabase:** aplikasi web terpisah dengan desain Biru Cerah yang sama, membaca dan menulis tabel Supabase yang sama (lihat `supabase/README.md`). Ikon dari `icons.py` (simbol SVG), token warna dari `Theme.kt`/mockup.
 1. **Layar sekunder ke `CHero`:** kartu ringkasan di layar sekunder (Buku kas, Berulang, Target, Utang, Zakat, Investasi, Detail akun, dll.) masih memakai `K.Yellow` (biru muda, teks gelap). Bisa diubah satu per satu ke `CHero` bila diminta. Widget (`widget/CatetWidgets.kt`) masih memakai palet lamanya sendiri.
 2. **Foto/pindai struk: DITUNDA** (keputusan pemilik). Sempat dibuat lalu dicabut. Kolom `Txn.photo` dan `Txn.items` (DB v6–v7, `MIGRATION_5_6`, `MIGRATION_6_7`) tetap ada tapi tidak dipakai; jangan dihapus karena migrasi tidak bisa dibalik.
 

@@ -315,7 +315,7 @@ fun AddTransactionScreen(d: AppData, vm: AppViewModel, nav: Nav, editId: Long) {
                             value = remark, onValueChange = { remark = it }, singleLine = true,
                             textStyle = LocalTextStyle.current.copy(fontSize = 14.sp, fontWeight = FontWeight.Bold, color = Color.White), cursorBrush = SolidColor(Color.White),
                             modifier = Modifier.weight(1f),
-                            decorationBox = { inner -> Box { if (remark.isEmpty()) Text("Tulis catatan", fontSize = 14.sp, fontWeight = FontWeight.Bold, color = Color.White.copy(alpha = .85f), maxLines = 1); inner() } },
+                            decorationBox = { inner -> Box { if (remark.isEmpty()) Text("Tulis keterangan", fontSize = 14.sp, fontWeight = FontWeight.Bold, color = Color.White.copy(alpha = .85f), maxLines = 1); inner() } },
                         )
                     }
                     Spacer(Modifier.width(8.dp))

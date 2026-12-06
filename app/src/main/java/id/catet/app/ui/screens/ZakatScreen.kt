@@ -266,7 +266,7 @@ private fun CharitySheet(d: AppData, vm: AppViewModel, zakat: Boolean, suggestMa
             Column(Modifier.padding(top = 12.dp).fillMaxWidth().clip(RoundedCornerShape(26.dp)).background(K.Yellow).padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 NumField("Jumlah", amount, { amount = it }, Modifier.fillMaxWidth())
                 if (!zakat) Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(K.Tile).padding(horizontal = 12.dp, vertical = 8.dp)) {
-                    Text("Catatan (opsional)", fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = K.OnYellow)
+                    Text("Keterangan (opsional)", fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = K.OnYellow)
                     androidx.compose.foundation.text.BasicTextField(
                         value = note, onValueChange = { note = it.take(40) }, singleLine = true,
                         textStyle = androidx.compose.ui.text.TextStyle(fontSize = 17.sp, fontWeight = FontWeight.ExtraBold, color = K.Ink),
