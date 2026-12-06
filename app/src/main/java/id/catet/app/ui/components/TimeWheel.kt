@@ -66,7 +66,7 @@ fun TimePickerCard(
     Overlay(onDismiss) {
         CatetSheet {
             SheetHeader("Pilih jam", onDismiss, size = 21)
-            Text("Gulir angka, atau pakai pilihan cepat", fontSize = 13.sp, color = K.Muted)
+            Text("Gulir angka atau pakai pilihan cepat", fontSize = 13.sp, color = K.Muted)
 
             androidx.compose.foundation.layout.Column(
                 Modifier.fillMaxWidth().padding(top = 14.dp).clip(RoundedCornerShape(26.dp)).background(K.SageCard).padding(12.dp),
@@ -78,7 +78,7 @@ fun TimePickerCard(
                     Box(Modifier.fillMaxWidth().padding(top = ROW).height(ROW).clip(RoundedCornerShape(18.dp)).background(K.Tile))
                     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                         Wheel(hours, 24, hour, Modifier.weight(1f))
-                        Text(":", fontSize = 28.sp, fontWeight = FontWeight.ExtraBold, color = K.Green, modifier = Modifier.width(18.dp), textAlign = TextAlign.Center)
+                        Text(":", fontSize = 28.sp, fontWeight = FontWeight.ExtraBold, color = K.Navy, modifier = Modifier.width(18.dp), textAlign = TextAlign.Center)
                         Wheel(minutes, 60, minute, Modifier.weight(1f))
                     }
                 }
@@ -91,7 +91,7 @@ fun TimePickerCard(
             }
 
             Row(Modifier.padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                TimeChip("Sekarang", Modifier.weight(1f), K.Yellow, K.Ink) {
+                TimeChip("Sekarang", Modifier.weight(1f), K.SunSoft, K.Ink) {
                     val c = Calendar.getInstance(); go(c.get(Calendar.HOUR_OF_DAY), c.get(Calendar.MINUTE))
                 }
                 TimeChip("−1 jam", Modifier.weight(1f), K.Field, K.Ink) { go((hour + 23) % 24, minute) }

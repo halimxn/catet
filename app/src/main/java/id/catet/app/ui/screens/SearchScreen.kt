@@ -151,7 +151,7 @@ fun SearchScreen(d: AppData, vm: AppViewModel, nav: Nav) {
         }
 
         Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState())) {
-            CTitle("Riwayat", Modifier.padding(start = 20.dp, end = 20.dp, top = 8.dp), subtitle = "${results.size} transaksi$ledgerNote")
+            CTitle("Riwayat", Modifier.padding(start = 20.dp, end = 20.dp, top = 8.dp), subtitle = "${results.size} catatan$ledgerNote")
             Spacer(Modifier.height(14.dp))
             Row(
                 Modifier.padding(horizontal = 20.dp).fillMaxWidth().height(50.dp).clip(RoundedCornerShape(25.dp)).background(K.Card).padding(start = 16.dp, end = 8.dp),
@@ -231,7 +231,7 @@ fun SearchScreen(d: AppData, vm: AppViewModel, nav: Nav) {
                 Column(Modifier.fillMaxWidth().padding(vertical = 40.dp, horizontal = 20.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                     Text("Tidak ditemukan", fontSize = 17.sp, fontWeight = FontWeight.Bold, color = K.Ink)
                     Spacer(Modifier.height(4.dp))
-                    Text("Coba kata kunci atau filter lain", fontSize = 14.sp, fontWeight = FontWeight.Medium, color = K.Muted, textAlign = TextAlign.Center)
+                    Text("Coba kata kunci atau filter lain.", fontSize = 14.sp, fontWeight = FontWeight.Medium, color = K.Muted, textAlign = TextAlign.Center)
                 }
             } else {
                 Column(Modifier.padding(start = 20.dp, end = 20.dp, top = 16.dp)) {

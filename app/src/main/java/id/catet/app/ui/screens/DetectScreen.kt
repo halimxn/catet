@@ -45,7 +45,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalLifecycleOwner
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -144,7 +144,7 @@ fun DetectScreen(d: AppData, vm: AppViewModel, nav: Nav) {
                 Column(Modifier.weight(1f)) {
                     Text("Baca notifikasi", fontSize = 17.sp, fontWeight = FontWeight.ExtraBold, color = K.Ink)
                     Text(
-                        when { active -> "Aktif · transaksi jadi draf"; on -> "Izin akses belum diberikan"; else -> "Bank & e-wallet jadi draf transaksi" },
+                        when { active -> "Aktif · jadi draf catatan"; on -> "Izin akses belum diberikan"; else -> "Bank & e-wallet jadi draf catatan" },
                         fontSize = 12.5.sp, fontWeight = FontWeight.SemiBold, color = K.OnYellow,
                     )
                 }
@@ -152,7 +152,7 @@ fun DetectScreen(d: AppData, vm: AppViewModel, nav: Nav) {
             }
             if (on && !access) {
                 Column(Modifier.padding(top = 12.dp).fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(K.Tile).padding(12.dp)) {
-                    Text("Nyalakan Catet di halaman Akses notifikasi Android.", fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = K.Ink)
+                    Text("Nyalakan catet di halaman Akses notifikasi Android.", fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = K.Ink)
                     Text(
                         "Kalau tombolnya terkunci: Info aplikasi › ⋮ › Izinkan setelan terbatas.",
                         fontSize = 12.sp, fontWeight = FontWeight.Medium, color = K.Muted, modifier = Modifier.padding(top = 2.dp),
@@ -227,7 +227,7 @@ private fun DetectAppRow(d: AppData, app: DetectApp, divider: Boolean) {
         }
     }
     if (menu) {
-        PillMenu(anchor.rect, onDismiss = { menu = false }, title = "Masuk ke rekening") {
+        PillMenu(anchor.rect, onDismiss = { menu = false }, title = "Masuk ke akun") {
             PillOption("Tebak otomatis", Tone.PEACH, accId == 0L, { accId = 0L; Prefs.setDetectAccount(app.pkg, 0L); menu = false }, icon = "wallet")
             d.accounts.forEach { a ->
                 PillOption(a.name, Tone.of(a.tone), accId == a.id, { accId = a.id; Prefs.setDetectAccount(app.pkg, a.id); menu = false }, icon = accountIcon(a))
@@ -251,7 +251,7 @@ fun DetectReviewSheet(d: AppData, vm: AppViewModel, onDismiss: () -> Unit) {
     Overlay(onDismiss) {
         CatetSheet {
             SheetHeader("Tinjau deteksi", onDismiss, size = 21)
-            Text("Periksa kategori, lalu simpan", fontSize = 13.sp, color = K.Muted)
+            Text("Periksa kategori dan akun, lalu simpan", fontSize = 13.sp, color = K.Muted)
             Column(
                 Modifier.padding(top = 12.dp).heightIn(max = 470.dp).verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(10.dp),
@@ -260,7 +260,7 @@ fun DetectReviewSheet(d: AppData, vm: AppViewModel, onDismiss: () -> Unit) {
                     val expanded = x.id == open
                     val app = DetectApps.of(x.pkg)
                     val twin = d.allTxns.firstOrNull { it.amount == x.amount && it.kind == x.kind && kotlin.math.abs(it.time - x.time) < 2 * 86_400_000L }
-                    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(24.dp)).background(if (expanded) K.Yellow else K.Card).pressable { open = x.id }.padding(14.dp)) {
+                    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(24.dp)).background(if (expanded) K.Wash else K.Card).pressable { open = x.id }.padding(14.dp)) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             AppBadge(app, x.app, 34)
                             Spacer(Modifier.width(10.dp))
@@ -288,8 +288,8 @@ fun DetectReviewSheet(d: AppData, vm: AppViewModel, onDismiss: () -> Unit) {
                                     catOf(x)?.toString() ?: "", title = "Pilih kategori",
                                 ) { cat[x.id] = it.toLongOrNull() }
                                 CPicker(
-                                    "Rekening", d.accounts.map { SelOpt(it.id.toString(), it.name, icon = accountIcon(it)) },
-                                    accOf(x).toString(), title = "Pilih rekening",
+                                    "Akun", d.accounts.map { SelOpt(it.id.toString(), it.name, icon = accountIcon(it)) },
+                                    accOf(x).toString(), title = "Pilih akun",
                                 ) { acc[x.id] = it.toLong() }
                             }
                             Row(Modifier.padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {

@@ -115,7 +115,7 @@ fun RecurringScreen(d: AppData, vm: AppViewModel, nav: Nav) {
             CCard(K.Yellow, radius = 28.dp, padding = PaddingValues(horizontal = 20.dp, vertical = 18.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
-                        Text("Total Tagihan Bulanan", fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = K.Ink2)
+                        Text("Total tagihan bulanan", fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = K.Ink2)
                         Spacer(Modifier.height(4.dp))
                         Money(totalAmount, 36.sp, color = K.Green)
                     }
@@ -133,7 +133,7 @@ fun RecurringScreen(d: AppData, vm: AppViewModel, nav: Nav) {
                     }
                     Box(Modifier.width(1.5.dp).height(36.dp).background(K.YellowLine))
                     Column(Modifier.weight(1f).padding(start = 20.dp)) {
-                        Text("Sudah Dibayar (${paidBills.size})", fontSize = 13.5.sp, fontWeight = FontWeight.SemiBold, color = K.Muted)
+                        Text("Sudah dibayar (${paidBills.size})", fontSize = 13.5.sp, fontWeight = FontWeight.SemiBold, color = K.Muted)
                         Spacer(Modifier.height(2.dp))
                         Text(paidAmount.rupiah(), fontSize = 18.sp, fontWeight = FontWeight.Bold, color = K.Income)
                     }
@@ -150,17 +150,17 @@ fun RecurringScreen(d: AppData, vm: AppViewModel, nav: Nav) {
                 ) {
                     CatIcon("bill", 52.dp)
                     Spacer(Modifier.height(12.dp))
-                    Text("Belum ada tagihan berulang", fontSize = 17.sp, fontWeight = FontWeight.Bold, color = K.Ink)
+                    Text("Belum ada tagihan rutin", fontSize = 17.sp, fontWeight = FontWeight.Bold, color = K.Ink)
                     Spacer(Modifier.height(4.dp))
                     Text(
                         "Catat tagihan rutin seperti listrik, sewa, atau internet supaya tidak terlewat.",
                         fontSize = 13.sp, lineHeight = 18.sp, fontWeight = FontWeight.Medium, color = K.Muted, textAlign = TextAlign.Center,
                     )
                     Spacer(Modifier.height(16.dp))
-                    RedButton("Tambah Tagihan", onClick = { editing = null; formOpen = true })
+                    RedButton("Tambah tagihan", onClick = { editing = null; formOpen = true })
                 }
             } else {
-                Text("Daftar Tagihan", fontSize = 16.sp, fontWeight = FontWeight.Bold, color = K.Ink)
+                Text("Daftar tagihan", fontSize = 16.sp, fontWeight = FontWeight.Bold, color = K.Ink)
                 Spacer(Modifier.height(10.dp))
 
                 val sortedBills = d.bills.sortedWith(
@@ -199,8 +199,8 @@ private fun RecurringCardR89(d: AppData, b: Bill, onPay: (() -> Unit)?, onClick:
     }
     val (statusLabel, statusBg, statusColor) = when {
         paid -> Triple("Lunas bulan ini", K.SageCard, K.Green)
-        diff > 0 -> Triple("$diff hari lagi", K.Yellow, K.Ink)
-        diff == 0 -> Triple("Jatuh tempo hari ini", K.Yellow, K.Ink)
+        diff > 0 -> Triple("$diff hari lagi", K.SunSoft, K.OnSun)
+        diff == 0 -> Triple("Jatuh tempo hari ini", K.SunSoft, K.OnSun)
         else -> Triple("Terlambat ${-diff} hari", K.Pink, K.Danger)
     }
 
@@ -243,7 +243,7 @@ private fun RecurringCardR89(d: AppData, b: Bill, onPay: (() -> Unit)?, onClick:
                         .padding(horizontal = 16.dp),
                     contentAlignment = Alignment.Center,
                 ) {
-                    Text("Catat Lunas", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = K.OnGreen)
+                    Text("Catat lunas", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = K.OnGreen)
                 }
             }
         }
@@ -267,14 +267,14 @@ private fun RecurringSheet(d: AppData, vm: AppViewModel, editing: Bill?, onDismi
 
     Overlay(onDismiss) {
         CatetSheet {
-            SheetHeader(if (editing != null) "Ubah Tagihan" else "Tambah Tagihan", onDismiss)
+            SheetHeader(if (editing != null) "Ubah tagihan" else "Tambah tagihan", onDismiss)
             Spacer(Modifier.height(12.dp))
 
             if (confirmDelete && editing != null) {
                 Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 8.dp)) {
                     Text("Hapus tagihan \"${editing.name}\"?", fontSize = 17.sp, fontWeight = FontWeight.Bold, color = K.Ink)
                     Spacer(Modifier.height(6.dp))
-                    Text("Tagihan ini tidak akan muncul lagi di daftar berulang.", fontSize = 13.5.sp, color = K.Muted)
+                    Text("Tagihan ini tidak akan muncul lagi di daftar tagihan rutin.", fontSize = 13.5.sp, color = K.Muted)
                     Spacer(Modifier.height(20.dp))
                     Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                         CreamButton("Batal", Modifier.weight(1f)) { confirmDelete = false }
@@ -294,9 +294,9 @@ private fun RecurringSheet(d: AppData, vm: AppViewModel, editing: Bill?, onDismi
                             Spacer(Modifier.width(10.dp))
                             Text(cat.name, fontSize = 15.sp, fontWeight = FontWeight.Bold, color = K.Ink, modifier = Modifier.weight(1f))
                         } else {
-                            Text("Pilih Kategori", fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = K.Muted, modifier = Modifier.weight(1f))
+                            Text("Pilih kategori", fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = K.Muted, modifier = Modifier.weight(1f))
                         }
-                        Text("Pilih ›", fontSize = 13.5.sp, fontWeight = FontWeight.Bold, color = K.Green)
+                        Text("Pilih ›", fontSize = 13.5.sp, fontWeight = FontWeight.Bold, color = K.Navy)
                     }
 
                     // Amount Field
@@ -322,12 +322,12 @@ private fun RecurringSheet(d: AppData, vm: AppViewModel, editing: Bill?, onDismi
 
                     // Name Field
                     Column {
-                        Text("Nama Tagihan", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = K.Muted, modifier = Modifier.padding(start = 4.dp, bottom = 4.dp))
+                        Text("Nama tagihan", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = K.Muted, modifier = Modifier.padding(start = 4.dp, bottom = 4.dp))
                         Box(
                             Modifier.fillMaxWidth().height(48.dp).clip(RoundedCornerShape(16.dp)).background(K.Field).padding(horizontal = 14.dp),
                             contentAlignment = Alignment.CenterStart,
                         ) {
-                            if (name.isEmpty()) Text("Contoh: WiFi Rumah, Listrik", fontSize = 15.sp, fontWeight = FontWeight.Medium, color = K.Muted)
+                            if (name.isEmpty()) Text("Contoh: Wi-Fi rumah, listrik", fontSize = 15.sp, fontWeight = FontWeight.Medium, color = K.Muted)
                             BasicTextField(
                                 value = name,
                                 onValueChange = { name = it.take(40) },
@@ -346,11 +346,11 @@ private fun RecurringSheet(d: AppData, vm: AppViewModel, editing: Bill?, onDismi
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Column(Modifier.weight(1f)) {
-                            Text("Jatuh Tempo Bulanan", fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = K.Muted)
+                            Text("Jatuh tempo bulanan", fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = K.Muted)
                             Spacer(Modifier.height(2.dp))
                             Text("Setiap tanggal $due", fontSize = 15.sp, fontWeight = FontWeight.Bold, color = K.Ink)
                         }
-                        Text("Ubah ›", fontSize = 13.5.sp, fontWeight = FontWeight.Bold, color = K.Green)
+                        Text("Ubah ›", fontSize = 13.5.sp, fontWeight = FontWeight.Bold, color = K.Navy)
                     }
 
                     Spacer(Modifier.height(8.dp))
@@ -377,7 +377,7 @@ private fun RecurringSheet(d: AppData, vm: AppViewModel, editing: Bill?, onDismi
                     }
 
                     if (editing != null) {
-                        DangerOutlineButton("Hapus Tagihan", Modifier.fillMaxWidth()) { confirmDelete = true }
+                        DangerOutlineButton("Hapus tagihan", Modifier.fillMaxWidth()) { confirmDelete = true }
                     }
                 }
             }
@@ -386,7 +386,7 @@ private fun RecurringSheet(d: AppData, vm: AppViewModel, editing: Bill?, onDismi
     }
 
     if (catMenu) {
-        PillMenu(catAnchor.rect, { catMenu = false }, title = "Pilih Kategori") {
+        PillMenu(catAnchor.rect, { catMenu = false }, title = "Pilih kategori") {
             d.topCategories("out").forEach { c ->
                 PillOption(c.name, Tone.of(c.tone), c.id == catId, { catId = c.id; catMenu = false }, icon = c.icon)
             }
@@ -399,7 +399,7 @@ private fun RecurringSheet(d: AppData, vm: AppViewModel, editing: Bill?, onDismi
                 Modifier.padding(24.dp).clip(RoundedCornerShape(26.dp)).background(K.Sheet)
                     .padding(20.dp),
             ) {
-                Text("Pilih Tanggal Jatuh Tempo", fontSize = 17.sp, fontWeight = FontWeight.Bold, color = K.Ink)
+                Text("Pilih tanggal jatuh tempo", fontSize = 17.sp, fontWeight = FontWeight.Bold, color = K.Ink)
                 Spacer(Modifier.height(14.dp))
                 (1..28).chunked(7).forEach { week ->
                     Row(Modifier.fillMaxWidth().padding(bottom = 8.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {

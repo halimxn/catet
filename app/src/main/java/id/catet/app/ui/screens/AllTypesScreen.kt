@@ -69,7 +69,7 @@ private class TypeSlice(val cat: Category?, val amount: Long) {
 fun AllTypesScreen(d: AppData, vm: AppViewModel, nav: Nav, kind: String) {
     val v = d.forLedger(Prefs.ledger)
     val now = System.currentTimeMillis()
-    val (from, until) = reportRange("month", now)
+    val (from, until, period) = vm.reportPeriod ?: reportRange("month", now).let { (a, b) -> Triple(a, b, monthName(now)) }
     val slices = v.txns.filter { it.kind == kind && it.time >= from && it.time < until }
         .groupBy { v.rootOf(it.categoryId)?.id }
         .map { (id, list) -> TypeSlice(id?.let { v.category(it) }, list.sumOf { it.amount }) }
@@ -90,7 +90,7 @@ fun AllTypesScreen(d: AppData, vm: AppViewModel, nav: Nav, kind: String) {
             Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).navigationBarsPadding()
                 .padding(start = 20.dp, end = 20.dp, top = 8.dp, bottom = 32.dp),
         ) {
-            CTitle(pageTitle, subtitle = "Rincian kategori ${monthName(now)}")
+            CTitle(pageTitle, subtitle = "Rincian kategori · $period")
             Spacer(Modifier.height(16.dp))
 
             // Yellow Summary Card
@@ -109,15 +109,15 @@ fun AllTypesScreen(d: AppData, vm: AppViewModel, nav: Nav, kind: String) {
                 Spacer(Modifier.height(12.dp))
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
-                        Text("Bulan", fontSize = 13.5.sp, fontWeight = FontWeight.SemiBold, color = K.Muted)
+                        Text("Periode", fontSize = 13.5.sp, fontWeight = FontWeight.SemiBold, color = K.Muted)
                         Spacer(Modifier.height(2.dp))
-                        Text(monthName(now), fontSize = 16.sp, fontWeight = FontWeight.Bold, color = K.Ink)
+                        Text(period, fontSize = 16.sp, fontWeight = FontWeight.Bold, color = K.Ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
                     Box(Modifier.width(1.5.dp).height(36.dp).background(K.YellowLine))
                     Column(Modifier.weight(1f).padding(start = 20.dp)) {
                         Text("Kategori aktif", fontSize = 13.5.sp, fontWeight = FontWeight.SemiBold, color = K.Muted)
                         Spacer(Modifier.height(2.dp))
-                        Text("${slices.size} kategori", fontSize = 16.sp, fontWeight = FontWeight.Bold, color = K.Green)
+                        Text("${slices.size} kategori", fontSize = 16.sp, fontWeight = FontWeight.Bold, color = K.Navy)
                     }
                 }
             }

@@ -24,6 +24,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -44,7 +45,6 @@ import id.catet.app.data.grouped
 import id.catet.app.data.short
 import id.catet.app.data.startOfMonth
 import id.catet.app.ui.Nav
-import id.catet.app.ui.R
 import id.catet.app.ui.components.CEmpty
 import id.catet.app.ui.components.CList
 import id.catet.app.ui.components.CPicker
@@ -123,7 +123,9 @@ fun ZakatScreen(d: AppData, vm: AppViewModel, nav: Nav) {
     val incomeDue = zakatDue(income, incomeNisab, zakatPaidMonth)
     val sedekahMonth = d.allTxns.filter { isSedekah(d, it) && it.time >= monthStart }.sumOf { it.amount }
     val target = Prefs.sedekahTarget
-    val history = d.allTxns.filter { isZakat(d, it) || isSedekah(d, it) }.sortedByDescending { it.time }.take(5)
+    val allHistory = d.allTxns.filter { isZakat(d, it) || isSedekah(d, it) }.sortedByDescending { it.time }
+    var showAll by rememberSaveable { mutableStateOf(false) }
+    val history = if (showAll) allHistory else allHistory.take(5)
 
     Column(Modifier.fillMaxSize().background(K.Bg).verticalScroll(rememberScrollState()).statusBarsPadding().padding(horizontal = 20.dp)) {
         Row(Modifier.fillMaxWidth().padding(vertical = 8.dp)) { CRoundButton(Icons.Rounded.ChevronLeft, "Kembali", { nav.back() }, size = 44.dp) }
@@ -179,7 +181,7 @@ fun ZakatScreen(d: AppData, vm: AppViewModel, nav: Nav) {
             SetRow("Target sedekah bulanan", if (target > 0) target.grouped() + " ›" else "Atur ›") { editTarget = true }
         }
 
-        CSection("Riwayat", Modifier.padding(top = 24.dp, bottom = 10.dp), action = "Lihat semua") { nav.go(R.SEARCH) }
+        CSection("Riwayat", Modifier.padding(top = 24.dp, bottom = 10.dp), action = when { allHistory.size <= 5 -> null; showAll -> "Ringkas"; else -> "Lihat semua" }) { showAll = !showAll }
         if (history.isEmpty()) CEmpty("Belum ada catatan zakat atau sedekah.", "charity", Modifier.clip(RoundedCornerShape(22.dp)).background(K.Card))
         else CList {
             history.forEachIndexed { i, t ->
@@ -281,7 +283,7 @@ private fun CharitySheet(d: AppData, vm: AppViewModel, zakat: Boolean, suggestMa
             Row(Modifier.fillMaxWidth().padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 CreamButton("Batal", Modifier.weight(1f), onClick = onDismiss)
                 RedButton("Simpan", Modifier.weight(1.4f)) {
-                    err = when { amt <= 0 -> "Isi jumlah terlebih dahulu"; accountId <= 0 -> "Pilih akun terlebih dahulu"; else -> null }
+                    err = when { amt <= 0 -> "Isi jumlah dulu"; accountId <= 0 -> "Pilih akun dulu"; else -> null }
                     if (err != null) return@RedButton
                     val label = (if (zakat) "Zakat " else "") + types[type]
                     vm.recordCharity(if (zakat) "Zakat" else "Sedekah", amt, accountId, note.ifBlank { label }, time)

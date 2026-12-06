@@ -130,7 +130,7 @@ fun DebtsScreen(d: AppData, vm: AppViewModel, nav: Nav) {
 
         if (list.isEmpty()) {
             id.catet.app.ui.components.CEmpty(
-                if (filter == 3) "Belum ada yang lunas." else "Belum ada catatan. Ketuk + untuk mencatat pinjaman, atau pakai Patungan dari detail transaksi.", "card",
+                if (filter == 3) "Belum ada yang lunas." else "Belum ada utang atau piutang. Ketuk + untuk mencatat pinjaman, atau pakai Patungan di detail catatan.", "card",
                 Modifier.padding(top = 12.dp).clip(RoundedCornerShape(22.dp)).background(K.Card),
             )
         } else {
@@ -190,7 +190,7 @@ fun DebtDetailScreen(d: AppData, vm: AppViewModel, nav: Nav, id: Long) {
         Row(Modifier.fillMaxWidth().padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
             CRoundButton(Icons.Rounded.ChevronLeft, "Kembali", { nav.back() }, size = 44.dp)
         }
-        CTitle(x.person, Modifier.padding(top = 8.dp), subtitle = (if (lend(x)) "Pinjam ke saya" else "Saya pinjam") + if (x.installments > 0) " · ${x.installments}× cicilan" else "") { Avatar(x, 48) }
+        CTitle(x.person, Modifier.padding(top = 8.dp), subtitle = (if (lend(x)) "Saya meminjamkan" else "Saya meminjam") + if (x.installments > 0) " · ${x.installments}× cicilan" else "") { Avatar(x, 48) }
 
         Column(Modifier.padding(top = 16.dp).fillMaxWidth().clip(RoundedCornerShape(28.dp)).background(bg).padding(18.dp)) {
             Text(if (s.done) "Sudah lunas" else if (lend(x)) "Sisa yang belum kembali" else "Sisa utang", fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = soft)
@@ -260,23 +260,23 @@ fun DebtDetailScreen(d: AppData, vm: AppViewModel, nav: Nav, id: Long) {
                 RedButton(if (lend(x)) "Catat cicilan" else "Bayar cicilan", Modifier.weight(1f)) { paying = true }
             }
             Text(
-                "Tandai lunas", fontSize = 14.sp, fontWeight = FontWeight.Bold, color = K.Green, textAlign = TextAlign.Center,
+                "Tandai lunas", fontSize = 14.sp, fontWeight = FontWeight.Bold, color = K.Navy, textAlign = TextAlign.Center,
                 modifier = Modifier.fillMaxWidth().padding(top = 14.dp).clip(RoundedCornerShape(12.dp)).pressable { vm.saveDebt(x.copy(settled = 1)) }.padding(10.dp),
             )
         } else if (x.settled == 1 && s.remaining > 0) Text(
-            "Batalkan tanda lunas", fontSize = 14.sp, fontWeight = FontWeight.Bold, color = K.Green, textAlign = TextAlign.Center,
+            "Batalkan tanda lunas", fontSize = 14.sp, fontWeight = FontWeight.Bold, color = K.Navy, textAlign = TextAlign.Center,
             modifier = Modifier.fillMaxWidth().padding(top = 16.dp).clip(RoundedCornerShape(12.dp)).pressable { vm.saveDebt(x.copy(settled = 0)) }.padding(10.dp),
         )
         Text(
-            "Hapus catatan", fontSize = 14.sp, fontWeight = FontWeight.Bold, color = K.Danger, textAlign = TextAlign.Center,
+            "Hapus pinjaman", fontSize = 14.sp, fontWeight = FontWeight.Bold, color = K.Danger, textAlign = TextAlign.Center,
             modifier = Modifier.fillMaxWidth().padding(top = 4.dp).clip(RoundedCornerShape(12.dp)).pressable { removeAll = true }.padding(10.dp),
         )
         Spacer(Modifier.height(40.dp))
     }
 
     if (paying) DebtPaySheet(d, vm, x, s) { paying = false }
-    removePay?.let { p -> ConfirmSheet("Hapus cicilan ini?", "Catatan uang yang terkait juga dihapus.", onDismiss = { removePay = null }) { vm.deleteDebtPay(p); removePay = null } }
-    if (removeAll) ConfirmSheet("Hapus catatan ${x.person}?", "Pinjaman, cicilan, dan catatan uangnya ikut dihapus.", onDismiss = { removeAll = false }) {
+    removePay?.let { p -> ConfirmSheet("Hapus cicilan ini?", "Catatan uang terkait ikut dihapus.", onDismiss = { removePay = null }) { vm.deleteDebtPay(p); removePay = null } }
+    if (removeAll) ConfirmSheet("Hapus pinjaman ${x.person}?", "Cicilan dan catatan uang terkait ikut dihapus.", onDismiss = { removeAll = false }) {
         vm.deleteDebt(x, s.pays); removeAll = false; nav.back()
     }
 }
@@ -357,7 +357,7 @@ private fun DebtAddSheet(d: AppData, vm: AppViewModel, onDismiss: () -> Unit) {
                         people.forEach { Pill(it) { person = it } }
                     }
                     NumField("Jumlah", amount, { amount = it }, Modifier.fillMaxWidth())
-                    TextBox("Catatan (opsional)", note, { note = it }, "Misal: modal usaha", Modifier.fillMaxWidth())
+                    TextBox("Catatan (opsional)", note, { note = it }, "Contoh: modal usaha", Modifier.fillMaxWidth())
                     Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         Pill("Tanggal ${fmt(time, "d MMM")}") { pick = "time" }
                         if (inst == 0) Pill(if (due > 0) "Jatuh tempo ${fmt(due, "d MMM")}" else "+ Jatuh tempo") { pick = "due" }
@@ -385,7 +385,7 @@ private fun DebtAddSheet(d: AppData, vm: AppViewModel, onDismiss: () -> Unit) {
             Row(Modifier.fillMaxWidth().padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 CreamButton("Batal", Modifier.weight(1f), onClick = onDismiss)
                 RedButton("Simpan", Modifier.weight(1.4f)) {
-                    err = when { person.isBlank() -> "Isi nama orang terlebih dahulu"; amt <= 0 -> "Isi jumlah terlebih dahulu"; else -> null }
+                    err = when { person.isBlank() -> "Isi nama orang dulu"; amt <= 0 -> "Isi jumlah dulu"; else -> null }
                     if (err != null) return@RedButton
                     vm.addDebt(
                         Debt(person = person.trim(), direction = dir, amount = amt, time = time, dueDate = if (inst == 0) due else 0, note = note.trim(),
@@ -423,7 +423,7 @@ private fun DebtPaySheet(d: AppData, vm: AppViewModel, x: Debt, s: DebtState, on
             Column(Modifier.padding(top = 12.dp).fillMaxWidth().clip(RoundedCornerShape(26.dp)).background(K.Yellow).padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 NumField("Jumlah", amount, { amount = it }, Modifier.fillMaxWidth())
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Pill("Lunasi ${s.remaining.grouped()}") { amount = s.remaining.toString() }
+                    Pill("Lunasi Rp${s.remaining.grouped()}") { amount = s.remaining.toString() }
                     Pill(fmt(time, "d MMM yyyy") + " ▾") { pick = true }
                 }
             }
@@ -435,7 +435,7 @@ private fun DebtPaySheet(d: AppData, vm: AppViewModel, x: Debt, s: DebtState, on
             Row(Modifier.fillMaxWidth().padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 CreamButton("Batal", Modifier.weight(1f), onClick = onDismiss)
                 RedButton("Simpan", Modifier.weight(1.4f)) {
-                    err = when { amt <= 0 -> "Isi jumlah terlebih dahulu"; amt > s.remaining -> "Melebihi sisa Rp${s.remaining.grouped()}"; else -> null }
+                    err = when { amt <= 0 -> "Isi jumlah dulu"; amt > s.remaining -> "Melebihi sisa Rp${s.remaining.grouped()}"; else -> null }
                     if (err != null) return@RedButton
                     vm.payDebt(x, amt, time, accountId); onDismiss()
                 }
@@ -481,7 +481,7 @@ fun SplitSheet(d: AppData, vm: AppViewModel, t: Txn, onDismiss: () -> Unit) {
                     names.indices.forEach { i ->
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                             TextBox("Teman ${i + 1}", names[i], { names[i] = it }, "Nama", Modifier.weight(1f))
-                            if (even) Text(if (names[i].isBlank()) "-" else share.grouped(), fontSize = 15.sp, fontWeight = FontWeight.ExtraBold, color = K.Green, modifier = Modifier.width(90.dp), textAlign = TextAlign.End)
+                            if (even) Text(if (names[i].isBlank()) "-" else share.grouped(), fontSize = 15.sp, fontWeight = FontWeight.ExtraBold, color = K.Navy, modifier = Modifier.width(90.dp), textAlign = TextAlign.End)
                             else NumField("Jumlah", custom[i], { custom[i] = it }, Modifier.width(120.dp))
                         }
                     }
@@ -492,9 +492,9 @@ fun SplitSheet(d: AppData, vm: AppViewModel, t: Txn, onDismiss: () -> Unit) {
                 Box(
                     Modifier.padding(top = 8.dp).fillMaxWidth().height(42.dp).clip(RoundedCornerShape(15.dp)).background(K.Field).pressable { names.add(""); custom.add("") },
                     contentAlignment = Alignment.Center,
-                ) { Text("+ Tambah teman", fontSize = 13.5.sp, fontWeight = FontWeight.ExtraBold, color = K.Green) }
+                ) { Text("+ Tambah teman", fontSize = 13.5.sp, fontWeight = FontWeight.ExtraBold, color = K.Navy) }
                 Text(
-                    "Pengeluaran Anda tercatat Rp${myShare.coerceAtLeast(0).grouped()}. Rp${friendAmts.sum().grouped()} jadi piutang ke ${friendAmts.count { it > 0 }} teman.",
+                    "Pengeluaranmu tercatat Rp${myShare.coerceAtLeast(0).grouped()}. Rp${friendAmts.sum().grouped()} jadi piutang ke ${friendAmts.count { it > 0 }} teman.",
                     fontSize = 12.5.sp, fontWeight = FontWeight.Bold, color = K.OnSage,
                     modifier = Modifier.padding(top = 10.dp).fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(K.SageCard).padding(12.dp),
                 )
@@ -505,7 +505,7 @@ fun SplitSheet(d: AppData, vm: AppViewModel, t: Txn, onDismiss: () -> Unit) {
                 RedButton("Simpan patungan", Modifier.weight(1.4f)) {
                     err = when {
                         filled == 0 -> "Isi nama minimal satu teman"
-                        myShare < 0 || myShare + friendAmts.sum() != t.amount -> "Jumlah bagian harus pas Rp${t.amount.grouped()}"
+                        myShare < 0 || myShare + friendAmts.sum() != t.amount -> "Total bagian harus sama dengan Rp${t.amount.grouped()}"
                         else -> null
                     }
                     if (err != null) return@RedButton

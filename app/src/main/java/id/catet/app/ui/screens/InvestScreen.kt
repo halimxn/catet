@@ -233,7 +233,7 @@ fun InvestSection(d: AppData, vm: AppViewModel, nav: Nav, hidden: Boolean) {
         Box(
             Modifier.padding(top = 10.dp).fillMaxWidth().height(46.dp).clip(RoundedCornerShape(16.dp)).background(K.Field).pressable { adding = true },
             contentAlignment = Alignment.Center,
-        ) { Text("+ Tambah investasi", fontSize = 14.sp, fontWeight = FontWeight.ExtraBold, color = K.Green) }
+        ) { Text("+ Tambah investasi", fontSize = 14.sp, fontWeight = FontWeight.ExtraBold, color = K.Navy) }
     }
 
     if (adding) InvTxnSheet(d, vm, null, null, "new") { adding = false }
@@ -285,14 +285,14 @@ fun HoldingScreen(d: AppData, vm: AppViewModel, nav: Nav, id: Long) {
             Row(verticalAlignment = Alignment.Bottom) {
                 Column(Modifier.weight(1f)) {
                     Text(if (h.kind == "gold" && live) "Harga buyback / gram · Galeri24" else if (h.kind == "bond" && live) "Harga wajar per Rp1 jt · IBPA" else if (h.kind == "bond") "Nilai nominal (tidak diperdagangkan)" else if (live) "Harga sekarang" else "Harga (diisi manual)", fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = K.OnSage)
-                    Text(InvKind.priceText(h.kind, h.lastPrice.toDouble()), fontSize = 30.sp, fontWeight = FontWeight.ExtraBold, color = K.Green)
+                    Text(InvKind.priceText(h.kind, h.lastPrice.toDouble()), fontSize = 30.sp, fontWeight = FontWeight.ExtraBold, color = K.Navy)
                 }
                 if (live && h.prevClose > 0 && h.prevClose != h.lastPrice) Text(
                     (if (h.lastPrice >= h.prevClose) "+" else "−") + abs(h.lastPrice - h.prevClose).grouped() + " · " + pct(p.dayPct).drop(1),
                     fontSize = 12.5.sp, fontWeight = FontWeight.ExtraBold, color = gainColor(p.dayPct),
                     modifier = Modifier.clip(RoundedCornerShape(50)).background(K.Tile).padding(horizontal = 10.dp, vertical = 4.dp),
                 ) else if (!live) Text(
-                    "Ubah harga", fontSize = 12.5.sp, fontWeight = FontWeight.ExtraBold, color = K.Green,
+                    "Ubah harga", fontSize = 12.5.sp, fontWeight = FontWeight.ExtraBold, color = K.Navy,
                     modifier = Modifier.clip(RoundedCornerShape(50)).background(K.Tile).pressable { edit = "price" }.padding(horizontal = 12.dp, vertical = 5.dp),
                 )
             }
@@ -344,7 +344,7 @@ fun HoldingScreen(d: AppData, vm: AppViewModel, nav: Nav, id: Long) {
                 Text("Target jual", fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = K.Muted)
                 Text(if (h.targetPrice > 0) h.targetPrice.grouped() + if (h.lastPrice >= h.targetPrice) " · tercapai" else "" else "Belum diatur", fontSize = 15.sp, fontWeight = FontWeight.ExtraBold, color = if (h.targetPrice > 0 && h.lastPrice >= h.targetPrice) K.ChartIn else K.Ink)
             }
-            Text("Atur ›", fontSize = 13.sp, fontWeight = FontWeight.ExtraBold, color = K.Green)
+            Text("Atur ›", fontSize = 13.sp, fontWeight = FontWeight.ExtraBold, color = K.Navy)
         }
 
         Row(Modifier.padding(top = 18.dp, start = 4.dp, end = 4.dp, bottom = 6.dp)) {
@@ -397,7 +397,7 @@ fun HoldingScreen(d: AppData, vm: AppViewModel, nav: Nav, id: Long) {
         ) { v -> vm.saveHolding(if (e == "price") h.copy(lastPrice = v, priceTime = System.currentTimeMillis()) else h.copy(targetPrice = v)); edit = null }
     }
     removeTx?.let { t ->
-        ConfirmSheet("Hapus transaksi ini?", "Catatan uang yang terkait juga dihapus.", onDismiss = { removeTx = null }) { vm.deleteInvTxn(t); removeTx = null }
+        ConfirmSheet("Hapus transaksi ini?", "Catatan uang terkait ikut dihapus.", onDismiss = { removeTx = null }) { vm.deleteInvTxn(t); removeTx = null }
     }
     if (removeAll) ConfirmSheet("Hapus ${h.code}?", "Semua riwayat beli, jual, dan dividen ikut dihapus.", onDismiss = { removeAll = false }) {
         vm.deleteHolding(h, p.history); removeAll = false; nav.back()
@@ -518,7 +518,7 @@ fun InvTxnSheet(d: AppData, vm: AppViewModel, h: Holding?, p: Position?, mode: S
         CatetSheet {
             SheetHeader(title, onDismiss, size = 20)
             Text(
-                when (mode) { "dividend" -> "Masuk ke rekening yang dipilih"; "sell" -> "Rata-rata beli tidak berubah"; else -> "Harga rata-rata dihitung otomatis" },
+                when (mode) { "dividend" -> "Masuk ke akun yang dipilih"; "sell" -> "Rata-rata beli tidak berubah"; else -> "Harga rata-rata dihitung otomatis" },
                 fontSize = 13.sp, color = K.Muted,
             )
             Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState())) {
@@ -668,9 +668,9 @@ fun InvTxnSheet(d: AppData, vm: AppViewModel, h: Holding?, p: Position?, mode: S
                 CreamButton("Batal", Modifier.weight(1f), onClick = onDismiss)
                 RedButton(if (mode == "sell") "Simpan penjualan" else if (mode == "dividend") "Simpan dividen" else "Simpan pembelian", Modifier.weight(1.5f)) {
                     err = when {
-                        mode == "new" && code.isBlank() -> "Isi kode terlebih dahulu"
-                        mode != "dividend" && q <= 0 -> "Isi jumlah terlebih dahulu"
-                        pr <= 0 -> "Isi harga terlebih dahulu"
+                        mode == "new" && code.isBlank() -> "Isi kode dulu"
+                        mode != "dividend" && q <= 0 -> "Isi jumlah dulu"
+                        pr <= 0 -> "Isi harga dulu"
                         mode == "sell" && q > (p?.qty ?: 0.0) + 0.0001 -> "Jumlah melebihi yang dimiliki"
                         else -> null
                     }
@@ -695,7 +695,7 @@ fun InvTxnSheet(d: AppData, vm: AppViewModel, h: Holding?, p: Position?, mode: S
 
 @Composable
 internal fun Pill(text: String, onClick: () -> Unit) {
-    Text(text, fontSize = 12.5.sp, fontWeight = FontWeight.ExtraBold, color = K.Green, modifier = Modifier.clip(RoundedCornerShape(50)).background(K.Tile).pressable(onClick).padding(horizontal = 12.dp, vertical = 6.dp))
+    Text(text, fontSize = 12.5.sp, fontWeight = FontWeight.ExtraBold, color = K.Navy, modifier = Modifier.clip(RoundedCornerShape(50)).background(K.Tile).pressable(onClick).padding(horizontal = 12.dp, vertical = 6.dp))
 }
 
 @Composable
@@ -739,25 +739,3 @@ internal fun ConfirmSheet(title: String, body: String, onDismiss: () -> Unit, on
 }
 
 private fun pctTxt(v: Double) = String.format(Locale("in", "ID"), "%.2f", v).trimEnd('0').trimEnd(',') + "%"
-
-/** Equal-width option tiles in a grid (no sideways scrolling); selected = green. Optional small line under each label. */
-@Composable
-internal fun ChoiceGrid(options: List<Pair<String, String>>, selected: String, cols: Int, sub: ((String) -> String?)? = null, onPick: (String) -> Unit) {
-    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        options.chunked(cols).forEach { row ->
-            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                row.forEach { (key, label) ->
-                    val on = key == selected
-                    Column(
-                        Modifier.weight(1f).clip(RoundedCornerShape(14.dp)).background(if (on) K.Green else K.Tile).pressable { onPick(key) }.padding(horizontal = 8.dp, vertical = 8.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                    ) {
-                        Text(label, fontSize = 13.sp, fontWeight = FontWeight.ExtraBold, color = if (on) K.OnGreen else K.Ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        sub?.invoke(key)?.let { Text(it, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = if (on) K.OnGreen.copy(alpha = 0.8f) else K.Muted, maxLines = 1) }
-                    }
-                }
-                repeat(cols - row.size) { Spacer(Modifier.weight(1f)) }
-            }
-        }
-    }
-}

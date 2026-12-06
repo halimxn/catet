@@ -76,7 +76,7 @@ fun BookmarksScreen(d: AppData, vm: AppViewModel, nav: Nav) {
                                 append("${list.size}")
                                 withStyle(SpanStyle(fontSize = 18.sp, fontWeight = FontWeight.Bold)) { append(" catatan") }
                             },
-                            fontSize = 40.sp, fontWeight = FontWeight.ExtraBold, color = K.Green, maxLines = 1,
+                            fontSize = 40.sp, fontWeight = FontWeight.ExtraBold, color = K.Navy, maxLines = 1,
                         )
                     }
                     Spacer(Modifier.width(12.dp))

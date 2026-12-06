@@ -1,5 +1,9 @@
 package id.catet.app.ui.screens
 
+import id.catet.app.ui.components.*
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.border
+import androidx.compose.ui.graphics.Color
 import android.Manifest
 import android.content.Context
 import android.content.Intent
@@ -63,7 +67,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
@@ -141,7 +144,7 @@ fun SettingsScreen(d: AppData, vm: AppViewModel, nav: Nav) {
             val error = AutoBackup.writeNow(ctx)
             syncing = false
             if (showResult) status = if (error == null) {
-                BackupStatus(true, "Sinkron otomatis aktif", "Data sudah tersimpan di file pilihan Anda dan akan diperbarui otomatis setiap kali catet ditutup.")
+                BackupStatus(true, "Sinkron otomatis aktif", "Data tersimpan di file pilihanmu dan diperbarui otomatis setiap kali catet ditutup.")
             } else {
                 BackupStatus(false, "Sinkron gagal", "Gagal: $error")
             }
@@ -222,8 +225,8 @@ fun SettingsScreen(d: AppData, vm: AppViewModel, nav: Nav) {
     val syncStatus = when {
         syncing -> "Menyinkronkan…"
         Prefs.backupError.isNotEmpty() -> "Gagal: ${Prefs.backupError}"
-        Prefs.lastBackupAt > 0 -> "Terakhir disinkron: ${fmt(Prefs.lastBackupAt, "d MMM, HH.mm")}"
-        else -> "Belum pernah disinkron"
+        Prefs.lastBackupAt > 0 -> "Sinkron terakhir: ${fmt(Prefs.lastBackupAt, "d MMM, HH.mm")}"
+        else -> "Belum pernah sinkron"
     }
     val autoOn = Prefs.autoBackup && syncUri.isNotEmpty()
 
@@ -240,22 +243,24 @@ fun SettingsScreen(d: AppData, vm: AppViewModel, nav: Nav) {
         Row(Modifier.clip(RoundedCornerShape(12.dp)).pressable { about = true }, verticalAlignment = Alignment.CenterVertically) {
             CatetLogo(34.dp)
             Spacer(Modifier.width(8.dp))
-            Text("catet", fontSize = 26.sp, fontWeight = FontWeight.ExtraBold, color = K.Ink)
+            Text("catet", fontSize = 24.sp, fontWeight = FontWeight.ExtraBold, color = K.Navy)
         }
         Spacer(Modifier.height(18.dp))
         CTitle("Saya", subtitle = "Kelola buku kas, kategori, dan cadangan")
         Spacer(Modifier.height(16.dp))
 
         // backup card
-        CCard(K.Yellow, radius = 26.dp, padding = PaddingValues(horizontal = 18.dp, vertical = 16.dp)) {
+        CHero(blob = false, dot = true, padding = PaddingValues(horizontal = 18.dp, vertical = 16.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                CatIcon("ledger", 30.dp)
+                Box(Modifier.size(44.dp).clip(CircleShape).background(K.HeroBox), contentAlignment = Alignment.Center) {
+                    Box(Modifier.size(32.dp).clip(CircleShape).background(Color.White), contentAlignment = Alignment.Center) { CatIcon("ledger", 24.dp) }
+                }
                 Spacer(Modifier.width(12.dp))
                 Column(Modifier.weight(1f)) {
                     val title = when {
-                        !autoOn -> "Cadangan otomatis mati"
-                        syncFailed -> "Cadangan otomatis gagal"
-                        else -> "Cadangan otomatis aktif"
+                        !autoOn -> "Sinkron otomatis mati"
+                        syncFailed -> "Sinkron otomatis gagal"
+                        else -> "Sinkron otomatis aktif"
                     }
                     val sub = when {
                         !autoOn -> "Cadangkan ke file agar data aman"
@@ -264,17 +269,23 @@ fun SettingsScreen(d: AppData, vm: AppViewModel, nav: Nav) {
                         Prefs.lastBackupAt > 0 -> "Terakhir ${fmt(Prefs.lastBackupAt, "EEEE, d MMM · HH.mm")}"
                         else -> "Belum pernah dicadangkan"
                     }
-                    Text(title, fontSize = 16.sp, fontWeight = FontWeight.ExtraBold, color = K.Ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(title, fontSize = 17.sp, fontWeight = FontWeight.ExtraBold, color = Color.White, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     Text(
-                        sub, fontSize = 13.sp, fontWeight = FontWeight.Medium, color = if (syncFailed && autoOn) K.Danger else K.Muted,
+                        sub, fontSize = 13.5.sp, fontWeight = FontWeight.Bold, color = if (syncFailed && autoOn) K.Sun else Color.White,
                         maxLines = 2, overflow = TextOverflow.Ellipsis,
                     )
                 }
             }
-            Spacer(Modifier.height(12.dp))
-            Row(horizontalArrangement = Arrangement.spacedBy(9.dp)) {
-                CreamButton("Pulihkan", Modifier.weight(1f).height(44.dp)) { confirmRestore = true }
-                RedButton("Cadangkan", Modifier.weight(1f).height(44.dp)) { if (autoOn) syncNow(showResult = true) else backupToFile() }
+            Spacer(Modifier.height(14.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                Box(
+                    Modifier.weight(1f).height(46.dp).clip(RoundedCornerShape(15.dp)).border(1.6.dp, Color.White, RoundedCornerShape(15.dp)).pressable { confirmRestore = true },
+                    contentAlignment = Alignment.Center,
+                ) { Text("Pulihkan", fontSize = 15.sp, fontWeight = FontWeight.ExtraBold, color = Color.White) }
+                Box(
+                    Modifier.weight(1f).height(46.dp).clip(RoundedCornerShape(15.dp)).background(K.Sun).pressable { if (autoOn) syncNow(showResult = true) else backupToFile() },
+                    contentAlignment = Alignment.Center,
+                ) { Text("Cadangkan", fontSize = 15.sp, fontWeight = FontWeight.ExtraBold, color = Color(0xFF0B4F8A)) }
             }
         }
 
@@ -282,45 +293,30 @@ fun SettingsScreen(d: AppData, vm: AppViewModel, nav: Nav) {
         Spacer(Modifier.height(24.dp))
         CSection("Kelola")
         Spacer(Modifier.height(10.dp))
-        CList {
-            CListRow("ledger", "Buku kas", "${d.activeLedgers.size} buku kas", divider = false, onClick = { nav.go(R.LEDGERS) })
-            CListRow("category", "Kategori", "${d.categories.size} kategori", onClick = { nav.go(R.CATEGORIES) })
-            CListRow(
-                "recurring", "Transaksi berulang",
-                if (d.bills.isEmpty()) "Tagihan dan catatan rutin"
-                else "${d.bills.size} aktif" + if (waitingBills > 0) " · $waitingBills menunggu" else "",
-                onClick = { nav.go(R.RECURRING) },
-            )
-            CListRow(
-                "budget", "Anggaran",
-                if (d.budgets.isEmpty()) "Batas belanja per periode" else "${d.budgets.size} anggaran",
-                onClick = { budget = true },
-            )
-            CListRow(
-                "reimburse", "Reimburse",
-                if (reimburseLeft > 0) "${reimburseLeft.rupiah()} belum kembali" else "Tidak ada yang menunggu",
-                onClick = { nav.go(R.REIMBURSE) },
-            )
-            CListRow(
-                "card", "Utang & piutang",
-                if (d.receivable == 0L && d.payable == 0L) "Pinjaman dan patungan" else "Piutang ${d.receivable.rupiah()} · utang ${d.payable.rupiah()}",
-                onClick = { nav.go(R.DEBTS) },
-            )
-            CListRow("charity", "Zakat & sedekah", "Hitung zakat, pantau sedekah", onClick = { nav.go(R.ZAKAT) })
-            CListRow("salary", "Pencapaian", "Streak mencatat dan lencana", onClick = { nav.go(R.ACHIEVE) })
-            CListRow(
-                "phone", "Deteksi otomatis",
-                if (id.catet.app.data.Prefs.detectOn) "Aktif · dari notifikasi bank & e-wallet" else "Catat dari notifikasi bank & e-wallet",
-                onClick = { nav.go(R.DETECT) },
-            )
-            CListRow("report", "Widget layar utama", "7 widget, ikut mode terang/gelap HP", onClick = { widgets = true })
-            CListRow("bookmark", "Bookmark", "${d.starred.size} transaksi", onClick = { nav.go(R.BOOKMARKS) })
-            CListRow(
-                "jar", "Target tabungan",
-                if (d.goals.isEmpty()) "Target menabung" else "${d.goals.size} target",
-                onClick = { nav.go(R.GOALS) },
-            )
-        }
+        // Kelola as a menu grid (reference: 4 per row); live counts moved into each screen
+        CMenuGrid(
+            listOf(
+                GridItem("ledger", "Buku kas") { nav.go(R.LEDGERS) },
+                GridItem("category", "Kategori") { nav.go(R.CATEGORIES) },
+                GridItem("recurring", "Berulang") { nav.go(R.RECURRING) },
+                GridItem("budget", "Anggaran") { budget = true },
+                GridItem("reimburse", "Reimburse") { nav.go(R.REIMBURSE) },
+                GridItem("bookmark", "Bookmark") { nav.go(R.BOOKMARKS) },
+                GridItem("jar", "Target") { nav.go(R.GOALS) },
+                GridItem("card", "Utang") { nav.go(R.DEBTS) },
+                GridItem("charity", "Zakat") { nav.go(R.ZAKAT) },
+                GridItem("phone", "Deteksi") { nav.go(R.DETECT) },
+                GridItem("salary", "Pencapaian") { nav.go(R.ACHIEVE) },
+                GridItem("report", "Widget") { widgets = true },
+            ),
+        )
+        if (waitingBills > 0 || reimburseLeft > 0) Text(
+            listOfNotNull(
+                "$waitingBills tagihan menunggu".takeIf { waitingBills > 0 },
+                "${reimburseLeft.rupiah()} reimburse belum kembali".takeIf { reimburseLeft > 0 },
+            ).joinToString(" · "),
+            fontSize = 13.sp, fontWeight = FontWeight.Bold, color = K.Muted, modifier = Modifier.padding(top = 8.dp, start = 4.dp),
+        )
 
         // settings
         Spacer(Modifier.height(24.dp))
@@ -334,7 +330,7 @@ fun SettingsScreen(d: AppData, vm: AppViewModel, nav: Nav) {
                 trailing = { MeowToggle(AppLock.enabled) { pinMode = if (it) PinMode.SET else PinMode.DISABLE } },
             )
             if (AppLock.enabled) {
-                SetRow(Icons.Rounded.Key, "Ganti PIN", "Masukkan PIN lama, lalu PIN baru", onClick = { pinMode = PinMode.CHANGE })
+                SetRow(Icons.Rounded.Key, "Ganti PIN", "Masukkan PIN saat ini, lalu PIN baru", onClick = { pinMode = PinMode.CHANGE })
             }
             SetRow(
                 Icons.Rounded.NotificationsActive, "Pengingat harian",
@@ -449,7 +445,7 @@ fun SettingsScreen(d: AppData, vm: AppViewModel, nav: Nav) {
                     val vctx = androidx.compose.ui.platform.LocalContext.current
                     val version = remember { runCatching { vctx.packageManager.getPackageInfo(vctx.packageName, 0).versionName }.getOrNull() ?: "" }
                     Text("catet $version".trim(), fontSize = 16.sp, fontWeight = FontWeight.Bold, color = K.Ink)
-                    Text("Gratis, tanpa iklan. Data tersimpan di HP", fontSize = 13.sp, fontWeight = FontWeight.Medium, color = K.Muted)
+                    Text("Gratis, tanpa iklan. Data tersimpan di HP.", fontSize = 13.sp, fontWeight = FontWeight.Medium, color = K.Muted)
                 }
             }
         }
@@ -466,7 +462,7 @@ fun SettingsScreen(d: AppData, vm: AppViewModel, nav: Nav) {
                     Text("Tentang catet", fontSize = 20.sp, fontWeight = FontWeight.ExtraBold, color = K.Ink)
                 }
                 Spacer(Modifier.height(8.dp))
-                DialogText("catet mencatat keuangan Anda tanpa akun dan tanpa iklan. Semua data tersimpan di HP ini; aktifkan sinkron otomatis atau buat cadangan agar aman.")
+                DialogText("catet mencatat keuanganmu tanpa perlu mendaftar dan tanpa iklan. Semua data tersimpan di HP ini; aktifkan sinkron otomatis atau buat cadangan agar aman.")
                 Spacer(Modifier.height(16.dp))
                 RedButton("Oke", Modifier.fillMaxWidth()) { about = false }
             }
@@ -529,7 +525,7 @@ fun SettingsScreen(d: AppData, vm: AppViewModel, nav: Nav) {
             FloatingCard {
                 RedFirst("Hapus semua data", 20.sp)
                 Spacer(Modifier.height(8.dp))
-                DialogText("Semua catatan, akun, anggaran, tabungan, tagihan, dan buku kas akan dihapus. Ini tidak bisa dibatalkan, jadi buat cadangan dulu bila perlu.")
+                DialogText("Semua catatan, akun, anggaran, target tabungan, tagihan, investasi, utang, dan buku kas akan dihapus. Ini tidak bisa dibatalkan, jadi buat cadangan dulu bila perlu.")
                 Spacer(Modifier.height(12.dp))
                 Text("Ketik HAPUS untuk melanjutkan", fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = K.Ink)
                 Spacer(Modifier.height(8.dp))
@@ -562,7 +558,7 @@ fun SettingsScreen(d: AppData, vm: AppViewModel, nav: Nav) {
                                 BackupStatus(
                                     true, "Semua data dihapus",
                                     "catet sekarang kosong. Kategori bawaan, buku kas Harian, dan akun Dompet sudah disiapkan." +
-                                        if (wasSyncing) " Sinkron otomatis dimatikan agar file cadangan Anda tidak tertimpa." else "",
+                                        if (wasSyncing) " Sinkron otomatis dimatikan agar file cadanganmu tidak tertimpa." else "",
                                 )
                             } catch (e: Exception) {
                                 BackupStatus(false, "Gagal menghapus", e.message ?: "Coba lagi.")
@@ -644,16 +640,16 @@ private fun SetRow(
             Modifier.fillMaxWidth().heightIn(min = 62.dp).let { if (onClick != null) it.pressable(onClick) else it }.padding(vertical = 10.dp),
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(13.dp),
         ) {
-            Box(Modifier.size(32.dp), contentAlignment = Alignment.Center) {
-                Icon(icon, null, tint = iconTint, modifier = Modifier.size(26.dp))
+            Box(Modifier.size(42.dp).clip(CircleShape).background(if (iconTint == K.Danger) K.Pink else K.Wash), contentAlignment = Alignment.Center) {
+                Icon(icon, null, tint = if (iconTint == K.Ink) K.Navy else iconTint, modifier = Modifier.size(22.dp))
             }
             Column(Modifier.weight(1f)) {
-                Text(title, fontSize = 16.sp, fontWeight = FontWeight.Bold, color = titleColor, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(title, fontSize = 15.5.sp, fontWeight = FontWeight.ExtraBold, color = titleColor, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 if (subtitle != null) Text(subtitle, fontSize = 13.sp, lineHeight = 18.sp, fontWeight = FontWeight.Medium, color = subtitleColor)
             }
             when {
                 trailing != null -> trailing()
-                onClick != null -> Text("›", fontSize = 22.sp, fontWeight = FontWeight.Bold, color = K.c(0xFFA39D90, 0xFF6E6A62))
+                onClick != null -> Text("›", fontSize = 22.sp, fontWeight = FontWeight.Bold, color = K.Muted)
             }
         }
     }

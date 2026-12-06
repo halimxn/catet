@@ -34,6 +34,9 @@ class MainActivity : ComponentActivity() {
         lifecycle.addObserver(object : DefaultLifecycleObserver {
             override fun onStop(owner: LifecycleOwner) { AutoBackup.onAppBackground(this@MainActivity) }
         })
+        // Phones stay in portrait (owner decision); tablets may rotate and get the wide layout.
+        requestedOrientation = if (resources.configuration.smallestScreenWidthDp >= 600) android.content.pm.ActivityInfo.SCREEN_ORIENTATION_FULL_USER
+        else android.content.pm.ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
         enableEdgeToEdge()
         // Keep the system splash on screen until the first data arrives: one splash only, no "Rp 0" flash.
         val root = findViewById<View>(android.R.id.content)

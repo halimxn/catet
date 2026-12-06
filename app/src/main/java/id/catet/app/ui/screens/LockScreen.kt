@@ -170,7 +170,7 @@ private fun LockScreen() {
             PinEntry(
                 title = "Masukkan PIN",
                 message = when {
-                    wait > 0 -> "Terlalu banyak salah. Coba lagi dalam ${waitText(wait)}"
+                    wait > 0 -> "PIN salah terlalu sering. Coba lagi dalam ${waitText(wait)}"
                     error -> "PIN salah, coba lagi" + (5 - Prefs.pinFails).let { if (it in 1..2) " · $it kesempatan lagi" else "" }
                     else -> "catet terkunci"
                 },
@@ -246,7 +246,7 @@ fun PinSheet(mode: PinMode, onDismiss: () -> Unit, onDone: () -> Unit) {
                         error = null
                         if (mode == PinMode.DISABLE) { AppLock.clear(); onDone() } else step = 1
                         true
-                    } else { error = AppLock.waitSeconds().let { if (it > 0) "Terlalu banyak salah. Coba lagi dalam ${waitText(it)}" else "PIN salah" }; false }
+                    } else { error = AppLock.waitSeconds().let { if (it > 0) "PIN salah terlalu sering. Coba lagi dalam ${waitText(it)}" else "PIN salah" }; false }
                     1 -> { first = pin; error = null; step = 2; true }
                     else -> if (pin == first) { AppLock.setPin(pin); onDone(); true } else {
                         error = "PIN tidak sama, coba lagi"; first = ""; step = 1; false

@@ -41,7 +41,7 @@ object Backup {
         val dao = db.dao()
         val root = JSONObject(text)
         db.withTransaction {
-            require(root.optString("app") == "kantong") { "Bukan file backup catet" }
+            require(root.optString("app") == "kantong") { "Bukan file cadangan catet" }
             fun JSONObject.longOrNull(k: String): Long? = if (isNull(k)) null else getLong(k)
             fun arr(k: String): List<JSONObject> = root.getJSONArray(k).let { a -> (0 until a.length()).map { a.getJSONObject(it) } }
             fun arrOrEmpty(k: String): List<JSONObject> = if (root.has(k)) arr(k) else emptyList()

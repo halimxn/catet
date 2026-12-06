@@ -1,13 +1,11 @@
 package id.catet.app.ui.components
 
-import androidx.compose.ui.graphics.graphicsLayer
 
 import androidx.compose.material.icons.rounded.Schedule
 
 import androidx.compose.ui.draw.drawBehind
 
 import android.view.HapticFeedbackConstants
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -42,10 +40,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.ChevronLeft
 import androidx.compose.material.icons.rounded.ChevronRight
-import androidx.compose.material.icons.rounded.KeyboardArrowDown
-import androidx.compose.material.icons.rounded.KeyboardArrowUp
-import androidx.compose.material.icons.rounded.KeyboardDoubleArrowLeft
-import androidx.compose.material.icons.rounded.KeyboardDoubleArrowRight
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -60,20 +54,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.CornerRadius
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.onGloballyPositioned
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
@@ -83,9 +71,6 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.ui.window.Dialog
-import androidx.compose.ui.window.DialogProperties
-import androidx.compose.ui.window.DialogWindowProvider
 import id.catet.app.data.Prefs
 import id.catet.app.data.fmt
 import id.catet.app.ui.theme.K
@@ -100,18 +85,10 @@ import java.util.Calendar
 
 // ---------------------------------------------------------------- basics
 
-/** Rounded-square icon button on a neutral tile (back, settings, help). */
-@Composable
-fun SquareButton(icon: ImageVector, label: String, onClick: () -> Unit, modifier: Modifier = Modifier, bg: Color = K.Field, tint: Color = K.Ink, size: Dp = 44.dp) {
-    Box(modifier.size(size).clip(RoundedCornerShape(size * 0.32f)).background(bg).pressable(onClick), contentAlignment = Alignment.Center) {
-        Icon(icon, contentDescription = label, tint = tint, modifier = Modifier.size(size * 0.58f))
-    }
-}
-
 /** Pill segmented control: neutral track, the selected option sits on a lighter chip. */
 @Composable
 fun MeowSegmented(options: List<String>, selected: Int, onSelect: (Int) -> Unit, modifier: Modifier = Modifier, fill: Boolean = false, fontSize: androidx.compose.ui.unit.TextUnit = 15.sp) {
-    Row(modifier.clip(RoundedCornerShape(16.dp)).background(K.c(0xFFF1EDE2, 0xFF2C312C)).padding(4.dp), verticalAlignment = Alignment.CenterVertically) {
+    Row(modifier.clip(RoundedCornerShape(16.dp)).background(K.Field).padding(4.dp), verticalAlignment = Alignment.CenterVertically) {
         options.forEachIndexed { i, label ->
             val on = i == selected
             Box(
@@ -123,22 +100,6 @@ fun MeowSegmented(options: List<String>, selected: Int, onSelect: (Int) -> Unit,
     }
 }
 
-/** Header chip: tinted pill, saturated icon tile, bold label (optionally a small second line). */
-@Composable
-fun HeaderChip(icon: String, label: String, tone: Tone, modifier: Modifier = Modifier, sub: String? = null, onClick: () -> Unit) {
-    Row(
-        modifier.height(48.dp).clip(RoundedCornerShape(24.dp)).background(K.Sheet).border(1.5.dp, K.Notch, RoundedCornerShape(24.dp)).pressable(onClick).padding(start = 5.dp, end = 16.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Box(Modifier.size(36.dp).clip(CircleShape).background(K.c(0xFFE6E7E0, 0xFF3A3F3B)), contentAlignment = Alignment.Center) { CatIcon(icon, 26.dp) }
-        Spacer(Modifier.width(9.dp))
-        Column {
-            Text(label, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = K.Ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            if (sub != null) Text(sub, fontSize = 12.sp, fontWeight = FontWeight.Medium, color = K.Ink2, maxLines = 1)
-        }
-    }
-}
-
 /** A sticker icon on a rounded tile in the tone's saturated color (or neutral when colorful icons are off). */
 @Composable
 fun IconTile(icon: String, tone: Tone, size: Dp = 52.dp, modifier: Modifier = Modifier, colorful: Boolean = true) {
@@ -146,67 +107,6 @@ fun IconTile(icon: String, tone: Tone, size: Dp = 52.dp, modifier: Modifier = Mo
         modifier.size(size).clip(RoundedCornerShape(size * 0.34f)).background(if (colorful) tone.base else K.Card),
         contentAlignment = Alignment.Center,
     ) { CatIcon(icon, size * 0.68f) }
-}
-
-/** Tiny tile used inside record chips (account, ledger, reimburse markers). */
-@Composable
-fun MiniTile(icon: String, tone: Tone, size: Dp = 24.dp) {
-    Box(Modifier.size(size).clip(RoundedCornerShape(7.dp)).background(tone.base), contentAlignment = Alignment.Center) { CatIcon(icon, size * 0.86f) }
-}
-
-/** Small "three bars" glyph shown next to a balance. */
-@Composable
-fun BalanceGlyph(color: Color = K.Ink, size: Dp = 16.dp) {
-    Canvas(Modifier.size(size)) {
-        val h = this.size.height / 5f
-        listOf(1f, .78f, .56f).forEachIndexed { i, w ->
-            drawRoundRect(color, Offset(0f, i * h * 1.9f), Size(this.size.width * w, h * 1.2f), CornerRadius(h, h))
-        }
-    }
-}
-
-/** "Nov·Pengeluaran ▼ / Nov·Pemasukan ▲" with big values, plus an optional balance line under the left value. */
-@Composable
-fun StatPair(
-    leftTitle: String, leftValue: String, rightTitle: String, rightValue: String,
-    modifier: Modifier = Modifier, prefix: String? = null, balance: String? = null,
-    leftColor: Color = K.Red, rightColor: Color = K.Ink, leftUp: Boolean = false, rightUp: Boolean = true,
-    balanceTrailing: @Composable () -> Unit = {},
-) {
-    Row(modifier.fillMaxWidth()) {
-        StatColumn(prefix, leftTitle, leftValue, leftColor, leftUp, Modifier.weight(1f)) {
-            if (balance != null) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(balance, fontSize = 17.sp, fontWeight = FontWeight.SemiBold, color = K.Ink, maxLines = 1)
-                    Spacer(Modifier.width(5.dp)); BalanceGlyph()
-                    balanceTrailing()
-                }
-            }
-        }
-        StatColumn(prefix, rightTitle, rightValue, rightColor, rightUp, Modifier.weight(1f)) {}
-    }
-}
-
-@Composable
-private fun StatColumn(prefix: String?, title: String, value: String, color: Color, up: Boolean, modifier: Modifier, extra: @Composable () -> Unit) {
-    Column(modifier) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(
-                buildAnnotatedString {
-                    if (prefix != null) { append(prefix); withStyle(SpanStyle(color = K.Red)) { append("·") } }
-                    append(title)
-                },
-                fontSize = 15.sp, fontWeight = FontWeight.Bold, color = K.Ink, maxLines = 1,
-            )
-            Spacer(Modifier.width(6.dp))
-            Trend(up, if (up) K.Ink else K.Red, 11.dp)
-        }
-        Spacer(Modifier.height(2.dp))
-        val size = when { value.length > 13 -> 20.sp; value.length > 11 -> 24.sp; else -> 28.sp }
-        Text(value, fontSize = size, fontWeight = FontWeight.Bold, color = color, maxLines = 1, letterSpacing = (-0.4).sp)
-        Spacer(Modifier.height(2.dp))
-        extra()
-    }
 }
 
 /** Shortcut in the sheet's top row: sticker on a neutral tile, bold label under it. */
@@ -227,25 +127,14 @@ fun RedButton(label: String, modifier: Modifier = Modifier, enabled: Boolean = t
         modifier.height(50.dp).clip(shape).background(if (enabled) K.Green else K.RedTrack)
             .let { if (enabled) it.pressable(onClick) else it },
         contentAlignment = Alignment.Center,
-    ) { Text(label, fontSize = 16.sp, fontWeight = FontWeight.Bold, color = K.OnGreen, maxLines = 1) }
+    ) { Text(label, fontSize = 15.sp, fontWeight = FontWeight.Bold, color = K.OnGreen, maxLines = 1) }
 }
 
 @Composable
 fun CreamButton(label: String, modifier: Modifier = Modifier, onClick: () -> Unit) {
-    Box(modifier.height(50.dp).clip(RoundedCornerShape(16.dp)).background(K.c(0xFFFDFBF6, 0xFF252A25)).border(1.5.dp, K.c(0xFF3D3D3B, 0xFF5A605B), RoundedCornerShape(16.dp)).pressable(onClick), contentAlignment = Alignment.Center) {
-        Text(label, fontSize = 16.sp, fontWeight = FontWeight.SemiBold, color = K.Ink, maxLines = 1)
+    Box(modifier.height(50.dp).clip(RoundedCornerShape(16.dp)).background(K.Card).border(1.6.dp, K.Navy, RoundedCornerShape(16.dp)).pressable(onClick), contentAlignment = Alignment.Center) {
+        Text(label, fontSize = 15.sp, fontWeight = FontWeight.Bold, color = K.Navy, maxLines = 1)
     }
-}
-
-/** Red check button (save) as a rounded square, like the keypad's confirm key. */
-@Composable
-fun CheckButton(onClick: () -> Unit, modifier: Modifier = Modifier, size: Dp = 52.dp, enabled: Boolean = true) {
-    val shape = RoundedCornerShape(size * 0.32f)
-    Box(
-        modifier.size(size).clip(shape).background(if (enabled) K.Green else K.RedTrack)
-            .let { if (enabled) it.pressable(onClick) else it },
-        contentAlignment = Alignment.Center,
-    ) { Icon(Icons.Rounded.Check, "Simpan", tint = K.OnGreen, modifier = Modifier.size(size * 0.6f)) }
 }
 
 /** Custom switch: berry thumb on a blush track when on, ink thumb on a sand track when off. */
@@ -255,31 +144,8 @@ fun MeowToggle(checked: Boolean, onChange: (Boolean) -> Unit) {
         Modifier.width(52.dp).height(32.dp).clickable(remember { MutableInteractionSource() }, null) { onChange(!checked) },
         contentAlignment = Alignment.CenterStart,
     ) {
-        Box(Modifier.fillMaxWidth().height(30.dp).clip(RoundedCornerShape(15.dp)).background(if (checked) K.Green else K.c(0xFFD9D2C2, 0xFF3A3F3B)))
+        Box(Modifier.fillMaxWidth().height(30.dp).clip(RoundedCornerShape(15.dp)).background(if (checked) K.Green else K.Notch))
         Box(Modifier.offset(x = if (checked) 25.dp else 3.dp).size(24.dp).clip(CircleShape).background(Color.White))
-    }
-}
-
-/** Settings row: glyph tile, bold title, optional subtitle, chevron or custom trailing. */
-@Composable
-fun SettingRow(
-    icon: ImageVector, title: String, subtitle: String? = null, onClick: (() -> Unit)? = null, divider: Boolean = true,
-    trailing: @Composable () -> Unit = { Icon(Icons.Rounded.ChevronRight, null, tint = K.Ink, modifier = Modifier.size(28.dp)) },
-) {
-    Column(Modifier.fillMaxWidth().let { if (onClick != null) it.clickable(onClick = onClick) else it }) {
-        Row(Modifier.fillMaxWidth().padding(vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.size(44.dp).clip(RoundedCornerShape(14.dp)).background(K.Field), contentAlignment = Alignment.Center) {
-                Icon(icon, null, tint = K.Ink, modifier = Modifier.size(24.dp))
-            }
-            Spacer(Modifier.width(14.dp))
-            Column(Modifier.weight(1f)) {
-                Text(title, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = K.Ink)
-                if (subtitle != null) Text(subtitle, fontSize = 14.sp, fontWeight = FontWeight.Medium, color = K.Ink2, lineHeight = 17.sp)
-            }
-            Spacer(Modifier.width(8.dp))
-            trailing()
-        }
-        if (divider) Box(Modifier.padding(start = 58.dp).fillMaxWidth().height(1.dp).background(K.Line))
     }
 }
 
@@ -300,12 +166,6 @@ fun FormRow(icon: ImageVector, label: String, value: String, onClick: () -> Unit
     }
 }
 
-/** Grouped card on a sheet (forms, settings blocks). */
-@Composable
-fun GroupCard(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
-    Column(modifier.fillMaxWidth().clip(RoundedCornerShape(28.dp)).background(K.Card).padding(horizontal = 16.dp, vertical = 6.dp), content = content)
-}
-
 /** Floating action button: rounded square in berry red (or a tone), white glyph. */
 @Composable
 fun MeowFab(icon: ImageVector, label: String, onClick: () -> Unit, modifier: Modifier = Modifier, bg: Color = K.Red, size: Dp = 56.dp) {
@@ -313,48 +173,6 @@ fun MeowFab(icon: ImageVector, label: String, onClick: () -> Unit, modifier: Mod
         modifier.size(size).shadow(8.dp, CircleShape, spotColor = bg.copy(alpha = .5f)).clip(CircleShape).background(bg).pressable(onClick),
         contentAlignment = Alignment.Center,
     ) { Icon(icon, label, tint = K.OnGreen, modifier = Modifier.size(size * 0.5f)) }
-}
-
-/**
- * Text that shrinks (down to [minSize]) until every word fits on a line and the whole text fits in
- * [maxLines], so a long single word ("Transportasi") never breaks in the middle.
- * Uses BoxWithConstraints: do not place it inside an intrinsic-size measurement.
- */
-@Composable
-fun FitText(
-    text: String, modifier: Modifier = Modifier, maxSize: androidx.compose.ui.unit.TextUnit = 14.sp,
-    minSize: androidx.compose.ui.unit.TextUnit = 10.sp, maxLines: Int = 2, color: Color = K.Ink, weight: FontWeight = FontWeight.SemiBold,
-) {
-    val measurer = androidx.compose.ui.text.rememberTextMeasurer()
-    val base = androidx.compose.material3.LocalTextStyle.current
-    androidx.compose.foundation.layout.BoxWithConstraints(modifier) {
-        val maxW = constraints.maxWidth
-        val fitted = remember(text, maxW, maxSize, minSize, maxLines) {
-            fun style(sz: Float) = base.copy(fontSize = sz.sp, fontWeight = weight, lineHeight = (sz * 1.18f).sp)
-            fun width(w: String, sz: Float) = measurer.measure(w, style(sz), softWrap = false, maxLines = 1).size.width
-            fun lines(t: String, sz: Float) = measurer.measure(t, style(sz), constraints = androidx.compose.ui.unit.Constraints(maxWidth = maxW.coerceAtLeast(1))).lineCount
-            fun fits(t: String, sz: Float) = t.split(' ', '\n').none { w -> w.isNotEmpty() && width(w, sz) > maxW } && lines(t, sz) <= maxLines
-            var s = maxSize.value
-            while (s > minSize.value && !fits(text, s)) s -= 0.5f
-            if (fits(text, s)) return@remember text to s
-            // Still too long at the smallest size: hyphenate the long word at a syllable boundary
-            // (before a consonant followed by a vowel, e.g. "Trans-portasi"), keeping both halves whole.
-            val vowels = "aiueoAIUEO"
-            val hyphenated = text.split(' ').joinToString(" ") { w ->
-                if (width(w, s) <= maxW) w else {
-                    val cut = (w.length - 3 downTo 2).firstOrNull { i ->
-                        w[i] !in vowels && w[i + 1] in vowels && width(w.substring(0, i) + "-", s) <= maxW && width(w.substring(i), s) <= maxW
-                    }
-                    if (cut == null) w else w.substring(0, cut) + "-\n" + w.substring(cut)
-                }
-            }
-            // Last resort (too many lines even with whole words): shrink a little more, never below 9sp.
-            var t = s
-            while (t > 9f && !fits(hyphenated, t)) t -= 0.5f
-            hyphenated to t
-        }
-        Text(fitted.first, fontSize = fitted.second.sp, lineHeight = (fitted.second * 1.18f).sp, fontWeight = weight, color = color, maxLines = maxLines, overflow = TextOverflow.Ellipsis)
-    }
 }
 
 /** Haptic tick for keypads and toggles (respects the "Getar keyboard" preference). */
@@ -414,7 +232,7 @@ fun Overlay(onDismiss: () -> Unit, center: Boolean = false, content: @Composable
 fun SheetCard(modifier: Modifier = Modifier, scroll: Boolean = true, content: @Composable ColumnScope.() -> Unit) {
     val navBottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
     Box(
-        modifier.fillMaxWidth().heightIn(max = 720.dp).clip(RoundedCornerShape(topStart = 40.dp, topEnd = 40.dp)).background(K.Bg)
+        modifier.widthIn(max = 640.dp).fillMaxWidth().heightIn(max = 720.dp).clip(RoundedCornerShape(topStart = 40.dp, topEnd = 40.dp)).background(K.Bg)
             .clickable(remember { MutableInteractionSource() }, null) {}.padding(start = 12.dp, end = 12.dp, top = 12.dp, bottom = 12.dp + navBottom),
     ) {
         Column(
@@ -437,7 +255,7 @@ fun Notch(modifier: Modifier = Modifier) {
 fun FloatingCard(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
     val navBottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
     Column(
-        modifier.padding(start = 16.dp, end = 16.dp, bottom = 28.dp + navBottom).fillMaxWidth()
+        modifier.padding(start = 16.dp, end = 16.dp, bottom = 28.dp + navBottom).widthIn(max = 560.dp).fillMaxWidth()
             .clip(RoundedCornerShape(36.dp)).background(K.Sheet).border(7.dp, K.Notch, RoundedCornerShape(36.dp))
             .clickable(remember { MutableInteractionSource() }, null) {}.padding(horizontal = 22.dp, vertical = 22.dp),
         content = content,
@@ -449,12 +267,12 @@ fun FloatingCard(modifier: Modifier = Modifier, content: @Composable ColumnScope
 fun PillOption(label: String, tone: Tone, selected: Boolean, onClick: () -> Unit, icon: String? = null, sub: String? = null, glyph: ImageVector? = null) {
     Row(
         Modifier.fillMaxWidth().height(if (sub != null) 58.dp else 52.dp).clip(RoundedCornerShape(16.dp))
-            .background(if (selected) K.Yellow else Color.Transparent).pressable(onClick).padding(start = 8.dp, end = 12.dp),
+            .background(if (selected) K.Sun else Color.Transparent).pressable(onClick).padding(start = 8.dp, end = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         when {
-            icon != null -> Box(Modifier.size(36.dp).clip(CircleShape).background(K.c(0xFFE6E7E0, 0xFF3A3F3B)), contentAlignment = Alignment.Center) { CatIcon(icon, 24.dp) }
-            glyph != null -> Box(Modifier.size(36.dp).clip(CircleShape).background(K.c(0xFFF1EDE2, 0xFF2C312C)), contentAlignment = Alignment.Center) { Icon(glyph, null, tint = K.Green, modifier = Modifier.size(20.dp)) }
+            icon != null -> Box(Modifier.size(36.dp).clip(CircleShape).background(K.Notch), contentAlignment = Alignment.Center) { CatIcon(icon, 24.dp) }
+            glyph != null -> Box(Modifier.size(36.dp).clip(CircleShape).background(K.Field), contentAlignment = Alignment.Center) { Icon(glyph, null, tint = K.Green, modifier = Modifier.size(20.dp)) }
             else -> Spacer(Modifier.width(6.dp))
         }
         Spacer(Modifier.width(10.dp))
@@ -652,7 +470,7 @@ fun CalendarCard(initial: Long, onDismiss: () -> Unit, withTime: Boolean = true,
                     ) {
                         Icon(Icons.Rounded.Schedule, "Ubah jam", tint = K.Green, modifier = Modifier.size(18.dp))
                         Spacer(Modifier.width(5.dp))
-                        Text(fmt(picked, "HH.mm"), fontSize = 15.sp, fontWeight = FontWeight.ExtraBold, color = K.Green)
+                        Text(fmt(picked, "HH.mm"), fontSize = 15.sp, fontWeight = FontWeight.ExtraBold, color = K.Navy)
                     }
                 }
                 CreamButton("Batal", Modifier.weight(1f), onClick = onDismiss)

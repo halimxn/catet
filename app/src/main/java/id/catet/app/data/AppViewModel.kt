@@ -17,8 +17,6 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import org.json.JSONArray
-import org.json.JSONObject
 
 object Db {
     @Volatile private var db: CatetDb? = null
@@ -95,10 +93,6 @@ data class AppData(
         val ids = b.categoryIdList.toSet()
         return allTxns.filter { it.kind == "out" && it.time in from until to && (rootOf(it.categoryId)?.id in ids || it.categoryId in ids) }.sumOf { it.amount }
     }
-    fun spentForCategory(b: Budget, categoryId: Long): Long {
-        val (from, to) = periodOf(b)
-        return allTxns.filter { it.kind == "out" && it.time in from until to && (it.categoryId == categoryId || rootOf(it.categoryId)?.id == categoryId) }.sumOf { it.amount }
-    }
 
     // ----- reimburse & bookmarks -----
     val toReimburse: List<Txn> get() = allTxns.filter { it.reimburse == 1 }
@@ -167,6 +161,9 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     private var pendingHistoryCat: Long? = null
     fun openHistoryFor(categoryId: Long?) { pendingHistoryCat = categoryId }
     fun takeHistoryCat(): Long? = pendingHistoryCat.also { pendingHistoryCat = null }
+
+    /** Period Laporan is showing (from, until, label), so "Semua kategori" shows the same numbers. */
+    var reportPeriod: Triple<Long, Long, String>? = null
 
     /** One-shot kind ("out" | "in" | "transfer") for the next Catat screen, e.g. the Transfer chip on Aset. */
     private var pendingAddKind: String? = null

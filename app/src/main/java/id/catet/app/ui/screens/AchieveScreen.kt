@@ -128,7 +128,7 @@ internal fun badgesOf(d: AppData, s: StreakInfo): List<Badge> {
             (100 - n).takeIf { it > 0 }?.let { "$it lagi" }, n >= 100,
         ),
         Badge(
-            "budget", "Pas anggaran", "Sebulan penuh belanja tidak melewati anggaran", "envelope", K.SageCard,
+            "budget", "Pas anggaran", "Belanja sebulan penuh tidak melewati anggaran", "envelope", K.SageCard,
             if (budget > 0 && d.spentMonth <= budget) id.catet.app.data.cycleDay().toFloat() / id.catet.app.data.cycleDays() else 0f,
             when { budget <= 0 -> "Atur anggaran dulu"; d.spentMonth <= budget -> "Aman ${id.catet.app.data.cycleDay()} / ${id.catet.app.data.cycleDays()} hari"; else -> "Bulan ini lewat anggaran" },
             if (budget > 0 && d.spentMonth <= budget) "${id.catet.app.data.cycleDaysLeft() - 1} hari lagi" else null, underBudget,
@@ -171,7 +171,7 @@ internal fun Medal(b: Badge, size: Dp) {
         } else {
             Canvas(Modifier.size(size)) {
                 val w = this.size.minDimension * 0.09f
-                drawArc(K.c(0xFFEDE6D6, 0xFF313732), 0f, 360f, false, topLeft = androidx.compose.ui.geometry.Offset(w / 2, w / 2), size = androidx.compose.ui.geometry.Size(this.size.width - w, this.size.height - w), style = Stroke(w))
+                drawArc(K.Line, 0f, 360f, false, topLeft = androidx.compose.ui.geometry.Offset(w / 2, w / 2), size = androidx.compose.ui.geometry.Size(this.size.width - w, this.size.height - w), style = Stroke(w))
                 if (b.progress > 0f) drawArc(
                     K.ChartOut, -90f, 360f * b.progress, false, topLeft = androidx.compose.ui.geometry.Offset(w / 2, w / 2),
                     size = androidx.compose.ui.geometry.Size(this.size.width - w, this.size.height - w), style = Stroke(w, cap = StrokeCap.Round),
@@ -228,7 +228,7 @@ fun AchieveScreen(d: AppData, nav: Nav) {
                             val color = if (day == today && !done) K.ChartOut else K.YellowLine
                             Box(
                                 Modifier.weight(1f).height(30.dp).clip(RoundedCornerShape(10.dp))
-                                    .background(when { done -> K.Green; day == today -> K.Tile; dashed -> Color.Transparent; else -> K.c(0xFFF3E2B3, 0xFF4B4431) })
+                                    .background(when { done -> K.Green; day == today -> K.Tile; dashed -> Color.Transparent; else -> K.SunSoft })
                                     .drawBehind {
                                         if (dashed) drawRoundRect(
                                             color, cornerRadius = CornerRadius(10.dp.toPx()),
@@ -239,7 +239,7 @@ fun AchieveScreen(d: AppData, nav: Nav) {
                             ) {
                                 Text(
                                     "$day", fontSize = 12.sp, fontWeight = FontWeight.ExtraBold,
-                                    color = when { done -> K.Yellow; day == today -> K.ChartOut; dashed -> K.c(0xFFC9B78E, 0xFF6E6650); else -> K.c(0xFFB8A57E, 0xFF8F8466) },
+                                    color = when { done -> K.Yellow; day == today -> K.ChartOut; dashed -> K.Muted; else -> K.Muted },
                                 )
                             }
                         }

@@ -121,7 +121,7 @@ fun LedgersScreen(d: AppData, vm: AppViewModel, nav: Nav) {
                 }
                 Spacer(Modifier.width(12.dp))
                 Text(
-                    current?.name ?: "Semua buku", fontSize = 22.sp, fontWeight = FontWeight.ExtraBold, color = K.Green,
+                    current?.name ?: "Semua buku", fontSize = 22.sp, fontWeight = FontWeight.ExtraBold, color = K.Navy,
                     maxLines = 1, modifier = Modifier.weight(1f),
                 )
             }
@@ -149,7 +149,7 @@ fun LedgersScreen(d: AppData, vm: AppViewModel, nav: Nav) {
                     val (count, net) = stats[l.id] ?: (0 to 0L)
                     CListRow(
                         l.icon, l.name,
-                        if (count == 0) "Belum ada catatan" else "$count transaksi",
+                        if (count == 0) "Belum ada catatan" else "$count catatan",
                         divider = i > 0,
                         onClick = { nav.go(R.ledger(l.id)) },
                     ) {
@@ -248,7 +248,7 @@ internal fun LedgerFormSheet(d: AppData, vm: AppViewModel, editing: Ledger?, onD
                             val on = k == icon
                             Box(
                                 Modifier.weight(1f).aspectRatio(1f).clip(CircleShape)
-                                    .background(if (on) K.Yellow else K.Field)
+                                    .background(if (on) K.Sun else K.Field)
                                     .let { m -> if (on) m.border(2.dp, K.Green, CircleShape) else m }
                                     .pressable("Ikon $k") { icon = k },
                                 contentAlignment = Alignment.Center,

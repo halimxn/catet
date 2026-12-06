@@ -118,7 +118,7 @@ fun OnboardingScreen(d: AppData, vm: AppViewModel) {
                 0 -> Welcome()
                 1 -> StepHead("Buku kas pertama", "Satu buku kas untuk catatan harian. Nanti bisa ditambah, misalnya untuk rumah tangga atau usaha.")
                 2 -> StepHead("Saldo saat ini", "Isi uang yang ada sekarang supaya sisa uang dan aset langsung benar. Boleh dilewati.")
-                else -> StepHead("Anggaran bulanan", "Batas belanja sebulan. catet membaginya jadi jatah harian sampai akhir bulan.")
+                else -> StepHead("Anggaran bulanan", "Batas belanja sebulan. catet membaginya jadi jatah harian sampai akhir periode.")
             }
             Spacer(Modifier.height(18.dp))
             when (step) {
@@ -129,7 +129,7 @@ fun OnboardingScreen(d: AppData, vm: AppViewModel) {
                         Text("Nama buku kas", fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = K.Ink2)
                     }
                     Spacer(Modifier.height(12.dp))
-                    Field(ledgerName, { ledgerName = it.take(24) }, "Misalnya: Harian")
+                    Field(ledgerName, { ledgerName = it.take(24) }, "Contoh: Harian")
                     Spacer(Modifier.height(12.dp))
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         listOf("Harian", "Pribadi", "Keluarga").forEach { s -> CChip(s, bg = K.Tile, selected = ledgerName == s) { ledgerName = s } }
@@ -158,7 +158,7 @@ fun OnboardingScreen(d: AppData, vm: AppViewModel) {
                             Text(if (payday == 1) "Bulan kalender biasa" else "Bulan dihitung dari tanggal $payday", fontSize = 13.sp, color = K.Muted)
                         }
                         id.catet.app.ui.components.CRoundButton(androidx.compose.material.icons.Icons.Rounded.Remove, "Tanggal sebelumnya", { payday = if (payday <= 1) 28 else payday - 1 }, size = 38.dp)
-                        Text("$payday", fontSize = 20.sp, fontWeight = FontWeight.ExtraBold, color = K.Green, textAlign = androidx.compose.ui.text.style.TextAlign.Center, modifier = Modifier.width(44.dp))
+                        Text("$payday", fontSize = 20.sp, fontWeight = FontWeight.ExtraBold, color = K.Navy, textAlign = androidx.compose.ui.text.style.TextAlign.Center, modifier = Modifier.width(44.dp))
                         id.catet.app.ui.components.CRoundButton(androidx.compose.material.icons.Icons.Rounded.Add, "Tanggal berikutnya", { payday = if (payday >= 28) 1 else payday + 1 }, size = 38.dp)
                     }
                     if (monthBudgets.isNotEmpty()) {
@@ -175,7 +175,7 @@ fun OnboardingScreen(d: AppData, vm: AppViewModel) {
                             Spacer(Modifier.width(10.dp))
                             Column {
                                 Text("Jatah harian", fontSize = 13.sp, color = K.Muted)
-                                Text(if (amt > 0) "± Rp${(amt / id.catet.app.data.cycleDays(payday = payday)).grouped()} per hari" else "Isi anggaran untuk melihat jatah", fontSize = 15.5.sp, fontWeight = FontWeight.ExtraBold, color = K.Green)
+                                Text(if (amt > 0) "± Rp${(amt / id.catet.app.data.cycleDays(payday = payday)).grouped()} per hari" else "Isi anggaran untuk melihat jatah", fontSize = 15.5.sp, fontWeight = FontWeight.ExtraBold, color = K.Navy)
                             }
                         }
                         Spacer(Modifier.height(10.dp))
@@ -249,13 +249,13 @@ private fun MoneyField(digits: String, onChange: (String) -> Unit, modifier: Mod
         modifier.height(if (big) 60.dp else 46.dp).clip(RoundedCornerShape(15.dp)).background(K.Tile).padding(horizontal = 14.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text("Rp", fontSize = if (big) 18.sp else 14.sp, fontWeight = FontWeight.ExtraBold, color = K.Green)
+        Text("Rp", fontSize = if (big) 18.sp else 14.sp, fontWeight = FontWeight.ExtraBold, color = K.Navy)
         Spacer(Modifier.width(6.dp))
         BasicTextField(
             shown, { t -> onChange(t.filter { it.isDigit() }.take(13).trimStart('0')) }, singleLine = true, cursorBrush = SolidColor(K.Green),
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
             textStyle = TextStyle(
-                fontFamily = Outfit, fontSize = if (big) 28.sp else 17.sp, fontWeight = FontWeight.ExtraBold, color = K.Green,
+                fontFamily = Outfit, fontSize = if (big) 28.sp else 17.sp, fontWeight = FontWeight.ExtraBold, color = K.Navy,
                 textAlign = if (big) TextAlign.Start else TextAlign.End,
             ),
             modifier = Modifier.weight(1f),

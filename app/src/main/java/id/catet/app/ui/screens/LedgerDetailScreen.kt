@@ -117,7 +117,7 @@ fun LedgerDetailScreen(d: AppData, vm: AppViewModel, nav: Nav, id: Long) {
             CRoundButton(Icons.Rounded.ChevronLeft, "Kembali", { nav.back() }, size = 42.dp)
             if (d.loaded) {
                 Spacer(Modifier.height(24.dp))
-                LedgerEmpty("ledger", "Buku kas tidak ditemukan", "Buku ini mungkin sudah dihapus.")
+                LedgerEmpty("ledger", "Buku kas tidak ditemukan", "Buku kas ini mungkin sudah dihapus.")
             }
         }
         return
@@ -140,7 +140,7 @@ fun LedgerDetailScreen(d: AppData, vm: AppViewModel, nav: Nav, id: Long) {
             CRoundButton(Icons.Rounded.ChevronLeft, "Kembali", { nav.back() }, size = 42.dp)
             Spacer(Modifier.weight(1f))
             CRoundButton(
-                Icons.Rounded.MoreHoriz, "Pengaturan buku", { menu = true },
+                Icons.Rounded.MoreHoriz, "Pengaturan buku kas", { menu = true },
                 Modifier.anchor(settingsAnchor), size = 42.dp, outlined = true,
             )
         }
@@ -148,7 +148,7 @@ fun LedgerDetailScreen(d: AppData, vm: AppViewModel, nav: Nav, id: Long) {
         CTitle(
             l.name,
             subtitle = (if (l.archived) "Diarsipkan" else "Buku kas") + " · " +
-                if (txns.isEmpty()) "belum ada catatan" else "${txns.size} transaksi",
+                if (txns.isEmpty()) "belum ada catatan" else "${txns.size} catatan",
         )
         Spacer(Modifier.height(16.dp))
 
@@ -160,7 +160,7 @@ fun LedgerDetailScreen(d: AppData, vm: AppViewModel, nav: Nav, id: Long) {
                         Modifier.clip(RoundedCornerShape(10.dp)).pressable { Prefs.hideAmounts = !hidden },
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        Text("Sisa buku ini", fontSize = 16.sp, fontWeight = FontWeight.SemiBold, color = K.Ink2)
+                        Text("Sisa buku kas ini", fontSize = 16.sp, fontWeight = FontWeight.SemiBold, color = K.Ink2)
                         Spacer(Modifier.width(7.dp))
                         Icon(
                             if (hidden) Icons.Rounded.VisibilityOff else Icons.Rounded.Visibility,
@@ -189,7 +189,7 @@ fun LedgerDetailScreen(d: AppData, vm: AppViewModel, nav: Nav, id: Long) {
 
         if (tab == 0) {
             if (txns.isEmpty()) {
-                LedgerEmpty(l.icon.ifBlank { "ledger" }, "Belum ada catatan", "Catatan yang disimpan ke buku \"${l.name}\" akan tampil di sini.")
+                LedgerEmpty(l.icon.ifBlank { "ledger" }, "Belum ada catatan", "Catatan yang disimpan ke buku kas \"${l.name}\" akan tampil di sini.")
             } else {
                 RecordTimeline(d, txns, onOpen = { open = it }, withYear = true)
             }
@@ -203,13 +203,13 @@ fun LedgerDetailScreen(d: AppData, vm: AppViewModel, nav: Nav, id: Long) {
 
     if (menu) {
         PillMenu(settingsAnchor.rect, { menu = false }) {
-            PillOption("Ubah buku", tone, false, { menu = false; editing = true }, glyph = Icons.Rounded.Edit)
+            PillOption("Ubah buku kas", tone, false, { menu = false; editing = true }, glyph = Icons.Rounded.Edit)
             PillOption(
                 if (l.archived) "Aktifkan lagi" else "Arsipkan", tone, false,
                 { menu = false; vm.saveLedger(l.copy(archived = !l.archived)) },
                 glyph = if (l.archived) Icons.Rounded.Unarchive else Icons.Rounded.Archive,
             )
-            PillOption("Hapus buku", tone, false, { menu = false; confirmDelete = true }, glyph = Icons.Rounded.Delete)
+            PillOption("Hapus buku kas", tone, false, { menu = false; confirmDelete = true }, glyph = Icons.Rounded.Delete)
         }
     }
 
@@ -222,8 +222,8 @@ fun LedgerDetailScreen(d: AppData, vm: AppViewModel, nav: Nav, id: Long) {
                 SheetHeader("Hapus buku kas", { confirmDelete = false })
                 Spacer(Modifier.height(10.dp))
                 Text(
-                    if (target != null) "Hapus buku \"${l.name}\"? Catatannya dipindah ke buku \"${target.name}\"."
-                    else "Buku \"${l.name}\" belum bisa dihapus karena tidak ada buku aktif lain untuk menampung catatannya.",
+                    if (target != null) "Hapus buku kas \"${l.name}\"? Catatannya dipindah ke \"${target.name}\"."
+                    else "Buku kas \"${l.name}\" belum bisa dihapus karena tidak ada buku kas aktif lain untuk menampung catatannya.",
                     fontSize = 15.sp, fontWeight = FontWeight.Medium, color = K.Ink2, lineHeight = 21.sp,
                 )
                 Spacer(Modifier.height(20.dp))
@@ -306,7 +306,7 @@ private fun LedgerStatBlock(d: AppData, title: String, list: List<Txn>, totalCol
     CCard(K.Card, radius = 22.dp, padding = PaddingValues(18.dp)) {
         if (slices.isEmpty()) {
             Text(
-                "Belum ada ${title.lowercase()} di buku ini.", fontSize = 14.sp, fontWeight = FontWeight.Medium, color = K.Muted,
+                "Belum ada ${title.lowercase()} di buku kas ini.", fontSize = 14.sp, fontWeight = FontWeight.Medium, color = K.Muted,
                 modifier = Modifier.padding(vertical = 6.dp),
             )
         } else {

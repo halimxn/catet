@@ -117,14 +117,14 @@ fun GoalsScreen(d: AppData, vm: AppViewModel, nav: Nav) {
             Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).navigationBarsPadding()
                 .padding(start = 20.dp, end = 20.dp, top = 8.dp, bottom = 32.dp),
         ) {
-            CTitle("Target Tabungan", subtitle = "Rencana tabungan dan impianmu")
+            CTitle("Target tabungan", subtitle = "Rencana tabungan dan impianmu")
             Spacer(Modifier.height(16.dp))
 
             // Yellow Summary Card
             CCard(K.Yellow, radius = 28.dp, padding = PaddingValues(horizontal = 20.dp, vertical = 18.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
-                        Text("Total Terkumpul", fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = K.Ink2)
+                        Text("Total terkumpul", fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = K.Ink2)
                         Spacer(Modifier.height(4.dp))
                         Money(saved, 36.sp, color = K.Green)
                     }
@@ -136,7 +136,7 @@ fun GoalsScreen(d: AppData, vm: AppViewModel, nav: Nav) {
                 Spacer(Modifier.height(12.dp))
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
-                        Text("Total Target", fontSize = 13.5.sp, fontWeight = FontWeight.SemiBold, color = K.Muted)
+                        Text("Total target", fontSize = 13.5.sp, fontWeight = FontWeight.SemiBold, color = K.Muted)
                         Spacer(Modifier.height(2.dp))
                         Text(target.rupiah(), fontSize = 18.sp, fontWeight = FontWeight.Bold, color = K.Ink)
                     }
@@ -166,10 +166,10 @@ fun GoalsScreen(d: AppData, vm: AppViewModel, nav: Nav) {
                         fontSize = 13.sp, lineHeight = 18.sp, fontWeight = FontWeight.Medium, color = K.Muted, textAlign = TextAlign.Center,
                     )
                     Spacer(Modifier.height(16.dp))
-                    RedButton("Buat Target Pertama", onClick = { adding = true })
+                    RedButton("Buat target pertama", onClick = { adding = true })
                 }
             } else {
-                Text("Daftar Target (${d.goals.size})", fontSize = 16.sp, fontWeight = FontWeight.Bold, color = K.Ink)
+                Text("Daftar target (${d.goals.size})", fontSize = 16.sp, fontWeight = FontWeight.Bold, color = K.Ink)
                 Spacer(Modifier.height(10.dp))
 
                 Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
@@ -292,12 +292,12 @@ private fun AmountSheet(g: Goal, deposit: Boolean, onDismiss: () -> Unit, onConf
     Overlay(onDismiss) {
         CatetSheet {
             LaunchedEffect(Unit) { runCatching { focus.requestFocus() } }
-            SheetHeader(if (deposit) "Setor Tabungan" else "Tarik Tabungan", onDismiss)
+            SheetHeader(if (deposit) "Setor tabungan" else "Tarik tabungan", onDismiss)
             Spacer(Modifier.height(8.dp))
 
             Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp)) {
                 Text(
-                    "Target \"${g.name}\" · Terkumpul ${g.saved.rupiah()} dari ${g.target.rupiah()}",
+                    "Target \"${g.name}\" · terkumpul ${g.saved.rupiah()} dari ${g.target.rupiah()}",
                     fontSize = 13.sp, fontWeight = FontWeight.Medium, color = K.Muted,
                 )
                 Spacer(Modifier.height(16.dp))
@@ -368,18 +368,18 @@ private fun GoalSheet(goal: Goal?, onDismiss: () -> Unit, onSave: (Goal) -> Unit
 
     Overlay(onDismiss) {
         CatetSheet {
-            SheetHeader(if (goal == null) "Target Baru" else "Ubah Target", onDismiss)
+            SheetHeader(if (goal == null) "Target baru" else "Ubah target", onDismiss)
             Spacer(Modifier.height(12.dp))
 
             Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 // Name Field
                 Column {
-                    Text("Nama Target", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = K.Muted, modifier = Modifier.padding(start = 4.dp, bottom = 4.dp))
+                    Text("Nama target", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = K.Muted, modifier = Modifier.padding(start = 4.dp, bottom = 4.dp))
                     Box(
                         Modifier.fillMaxWidth().height(48.dp).clip(RoundedCornerShape(16.dp)).background(K.Field).padding(horizontal = 14.dp),
                         contentAlignment = Alignment.CenterStart,
                     ) {
-                        if (name.isEmpty()) Text("Misal: Dana Darurat, Laptop", fontSize = 15.sp, fontWeight = FontWeight.Medium, color = K.Muted)
+                        if (name.isEmpty()) Text("Contoh: Dana darurat, laptop", fontSize = 15.sp, fontWeight = FontWeight.Medium, color = K.Muted)
                         BasicTextField(
                             value = name,
                             onValueChange = { name = it.take(40) },
@@ -393,7 +393,7 @@ private fun GoalSheet(goal: Goal?, onDismiss: () -> Unit, onSave: (Goal) -> Unit
 
                 // Target Amount Field
                 Column {
-                    Text("Jumlah Target", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = K.Muted, modifier = Modifier.padding(start = 4.dp, bottom = 4.dp))
+                    Text("Jumlah target", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = K.Muted, modifier = Modifier.padding(start = 4.dp, bottom = 4.dp))
                     Box(
                         Modifier.fillMaxWidth().height(48.dp).clip(RoundedCornerShape(16.dp)).background(K.Field).padding(horizontal = 14.dp),
                         contentAlignment = Alignment.CenterStart,
@@ -419,7 +419,7 @@ private fun GoalSheet(goal: Goal?, onDismiss: () -> Unit, onSave: (Goal) -> Unit
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Column(Modifier.weight(1f)) {
-                        Text("Tenggat Waktu", fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = K.Muted)
+                        Text("Tenggat waktu", fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = K.Muted)
                         Spacer(Modifier.height(2.dp))
                         Text(deadline?.let { fmt(it, "d MMMM yyyy") } ?: "Tanpa tenggat", fontSize = 15.sp, fontWeight = FontWeight.Bold, color = K.Ink)
                     }
@@ -429,17 +429,17 @@ private fun GoalSheet(goal: Goal?, onDismiss: () -> Unit, onSave: (Goal) -> Unit
                             modifier = Modifier.pressable { deadline = null }.padding(end = 8.dp),
                         )
                     }
-                    Text("Pilih ›", fontSize = 13.5.sp, fontWeight = FontWeight.Bold, color = K.Green)
+                    Text("Pilih ›", fontSize = 13.5.sp, fontWeight = FontWeight.Bold, color = K.Navy)
                 }
 
                 // Icon Picker
                 Column {
-                    Text("Pilih Ikon", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = K.Muted, modifier = Modifier.padding(start = 4.dp, bottom = 4.dp))
+                    Text("Pilih ikon", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = K.Muted, modifier = Modifier.padding(start = 4.dp, bottom = 4.dp))
                     Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         GOAL_ICONS.forEach { key ->
                             val on = key == icon
                             Box(
-                                Modifier.size(48.dp).clip(RoundedCornerShape(14.dp)).background(if (on) K.Yellow else K.Field)
+                                Modifier.size(48.dp).clip(RoundedCornerShape(14.dp)).background(if (on) K.Sun else K.Field)
                                     .border(if (on) 2.dp else 0.dp, if (on) K.Green else Color.Transparent, RoundedCornerShape(14.dp))
                                     .pressable { icon = key },
                                 contentAlignment = Alignment.Center,

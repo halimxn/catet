@@ -88,8 +88,8 @@ fun PdfExportSheet(d: AppData, initialMonth: Long, onDismiss: () -> Unit) {
                 ) { ledger = it.toLong() }
                 Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(K.Tile).padding(horizontal = 14.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
-                        Text("Sertakan daftar transaksi", fontSize = 15.sp, fontWeight = FontWeight.ExtraBold, color = K.Ink)
-                        Text("${info.transactions} transaksi · ${info.pages} halaman", fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = K.Muted)
+                        Text("Sertakan daftar catatan", fontSize = 15.sp, fontWeight = FontWeight.ExtraBold, color = K.Ink)
+                        Text("${info.transactions} catatan · ${info.pages} halaman", fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = K.Muted)
                     }
                     Spacer(Modifier.width(10.dp))
                     MeowToggle(withList) { withList = it }

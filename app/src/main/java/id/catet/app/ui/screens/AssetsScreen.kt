@@ -1,8 +1,8 @@
 package id.catet.app.ui.screens
 
+import id.catet.app.ui.components.*
 import androidx.compose.foundation.layout.Arrangement
 
-import androidx.compose.foundation.shape.CircleShape
 
 import androidx.compose.foundation.layout.fillMaxHeight
 
@@ -13,7 +13,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -79,7 +78,6 @@ import id.catet.app.data.short
 import id.catet.app.data.startOfDay
 import id.catet.app.ui.Nav
 import id.catet.app.ui.R
-import id.catet.app.ui.components.CCard
 import id.catet.app.ui.components.CChip
 import id.catet.app.ui.components.CGroupLabel
 import id.catet.app.ui.components.CList
@@ -498,33 +496,32 @@ fun AssetsScreen(d: AppData, vm: AppViewModel, nav: Nav) {
         Spacer(Modifier.height(14.dp))
 
         // net worth
-        CCard(K.Yellow, radius = 28.dp, padding = PaddingValues(horizontal = 20.dp, vertical = 18.dp)) {
+        CHero(blob = false, dot = true) {
             Row(
                 Modifier.clip(RoundedCornerShape(10.dp)).pressable { Prefs.hideAmounts = !hidden },
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Text("Kekayaan bersih", fontSize = 16.sp, fontWeight = FontWeight.SemiBold, color = K.Ink2)
+                Text("Kekayaan bersih", fontSize = 17.sp, fontWeight = FontWeight.ExtraBold, color = Color.White)
                 Spacer(Modifier.width(7.dp))
                 Icon(
                     if (hidden) Icons.Rounded.VisibilityOff else Icons.Rounded.Visibility,
                     contentDescription = if (hidden) "Tampilkan nominal" else "Sembunyikan nominal",
-                    tint = K.Ink2, modifier = Modifier.size(18.dp),
+                    tint = Color.White, modifier = Modifier.size(19.dp),
                 )
             }
-            Spacer(Modifier.height(4.dp))
-            Money(net, 44.sp, color = if (net < 0) K.Danger else K.Green, hidden = hidden)
-            if (net > 0 && invest > 0) Row(Modifier.padding(top = 12.dp).fillMaxWidth().height(10.dp), horizontalArrangement = Arrangement.spacedBy(3.dp)) {
-                if (cash > 0) Box(Modifier.weight(cash.toFloat()).fillMaxHeight().clip(RoundedCornerShape(5.dp)).background(K.Gold))
-                Box(Modifier.weight(invest.toFloat()).fillMaxHeight().clip(RoundedCornerShape(5.dp)).background(K.SageMid))
+            Money(net, 40.sp, Modifier.padding(top = 10.dp), color = Color.White, hidden = hidden)
+            if (net > 0 && invest > 0) Row(Modifier.padding(top = 12.dp).fillMaxWidth().height(8.dp), horizontalArrangement = Arrangement.spacedBy(3.dp)) {
+                if (cash > 0) Box(Modifier.weight(cash.toFloat()).fillMaxHeight().clip(RoundedCornerShape(5.dp)).background(K.Sun))
+                Box(Modifier.weight(invest.toFloat()).fillMaxHeight().clip(RoundedCornerShape(5.dp)).background(Color.White))
             }
-            Spacer(Modifier.height(10.dp))
+            Spacer(Modifier.height(12.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                NetBox("Uang", K.Gold, money(cash, hidden), Modifier.weight(1f))
-                NetBox("Investasi", K.SageMid, if (Prefs.showInvest) money(d.investValue, hidden) else "disembunyikan", Modifier.weight(1f), dim = !Prefs.showInvest)
+                HeroBox("● Uang", money(cash, hidden), Modifier.weight(1f))
+                HeroBox("○ Investasi", if (Prefs.showInvest) money(d.investValue, hidden) else "disembunyikan", Modifier.weight(1f))
             }
             if (d.liabilitiesTotal < 0) Text(
-                "Termasuk utang ${money(abs(d.liabilitiesTotal), hidden)}", fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = K.OnYellow,
-                modifier = Modifier.padding(top = 8.dp, start = 2.dp),
+                "Termasuk utang ${money(abs(d.liabilitiesTotal), hidden)}", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = Color.White,
+                modifier = Modifier.padding(top = 10.dp, start = 2.dp),
             )
         }
 
@@ -532,13 +529,13 @@ fun AssetsScreen(d: AppData, vm: AppViewModel, nav: Nav) {
         Row(Modifier.fillMaxWidth().padding(top = 24.dp, start = 2.dp, end = 2.dp), verticalAlignment = Alignment.CenterVertically) {
             CatIcon("wallet", 26.dp)
             Spacer(Modifier.width(8.dp))
-            Text("Uang", fontSize = 20.sp, fontWeight = FontWeight.ExtraBold, color = K.Ink, modifier = Modifier.weight(1f))
+            Text("Uang".uppercase(), fontSize = 17.sp, fontWeight = FontWeight.ExtraBold, color = K.Ink, letterSpacing = 0.5.sp, modifier = Modifier.weight(1f))
             Text(money(cash, hidden), fontSize = 15.sp, fontWeight = FontWeight.ExtraBold, color = K.Ink2)
         }
         if (d.accounts.isEmpty()) {
             Spacer(Modifier.height(16.dp))
             Text(
-                "Belum ada akun. Ketuk tombol + untuk menambah dompet, rekening atau e-wallet.",
+                "Belum ada akun. Ketuk tombol + untuk menambah dompet, rekening, atau e-wallet.",
                 fontSize = 14.sp, lineHeight = 20.sp, fontWeight = FontWeight.SemiBold, color = K.Muted,
                 modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp)).background(K.Card)
                     .pressable { nav.go(R.accountEdit()) }.padding(16.dp),
@@ -587,7 +584,7 @@ fun AssetsScreen(d: AppData, vm: AppViewModel, nav: Nav) {
         // chart
         Spacer(Modifier.height(26.dp))
         Row(Modifier.fillMaxWidth().padding(horizontal = 2.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text("Grafik", fontSize = 20.sp, fontWeight = FontWeight.ExtraBold, color = K.Ink, modifier = Modifier.weight(1f))
+            Text("Grafik".uppercase(), fontSize = 17.sp, fontWeight = FontWeight.ExtraBold, color = K.Ink, letterSpacing = 0.5.sp, modifier = Modifier.weight(1f))
             Spacer(Modifier.width(10.dp))
             val current = d.ledger(ledgerId)
             CChip(
@@ -628,15 +625,6 @@ fun AssetsScreen(d: AppData, vm: AppViewModel, nav: Nav) {
     }
 }
 
-/** "Aset / Rp25.300.000" column of the net-worth card. */
-@Composable
-private fun HeroStat(label: String, value: String, color: Color, modifier: Modifier) {
-    Column(modifier) {
-        Text(label, fontSize = 13.5.sp, fontWeight = FontWeight.SemiBold, color = K.Muted, maxLines = 1)
-        Text(value, fontSize = 17.sp, fontWeight = FontWeight.ExtraBold, color = color, maxLines = 1, overflow = TextOverflow.Ellipsis)
-    }
-}
-
 /** Savings goal row in a cream list: icon, name, "Rp6.000.000 dari Rp7.000.000", progress bar, percent. */
 @Composable
 private fun GoalRow(g: Goal, divider: Boolean, hidden: Boolean, onClick: () -> Unit) {
@@ -659,18 +647,5 @@ private fun GoalRow(g: Goal, divider: Boolean, hidden: Boolean, onClick: () -> U
             Spacer(Modifier.width(13.dp))
             Text("$pct%", fontSize = 16.sp, fontWeight = FontWeight.ExtraBold, color = K.Ink, maxLines = 1, softWrap = false)
         }
-    }
-}
-
-/** Uang / Investasi box on the net worth card. */
-@Composable
-private fun NetBox(label: String, dot: Color, value: String, modifier: Modifier, dim: Boolean = false) {
-    Column(modifier.clip(RoundedCornerShape(16.dp)).background(K.veil(0.60f)).padding(horizontal = 12.dp, vertical = 8.dp).let { if (dim) it.alpha(0.5f) else it }) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.size(8.dp).clip(CircleShape).background(dot))
-            Spacer(Modifier.width(6.dp))
-            Text(label, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = K.OnYellow)
-        }
-        Text(value, fontSize = 15.5.sp, fontWeight = FontWeight.ExtraBold, color = K.Ink, maxLines = 1)
     }
 }

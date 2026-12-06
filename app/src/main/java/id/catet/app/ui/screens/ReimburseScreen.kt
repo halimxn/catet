@@ -69,7 +69,7 @@ fun ReimburseScreen(d: AppData, vm: AppViewModel, nav: Nav) {
             CCard(K.Yellow, Modifier.padding(horizontal = 20.dp), radius = 28.dp) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
-                        Text("Belum kembali", fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = K.Ink2)
+                        Text("Belum diganti", fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = K.Ink2)
                         Spacer(Modifier.height(2.dp))
                         Money(waiting.sumOf { it.amount }, 38.sp)
                         Text("${waiting.size} catatan menunggu", fontSize = 13.sp, fontWeight = FontWeight.Medium, color = K.Muted, maxLines = 1)
@@ -82,7 +82,7 @@ fun ReimburseScreen(d: AppData, vm: AppViewModel, nav: Nav) {
                 Spacer(Modifier.height(12.dp))
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
-                        Text("Sudah kembali", fontSize = 13.5.sp, fontWeight = FontWeight.SemiBold, color = K.Muted, maxLines = 1)
+                        Text("Sudah diganti", fontSize = 13.5.sp, fontWeight = FontWeight.SemiBold, color = K.Muted, maxLines = 1)
                         Text("${done.size} catatan", fontSize = 13.sp, fontWeight = FontWeight.Medium, color = K.Muted, maxLines = 1)
                     }
                     Money(done.sumOf { it.amount }, 20.sp, color = K.Ink)
@@ -94,8 +94,8 @@ fun ReimburseScreen(d: AppData, vm: AppViewModel, nav: Nav) {
             Spacer(Modifier.height(16.dp))
 
             if (list.isEmpty()) {
-                if (tab == 0) ReimburseEmpty("Belum ada reimburse", "Aktifkan Reimburse saat mencatat pengeluaran yang akan diganti kantor atau teman.")
-                else ReimburseEmpty("Belum ada yang diganti", "Catatan yang sudah dibayar kembali akan pindah ke sini.")
+                if (tab == 0) ReimburseEmpty("Belum ada reimburse", "Pilih Reimburse di menu ⋯ saat mencatat pengeluaran yang akan diganti kantor atau teman.")
+                else ReimburseEmpty("Belum ada yang diganti", "Catatan yang sudah diganti akan pindah ke sini.")
             } else {
                 if (tab == 0) {
                     Text(

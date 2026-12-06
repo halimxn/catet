@@ -4,7 +4,7 @@
 
 *Catet dulu, aman kemudian.*
 
-A calm, pastel personal finance tracker for Android, built with Jetpack Compose and Room. Works offline; the internet is only used to refresh stock prices when you tap refresh.
+A calm, bright-blue personal finance tracker for Android, built with Jetpack Compose and Room. Works offline; the internet is only used to refresh stock prices when you tap refresh.
 
 [![Platform](https://img.shields.io/badge/Platform-Android-3DDC84.svg?style=flat-square&logo=android&logoColor=white)](https://developer.android.com/)
 [![Kotlin](https://img.shields.io/badge/Kotlin-2.0.21-7F52FF.svg?style=flat-square&logo=kotlin&logoColor=white)](https://kotlinlang.org/)
@@ -14,9 +14,6 @@ A calm, pastel personal finance tracker for Android, built with Jetpack Compose 
 
 <br/>
 
-<img src="screenshots/01-beranda.png" width="250" alt="Beranda" />&nbsp;
-<img src="screenshots/05-tambah.png" width="250" alt="Tambah transaksi" />&nbsp;
-<img src="screenshots/08-laporan.png" width="250" alt="Laporan" />
 
 </div>
 
@@ -30,29 +27,13 @@ catet is a daily expense tracker for Indonesian users (Rupiah, Bahasa Indonesia)
 2. How much can I safely spend today?
 3. Where did my money go?
 
-The visual style follows the "R89" reference: warm cream background, deep green accents, large pastel cards (yellow, pink, sage) and two-tone sticker icons. The flows (ledgers, subcategories, reimburse, bookmarks, budgets, recurring bills) follow the Meow Expense app.
+The visual style is "Biru Cerah", in the manner of a mobile banking app: a very light blue-grey background, white cards, one bright blue main card per screen, yellow accents, a 4-column menu grid, upper-case section titles and line icons with a pale yellow patch. The flows (ledgers, subcategories, reimburse, bookmarks, budgets, recurring bills) follow the Meow Expense app.
 
 ## Screenshots
 
-| Beranda | Jatah harian | Riwayat |
-| :---: | :---: | :---: |
-| <img src="screenshots/01-beranda.png" width="240" /> | <img src="screenshots/02-beranda-jatah.png" width="240" /> | <img src="screenshots/03-riwayat.png" width="240" /> |
-| Remaining balance, budget ring, quick actions, pending bill | Daily allowance with a 7-day strip and budget usage | Records grouped by day with daily totals |
+Screenshots of the current Biru Cerah design are added after device testing. The approved mockup is [`desain/redesain-biru/mockup.html`](desain/redesain-biru/mockup.html). Screenshots of the previous R89 style are kept in [`desain/arsip/screenshots/`](desain/arsip/screenshots/).
 
-| Tambah transaksi | Pilih tanggal | Pilih jam |
-| :---: | :---: | :---: |
-| <img src="screenshots/05-tambah.png" width="240" /> | <img src="screenshots/06-pilih-tanggal.png" width="240" /> | <img src="screenshots/07-pilih-jam.png" width="240" /> |
-| Calculator keypad and scrollable category row | Calendar tinted by daily spending; other months dashed | Hour and minute scroll wheels with quick chips |
-
-| Pilih periode | Laporan | Grafik |
-| :---: | :---: | :---: |
-| <img src="screenshots/04-pilih-periode.png" width="240" /> | <img src="screenshots/08-laporan.png" width="240" /> | <img src="screenshots/09-laporan-grafik.png" width="240" /> |
-| Swipeable month cards with income, spending and daily bars | Cash flow and 6-month income vs spending | Daily spending line, category donut and list |
-
-| Aset | Saya |
-| :---: | :---: |
-| <img src="screenshots/10-aset.png" width="240" /> | <img src="screenshots/11-saya.png" width="240" /> |
-| Net worth, accounts grouped by type | Backup, ledgers, categories, budgets and settings |
+The app adapts to tablets: from 600dp wide it shows a side rail instead of the bottom bar, Beranda in two columns and other screens at a readable width, in portrait or landscape. Phones stay in portrait.
 
 ## Features
 
@@ -93,7 +74,7 @@ The visual style follows the "R89" reference: warm cream background, deep green 
 - Reads payment and transfer notifications from supported bank and e-wallet apps (BCA, Mandiri, BRI, BNI, GoPay, OVO, DANA, ShopeePay and more) into waiting records with a guessed category and account. Save, review or skip from Beranda or the notification itself. Runs entirely on the device; OTPs and promos are ignored and notification text is not stored.
 
 **Dark mode**
-- A warm "dusk" dark theme with night versions of the pastel cards. Choose light, dark or follow the phone, and optionally switch to dark automatically from 18.00 to 06.00.
+- A dim night theme: every colour token has a night pair. Choose light, dark or follow the phone, and optionally switch to dark automatically from 18.00 to 06.00.
 
 **Streaks and badges**
 - A small flame on Beranda counts days in a row with at least one record. The Pencapaian screen shows the month at a glance and nine badges earned from everyday habits, with no mascot.
@@ -111,23 +92,21 @@ The visual style follows the "R89" reference: warm cream background, deep green 
 
 ## Design system
 
-<img src="desain/4-Identitas.png" width="640" alt="Identity and palette" />
-
 | Token | Hex | Used for |
 | :--- | :---: | :--- |
-| `K.Bg` / `K.Sheet` | `#FDFCF5` | Screen and sheet background |
-| `K.Card` | `#FBF4E4` | Cream list cards |
-| `K.Field` | `#F4EFE3` | Inputs, chips, keypad |
-| `K.Yellow` | `#FAEAC0` | Main cards (balance, cash flow) |
-| `K.Pink` | `#F5DCD7` | Pending actions (bills due) |
-| `K.SageCard` | `#E4E9D9` | Daily allowance and budget |
-| `K.Green` | `#2E5242` | Primary buttons, selection, balances |
-| `K.Ink` | `#24302A` | Titles and body text |
-| `K.Muted` | `#847C6E` | Labels and captions |
-| `K.Danger` | `#9A3B30` | Over budget, debts, delete |
+| `K.Bg` / `K.Sheet` | `#F1F8FD` | Screen and sheet background |
+| `K.Card` | `#FFFFFF` | White cards, always with the soft shadow |
+| `K.Field` | `#E6F5FC` | Inputs, keypad, menu grid panel |
+| `K.Hero` | `#1FA3E6` | The one bright blue main card per screen (white text) |
+| `K.Green` | `#1FA3E6` | Primary buttons, selection, chart bars (legacy name) |
+| `K.Navy` | `#0B4F8A` | Links, amounts on white cards, UI glyphs |
+| `K.Sun` | `#FFD43B` | Yellow accents: selected category, ring, hero blobs |
+| `K.Ink` / `K.Muted` | `#1E2B3A` / `#5E6977` | Body text / captions |
+| `K.Label` | `#505E70` | Menu grid labels |
+| `K.Danger` | `#D2453B` | Over budget, debts, delete |
 
-- Font: Nunito (variable). Labels are light and warm grey; amounts are bold green.
-- Icons: hand-drawn two-tone vector icons (`CatIcon`) on a 48dp grid.
+- Font: Nunito (variable).
+- Icons: line icons on a 24 grid (blue line, one teal detail, a pale yellow patch). One source, [`desain/redesain-biru/ikon/icons.py`](desain/redesain-biru/ikon/icons.py), draws them for both the mockup and the app (`IconPaths.kt`, drawn by `CatIcon`).
 - The full rules for layout and components are in [AGENTS.md](AGENTS.md).
 
 ## Project structure

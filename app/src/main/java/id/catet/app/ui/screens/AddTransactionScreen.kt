@@ -1,5 +1,8 @@
 package id.catet.app.ui.screens
 
+import id.catet.app.ui.components.*
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.ui.graphics.Color
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -53,7 +56,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
@@ -240,10 +242,7 @@ fun AddTransactionScreen(d: AppData, vm: AppViewModel, nav: Nav, editId: Long) {
         // 2. Amount card + categories (or transfer fee); scrolls on short phones
         Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState())) {
             Spacer(Modifier.height(12.dp))
-            Column(
-                Modifier.padding(horizontal = 20.dp).fillMaxWidth().clip(RoundedCornerShape(30.dp)).background(K.Yellow)
-                    .padding(start = 18.dp, end = 18.dp, top = 18.dp, bottom = 16.dp),
-            ) {
+            CHero(Modifier.padding(horizontal = 20.dp), padding = PaddingValues(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 16.dp)) {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                     val chipMod = Modifier.weight(1f, fill = false).padding(end = 10.dp)
                     if (isTransfer) {
@@ -259,35 +258,35 @@ fun AddTransactionScreen(d: AppData, vm: AppViewModel, nav: Nav, editId: Long) {
                     val size = amount.grouped().length.let { n ->
                         when { n <= 7 -> 54; n <= 9 -> 46; n <= 11 -> 40; n <= 13 -> 34; else -> 30 }
                     }.sp
-                    Money(amount, size, color = if (amount > 0) K.Green else K.Green.copy(alpha = .35f))
+                    Money(amount, size, color = if (amount > 0) Color.White else Color.White.copy(alpha = .55f))
                 }
                 Spacer(Modifier.height(4.dp))
                 Row(Modifier.fillMaxWidth().height(20.dp), verticalAlignment = Alignment.CenterVertically) {
                     val hasOp = expr.any { it in OPS }
                     val (line, lineColor) = when {
-                        showSaved -> "Tersimpan ✓" to K.Green
-                        isTransfer && feeMode -> "Ketuk di sini untuk ubah jumlah" to K.Muted
-                        hasOp -> prettyExpr(expr).let { if (it.length > 30) "…" + it.takeLast(29) else it } to K.Muted
-                        expr.isEmpty() -> "Ketik nominalnya" to K.Muted
-                        else -> "" to K.Muted
+                        showSaved -> "Tersimpan ✓" to Color.White
+                        isTransfer && feeMode -> "Ketuk untuk mengubah jumlah" to Color.White
+                        hasOp -> prettyExpr(expr).let { if (it.length > 30) "…" + it.takeLast(29) else it } to Color.White
+                        expr.isEmpty() -> "Ketik nominalnya" to Color.White
+                        else -> "" to Color.White
                     }
-                    Text(line, fontSize = 14.sp, fontWeight = FontWeight.Medium, color = lineColor, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+                    Text(line, fontSize = 14.sp, fontWeight = FontWeight.Bold, color = lineColor, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
                     val tags = listOfNotNull(
                         ledger?.name?.takeIf { d.activeLedgers.size > 1 },
                         "Reimburse".takeIf { !isTransfer && reimburse },
                     ).joinToString(" · ")
-                    if (tags.isNotEmpty()) Text(tags, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = K.Green, maxLines = 1, modifier = Modifier.padding(start = 8.dp))
+                    if (tags.isNotEmpty()) Text(tags, fontSize = 13.sp, fontWeight = FontWeight.ExtraBold, color = K.Sun, maxLines = 1, modifier = Modifier.padding(start = 8.dp))
                 }
                 Spacer(Modifier.height(14.dp))
                 if (isTransfer) {
                     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                         TransferAccountChip(d, fromAcc, "Dari", nav, Modifier.weight(1f)) { id -> if (id == toId) toId = fromId; fromId = id }
                         Box(
-                            Modifier.padding(horizontal = 6.dp).size(34.dp).clip(CircleShape).background(K.Tile).pressable {
+                            Modifier.padding(horizontal = 6.dp).size(34.dp).clip(CircleShape).background(K.HeroBox).pressable {
                                 tick(); val f = fromId; fromId = toId; toId = f
                             },
                             contentAlignment = Alignment.Center,
-                        ) { Icon(Icons.Rounded.SwapHoriz, "Tukar akun", tint = K.Green, modifier = Modifier.size(22.dp)) }
+                        ) { Icon(Icons.Rounded.SwapHoriz, "Tukar akun", tint = Color.White, modifier = Modifier.size(22.dp)) }
                         TransferAccountChip(d, toAcc, "Ke", nav, Modifier.weight(1f)) { id -> if (id == fromId) fromId = toId; toId = id }
                     }
                     Spacer(Modifier.height(8.dp))
@@ -295,44 +294,44 @@ fun AddTransactionScreen(d: AppData, vm: AppViewModel, nav: Nav, editId: Long) {
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                     if (!isTransfer) {
                         Row(
-                            Modifier.widthIn(max = 140.dp).height(40.dp).clip(RoundedCornerShape(14.dp)).background(K.Tile).anchor(accAnchor)
+                            Modifier.widthIn(max = 160.dp).height(40.dp).clip(RoundedCornerShape(14.dp)).background(K.HeroBox).anchor(accAnchor)
                                 .pressable { tick(); accMenu = true }.padding(start = 8.dp, end = 6.dp),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
                             CatIcon(accountIcon(account), 24.dp)
                             Spacer(Modifier.width(6.dp))
-                            Text(account?.name ?: "Akun", fontSize = 14.sp, fontWeight = FontWeight.Bold, color = K.Ink, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
-                            Icon(Icons.Rounded.ArrowDropDown, null, tint = K.Ink, modifier = Modifier.size(20.dp))
+                            Text(account?.name ?: "Akun", fontSize = 14.sp, fontWeight = FontWeight.ExtraBold, color = Color.White, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
+                            Icon(Icons.Rounded.ArrowDropDown, null, tint = Color.White, modifier = Modifier.size(20.dp))
                         }
                         Spacer(Modifier.width(8.dp))
                     }
                     Row(
-                        Modifier.weight(1f).height(40.dp).clip(RoundedCornerShape(14.dp)).background(K.Tile).padding(horizontal = 10.dp),
+                        Modifier.weight(1f).height(40.dp).clip(RoundedCornerShape(14.dp)).background(K.HeroBox).padding(horizontal = 10.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         CatIcon("pencil", 20.dp)
                         Spacer(Modifier.width(8.dp))
                         BasicTextField(
                             value = remark, onValueChange = { remark = it }, singleLine = true,
-                            textStyle = LocalTextStyle.current.copy(fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = K.Ink), cursorBrush = SolidColor(K.Green),
+                            textStyle = LocalTextStyle.current.copy(fontSize = 14.sp, fontWeight = FontWeight.Bold, color = Color.White), cursorBrush = SolidColor(Color.White),
                             modifier = Modifier.weight(1f),
-                            decorationBox = { inner -> Box { if (remark.isEmpty()) Text("Tambah catatan", fontSize = 14.sp, fontWeight = FontWeight.Medium, color = K.Muted, maxLines = 1); inner() } },
+                            decorationBox = { inner -> Box { if (remark.isEmpty()) Text("Tulis catatan", fontSize = 14.sp, fontWeight = FontWeight.Bold, color = Color.White.copy(alpha = .85f), maxLines = 1); inner() } },
                         )
                     }
                     Spacer(Modifier.width(8.dp))
                     val flagged = !isTransfer && reimburse
                     Box(
-                        Modifier.size(40.dp).clip(CircleShape).background(if (flagged) K.Green else K.Tile).anchor(moreAnchor)
+                        Modifier.size(40.dp).clip(CircleShape).background(if (flagged) K.Sun else K.HeroBox).anchor(moreAnchor)
                             .pressable { tick(); moreMenu = true },
                         contentAlignment = Alignment.Center,
-                    ) { Icon(Icons.Rounded.MoreHoriz, "Buku kas dan reimburse", tint = if (flagged) K.OnGreen else K.Ink, modifier = Modifier.size(22.dp)) }
+                    ) { Icon(Icons.Rounded.MoreHoriz, "Buku kas dan reimburse", tint = if (flagged) K.Navy else Color.White, modifier = Modifier.size(22.dp)) }
                 }
             }
 
             Spacer(Modifier.height(18.dp))
             if (isTransfer) {
                 Row(Modifier.fillMaxWidth().padding(horizontal = 22.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Text("Biaya transfer", fontSize = 16.sp, fontWeight = FontWeight.ExtraBold, color = K.Ink, modifier = Modifier.weight(1f))
+                    Text("BIAYA TRANSFER", fontSize = 17.sp, fontWeight = FontWeight.ExtraBold, color = K.Ink, letterSpacing = 0.5.sp, modifier = Modifier.weight(1f))
                     CRoundButton(Icons.Rounded.QuestionMark, "Tentang biaya transfer", { feeHelp = true }, size = 30.dp)
                 }
                 Spacer(Modifier.height(10.dp))
@@ -356,8 +355,8 @@ fun AddTransactionScreen(d: AppData, vm: AppViewModel, nav: Nav, editId: Long) {
                 }
             } else {
                 Row(Modifier.fillMaxWidth().padding(horizontal = 22.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Text("Kategori", fontSize = 16.sp, fontWeight = FontWeight.ExtraBold, color = K.Ink, modifier = Modifier.weight(1f))
-                    Text("Semua ›", fontSize = 14.sp, fontWeight = FontWeight.ExtraBold, color = K.Green, modifier = Modifier.pressable { tick(); allCats = true })
+                    Text("KATEGORI", fontSize = 17.sp, fontWeight = FontWeight.ExtraBold, color = K.Ink, letterSpacing = 0.5.sp, modifier = Modifier.weight(1f))
+                    Text("Semua ›", fontSize = 14.sp, fontWeight = FontWeight.ExtraBold, color = K.Navy, modifier = Modifier.pressable { tick(); allCats = true })
                 }
                 Spacer(Modifier.height(10.dp))
                 CategoryRow(d, mains, catId, onPick = { pickedCat = it }, onSettings = { nav.go(R.CATEGORIES) })
@@ -373,14 +372,14 @@ fun AddTransactionScreen(d: AppData, vm: AppViewModel, nav: Nav, editId: Long) {
             KeyRow {
                 DigitKey("000") { press("000") }; DigitKey("0") { press("0") }
                 Box(Modifier.weight(1f).fillMaxHeight().let { if (canSave) it.pressable { save(true) } else it }, contentAlignment = Alignment.Center) {
-                    Icon(Icons.AutoMirrored.Rounded.PlaylistAddCheck, "Simpan dan catat lagi", tint = if (canSave) K.Green else K.Muted.copy(alpha = .5f), modifier = Modifier.size(28.dp))
+                    Icon(Icons.AutoMirrored.Rounded.PlaylistAddCheck, "Simpan dan catat lagi", tint = if (canSave) K.Navy else K.Muted.copy(alpha = .5f), modifier = Modifier.size(28.dp))
                 }
                 OpKey("Hitung", glyph = "=") { press("=") }
             }
         }
         Box(
             Modifier.fillMaxWidth().navigationBarsPadding().padding(start = 20.dp, end = 20.dp, top = 8.dp, bottom = 12.dp)
-                .height(54.dp).clip(RoundedCornerShape(18.dp)).background(if (canSave) K.Green else K.RedTrack)
+                .height(56.dp).clip(RoundedCornerShape(17.dp)).background(if (canSave) K.Green else K.RedTrack)
                 .let { if (canSave) it.pressable { save(false) } else it },
             contentAlignment = Alignment.Center,
         ) {
@@ -389,7 +388,7 @@ fun AddTransactionScreen(d: AppData, vm: AppViewModel, nav: Nav, editId: Long) {
                 Spacer(Modifier.width(8.dp))
                 Text(
                     if (amount > 0) "Simpan · Rp${amount.grouped()}" else "Simpan",
-                    fontSize = 17.sp, fontWeight = FontWeight.Bold, color = K.OnGreen, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                    fontSize = 17.sp, fontWeight = FontWeight.ExtraBold, color = K.OnGreen, maxLines = 1, overflow = TextOverflow.Ellipsis,
                 )
             }
         }
@@ -454,13 +453,13 @@ fun AddTransactionScreen(d: AppData, vm: AppViewModel, nav: Nav, editId: Long) {
 @Composable
 private fun CardChip(icon: String, label: String, modifier: Modifier = Modifier, onClick: (() -> Unit)? = null) {
     Row(
-        modifier.height(38.dp).clip(RoundedCornerShape(19.dp)).background(K.Tile)
-            .let { if (onClick != null) it.pressable(onClick) else it }.padding(start = 6.dp, end = 12.dp),
+        modifier.height(38.dp).clip(RoundedCornerShape(19.dp)).background(K.HeroBox)
+            .let { if (onClick != null) it.pressable(onClick) else it }.padding(start = 5.dp, end = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        CatIcon(icon, 26.dp)
+        Box(Modifier.size(28.dp).clip(CircleShape).background(Color.White), contentAlignment = Alignment.Center) { CatIcon(icon, 21.dp) }
         Spacer(Modifier.width(6.dp))
-        Text(label, fontSize = 14.sp, fontWeight = FontWeight.Bold, color = K.Ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Text(label, fontSize = 14.sp, fontWeight = FontWeight.ExtraBold, color = Color.White, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }
 
@@ -470,21 +469,21 @@ private fun TransferAccountChip(d: AppData, chosen: Account?, hint: String, nav:
     var open by remember { mutableStateOf(false) }
     val tick = rememberTick()
     Row(
-        modifier.height(48.dp).clip(RoundedCornerShape(14.dp)).background(K.Tile).anchor(a)
+        modifier.height(48.dp).clip(RoundedCornerShape(14.dp)).background(K.HeroBox).anchor(a)
             .pressable { tick(); open = true }.padding(start = 8.dp, end = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (chosen != null) {
-            CatIcon(accountIcon(chosen), 26.dp)
+            Box(Modifier.size(28.dp).clip(CircleShape).background(Color.White), contentAlignment = Alignment.Center) { CatIcon(accountIcon(chosen), 21.dp) }
         } else {
-            Box(Modifier.size(26.dp).clip(CircleShape).background(K.Field), contentAlignment = Alignment.Center) {
+            Box(Modifier.size(26.dp).clip(CircleShape).background(Color.White), contentAlignment = Alignment.Center) {
                 Icon(Icons.Rounded.Add, null, tint = K.Green, modifier = Modifier.size(18.dp))
             }
         }
         Spacer(Modifier.width(6.dp))
         Column(Modifier.weight(1f)) {
-            Text(hint, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = K.Muted, maxLines = 1)
-            Text(chosen?.name ?: "Pilih akun", fontSize = 14.sp, fontWeight = FontWeight.Bold, color = if (chosen != null) K.Ink else K.Muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(hint, fontSize = 12.sp, fontWeight = FontWeight.Bold, color = Color.White, maxLines = 1)
+            Text(chosen?.name ?: "Pilih akun", fontSize = 14.sp, fontWeight = FontWeight.ExtraBold, color = Color.White, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
     }
     if (open) {
@@ -548,27 +547,27 @@ private fun CatCircle(
     label: String, selected: Boolean, modifier: Modifier = Modifier, icon: String? = null, glyph: ImageVector? = null,
     hasSubs: Boolean = false, circleModifier: Modifier = Modifier,
 ) {
-    Column(modifier.width(66.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-        Box(circleModifier.size(58.dp)) {
+    Column(modifier.width(74.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+        Box(circleModifier.size(62.dp)) {
             Box(
-                Modifier.fillMaxSize().clip(CircleShape).background(if (selected) K.Yellow else K.Card)
-                    .then(if (selected) Modifier.border(2.4.dp, K.Green, CircleShape) else Modifier),
+                Modifier.fillMaxSize().then(if (selected) Modifier.border(2.5.dp, K.Green, CircleShape).padding(5.dp) else Modifier.padding(2.dp).soft(CircleShape, 2.dp))
+                    .clip(CircleShape).background(if (selected) K.Sun else K.Card),
                 contentAlignment = Alignment.Center,
             ) {
                 if (icon != null) CatIcon(icon, 32.dp)
-                else if (glyph != null) Icon(glyph, null, tint = K.Green, modifier = Modifier.size(26.dp))
+                else if (glyph != null) Icon(glyph, null, tint = K.Navy, modifier = Modifier.size(26.dp))
             }
             if (hasSubs) {
                 Box(
                     Modifier.align(Alignment.BottomEnd).size(18.dp).clip(CircleShape).background(K.Tile).border(1.dp, K.Line, CircleShape),
                     contentAlignment = Alignment.Center,
-                ) { Icon(Icons.Rounded.ArrowDropDown, "Ada subkategori", tint = K.Green, modifier = Modifier.size(16.dp)) }
+                ) { Icon(Icons.Rounded.ArrowDropDown, "Ada subkategori", tint = K.Navy, modifier = Modifier.size(16.dp)) }
             }
         }
         Spacer(Modifier.height(6.dp))
         Text(
-            label, fontSize = 13.sp, fontWeight = if (selected) FontWeight.ExtraBold else FontWeight.SemiBold,
-            color = if (selected) K.Green else K.Ink, maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center,
+            label, fontSize = 12.5.sp, fontWeight = if (selected) FontWeight.ExtraBold else FontWeight.Bold,
+            color = if (selected) K.Navy else K.Ink2, maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center,
         )
     }
 }
@@ -584,7 +583,7 @@ private fun AllCategoriesSheet(
         SheetCard {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text("Semua kategori", fontSize = 20.sp, fontWeight = FontWeight.ExtraBold, color = K.Ink, modifier = Modifier.weight(1f))
-                Text("Atur ›", fontSize = 14.sp, fontWeight = FontWeight.ExtraBold, color = K.Green, modifier = Modifier.pressable { tick(); onSettings() })
+                Text("Atur ›", fontSize = 14.sp, fontWeight = FontWeight.ExtraBold, color = K.Navy, modifier = Modifier.pressable { tick(); onSettings() })
             }
             Spacer(Modifier.height(16.dp))
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -629,7 +628,7 @@ private fun KeyRow(content: @Composable RowScope.() -> Unit) {
 @Composable
 private fun RowScope.DigitKey(label: String, onClick: () -> Unit) {
     Box(Modifier.weight(1f).fillMaxHeight().clip(RoundedCornerShape(20.dp)).pressable(onClick), contentAlignment = Alignment.Center) {
-        Text(label, fontSize = 27.sp, fontWeight = FontWeight.ExtraBold, color = K.Ink, maxLines = 1)
+        Text(label, fontSize = 28.sp, fontWeight = FontWeight.ExtraBold, color = K.Ink, maxLines = 1)
     }
 }
 
@@ -637,9 +636,9 @@ private fun RowScope.DigitKey(label: String, onClick: () -> Unit) {
 @Composable
 private fun RowScope.OpKey(label: String, icon: ImageVector? = null, glyph: String? = null, onClick: () -> Unit) {
     Box(Modifier.weight(1f).fillMaxHeight(), contentAlignment = Alignment.Center) {
-        Box(Modifier.size(48.dp).clip(CircleShape).background(K.SageCard).pressable(onClick), contentAlignment = Alignment.Center) {
-            if (icon != null) Icon(icon, label, tint = K.Green, modifier = Modifier.size(24.dp))
-            else Text(glyph ?: "", fontSize = 24.sp, fontWeight = FontWeight.ExtraBold, color = K.Green, maxLines = 1)
+        Box(Modifier.size(50.dp).clip(CircleShape).background(K.Wash).pressable(onClick), contentAlignment = Alignment.Center) {
+            if (icon != null) Icon(icon, label, tint = K.Navy, modifier = Modifier.size(24.dp))
+            else Text(glyph ?: "", fontSize = 24.sp, fontWeight = FontWeight.ExtraBold, color = K.Navy, maxLines = 1)
         }
     }
 }

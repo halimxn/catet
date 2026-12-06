@@ -10,15 +10,12 @@ Baca file ini **sebelum mengubah apa pun**. Semua aturan di sini sudah disetujui
 - **Fungsi:** pencatat keuangan harian untuk pengguna Indonesia (Rupiah, bahasa Indonesia). Fokus utama: sisa uang bulan ini, jatah harian dari anggaran, dan riwayat yang mudah dibaca.
 - **Platform:** Android, Kotlin + Jetpack Compose + Room. minSdk 26. Rilis R8, ditandatangani debug key.
 - **ID aplikasi dan paket kode: `id.catet.app`** (sejak v3.8.0, sebelumnya `id.kantong.app`; diganti atas keputusan pemilik). JANGAN diganti lagi: mengganti ID membuat aplikasi terpasang sebagai aplikasi baru dan data tidak ikut pindah. File cadangan tetap memakai kunci `"app": "kantong"` supaya cadangan lama bisa dipulihkan; database `catet.db`, preferensi `catet_prefs`.
-- **Referensi desain utama:** "R89" (Dribbble "pennykin", aplikasi uang saku keluarga): latar krem, hijau tua, kartu besar pastel (kuning, pink, sage), ikon dua warna. Fungsi dan alurnya mengikuti aplikasi "Meow Expense" (buku kas, subkategori, reimburse, bookmark, anggaran per periode, berulang).
-- **Mockup final:** folder `desain/`
-  - `1-Beranda.png`
-  - `2-Tambah-Laporan.png`
-  - `2b-Aset-Saya.png`
-  - `3-Layar-pendukung.png`: Riwayat, Anggaran, Detail, Buku kas, Periode
-  - `4-Identitas.png`
-  - `5-Alur-navigasi.png`
-- **Referensi gaya:** folder `referensi/` (R1–R120). Referensi yang dipakai adalah R89.
+- **Referensi desain utama (sejak redesain Desember 2026): "Biru Cerah"**, gaya aplikasi bank seluler: latar abu-biru sangat muda, kartu putih, satu kartu utama biru cerah per layar dengan teks putih, aksen kuning, grid menu 4 kolom, judul bagian huruf kapital, ikon garis biru tua dengan isian kuning. Mockup yang disetujui: `desain/redesain-biru/mockup.html`. Fungsi dan alurnya tetap mengikuti "Meow Expense" (buku kas, subkategori, reimburse, bookmark, anggaran per periode, berulang). Gaya lama R89 (krem/hijau/pastel) sudah diganti; jangan dikembalikan.
+- **Folder desain:**
+  - `desain/redesain-biru/mockup.html`: mockup Biru Cerah yang disetujui (r6), dengan gambar referensi bank di sampingnya (`referensi-bank.jpg`).
+  - `desain/redesain-biru/ikon/icons.py`: **satu-satunya sumber ikon** (lihat aturan 6). `sheet.py`/`sheet.html` membandingkan ikon kita dengan referensi.
+  - `desain/arsip/`: mockup lama R89 (`1-Beranda.png` … `5-Alur-navigasi.png`, hanya untuk alur dan isi, bukan warna), `mockup-r2.html`, dan tangkapan layar gaya lama (`screenshots/`). Folder `referensi/` (R1–R120) sudah dihapus.
+- **APK rilis:** folder `rilis/` menyimpan tiga APK terakhir (`catet-X.Y.Z.apk`); hapus yang lebih lama. Jangan menaruh APK di akar proyek.
 
 ## 2. Aturan wajib (tidak boleh dilanggar)
 
@@ -26,11 +23,11 @@ Baca file ini **sebelum mengubah apa pun**. Semua aturan di sini sudah disetujui
 2. **Tidak ada maskot.** Sisa hamster Kanto (`Mascot.kt`) sudah dihapus di v3.9.0; jangan ditambahkan lagi.
 3. **Bahasa Indonesia** yang singkat dan ramah. Nominal ditulis "Rp7.004.500": titik sebagai pemisah ribuan, tanpa desimal.
 4. **Warna hanya dari token `K`** (lihat bagian 3). Jangan menulis warna heksa baru di layar; kalau butuh warna baru, tambahkan ke `Theme.kt` dulu.
-5. **Hanya pastel dan tenang.** Tidak ada kartu atau chip gelap kecuali tombol utama hijau tua. Tidak ada gradasi mencolok, bayangan tebal, atau neon.
-6. **Ikon memakai `CatIcon(key)`** (gaya dua warna: garis gelap dengan isian sage/emas/krem/pink). Jangan memakai ikon Material untuk kategori. Ikon Material hanya untuk glyph kecil UI (panah, cari, mata, centang, tutup).
+5. **Biru cerah, putih, kuning.** Kartu utama biru cerah (`CHero`) hanya satu per layar, di bagian atas. Kartu lain putih dengan bayangan lembut (`soft`). Tidak ada gradasi mencolok, bayangan tebal, atau neon.
+6. **Ikon memakai `CatIcon(key)`**: ikon garis di grid 24 (garis biru #105898 tebal 1,65, satu detail teal #2FB0AC, satu bidang kuning pucat #F4E77E yang sedikit bergeser dari garis, garis "terputus" dengan titik). Bentuknya hanya diubah di `desain/redesain-biru/ikon/icons.py`, lalu jalankan `python icons.py --kotlin ../../../app/src/main/java/id/catet/app/ui/components/IconPaths.kt` (dari folder `ikon/`). Jangan mengedit `IconPaths.kt` dengan tangan. Di atas lingkaran biru pakai `CatIcon(key, onBlue = true)` (garis putih). Jangan memakai ikon Material untuk kategori. Ikon Material hanya untuk glyph kecil UI (panah, cari, mata, centang, tutup).
 7. **Jangan menghapus fitur yang sudah ada.** Fitur boleh dipindah ke tempat lain asal tetap bisa dijangkau.
 8. **Data pengguna aman.** Perubahan skema Room wajib memakai Migration (lihat `MIGRATION_1_2` di `data/Model.kt`). Jangan memakai `fallbackToDestructiveMigration`.
-9. **Selalu cek visual** di HP atau emulator pada lebar sekitar 360dp sebelum menyatakan selesai.
+9. **Selalu cek visual** di HP atau emulator pada lebar sekitar 360dp sebelum menyatakan selesai. Kalau mengubah tata letak, cek juga tablet (lebar ≥600dp, potret dan lanskap; pemilik memakai Huawei MatePad SE 11).
 
 ## 3. Sistem desain
 
@@ -38,25 +35,29 @@ Baca file ini **sebelum mengubah apa pun**. Semua aturan di sini sudah disetujui
 
 | Token | Nilai | Pakai untuk |
 |---|---|---|
-| `Bg`, `Sheet` | #FDFCF5 | latar layar dan lembar |
-| `Card` | #FBF4E4 | kartu daftar krem (riwayat, daftar setelan) |
-| `Field` | #F4EFE3 | input, tombol keypad, pill netral |
-| `Tile` | #FDFCF6 | kotak putih di dalam kartu berwarna |
-| `Yellow` | #FAEAC0 | kartu utama (saldo, nominal, arus kas) |
-| `Pink` | #F5DCD7 | kartu tindakan tertunda (tagihan menunggu) |
-| `SageCard` | #E4E9D9 | kartu anggaran/jatah, grafik harian |
-| `Green` (alias `Red`) | #2E5242 | tombol utama, pilihan aktif, nominal saldo |
-| `Ink` / `Ink2` / `Muted` | #2B2B29 / #4D453A / #6F6A60 | teks utama / label / keterangan |
-| `Income` | #2E5242 | nominal pemasukan (+) |
+| `Bg`, `Sheet` | #F1F8FD | latar layar dan lembar |
+| `Card` | #FFFFFF | kartu putih (daftar, jatah, grafik), selalu dengan `soft` |
+| `Field` | #E6F5FC | input, tombol keypad, panel grid menu, pill netral |
+| `Tile` | #FFFFFF | kotak di dalam kartu berwarna muda |
+| `Hero` | #1FA3E6 | kartu utama biru cerah (teks putih); pakai `CHero` |
+| `HeroBox` | navy 16% | kotak dan chip di atas `Hero` (`HeroBox()`) |
+| `Green` (alias `Red`) | #1FA3E6 | isian tombol utama, pilihan aktif, batang grafik (nama lama dipertahankan) |
+| `Navy` | #0B4F8A | teks tautan, nominal di kartu putih, ikon UI |
+| `Sun` / `SunSoft` / `OnSun` | #FFD43B / #FFF0B8 / #7A5800 | aksen kuning: pilihan kategori, cincin, gumpalan hero / chip kuning lembut / teks di atasnya |
+| `Wash` | #D2EDFA | lingkaran ikon biru muda (baris daftar, tombol operator) |
+| `Yellow` | #D6EFFB | kartu ringkasan di layar sekunder (namanya lama, warnanya biru muda) |
+| `Pink`, `SageCard` | #FDE9E6, #E4F5EC | kartu/chip perhatian dan positif di layar sekunder |
+| `Ink` / `Ink2` / `Muted` | #1E2B3A / #3E4C5E / #5E6977 | teks utama / label / keterangan |
+| `Label` | #505E70 | label grid menu (abu-biru, dari referensi) |
+| `Income` | #178A5A | nominal pemasukan (+) |
 | `Expense` | = Ink | nominal pengeluaran (−) |
-| `Danger` | #9A3B30 | lewat anggaran, utang, hapus |
-| `Gold`, `SageMid`, `Cream` | #E8B860, #A9B79A, #F6E2AE | isian ikon, cincin, aksen |
-| `Notch`, `Line`, `YellowLine` | garis tipis dan pemisah |
+| `Danger` | #D2453B | lewat anggaran, utang, hapus |
+| `Notch`, `Line`, `ShadowTint` | garis tipis, pemisah, warna bayangan |
 
 **Warna grafik** (sudah diuji dengan validator palet buta warna):
-- Pasangan masuk/keluar: `ChartIn` #3F8F63 dan `ChartOut` #D9853B. Selalu sertakan keterangan warna atau label nama, karena kedua warna ini agak mirip bagi pembaca buta warna.
-- Kategori: `ChartCats`, lima warna dengan urutan tetap: hijau, biru, kuning, ungu, koral. Kategori keenam dan seterusnya digabung menjadi "Lainnya".
-- Kalender: `Heat`, lima tingkat hijau dari muda ke tua.
+- Pasangan masuk/keluar: `ChartIn` #1F9AD9 (biru) dan `ChartOut` #F29D38 (oranye). Selalu sertakan keterangan warna atau label nama.
+- Kategori: `ChartCats`, lima warna dengan urutan tetap: biru, kuning, teal, ungu, koral. Kategori keenam dan seterusnya digabung menjadi "Lainnya". (Palet biru ini belum dicek ulang dengan validator buta warna.)
+- Kalender: `Heat`, lima tingkat biru dari muda ke tua.
 
 ### Tipografi
 
@@ -64,14 +65,18 @@ Baca file ini **sebelum mengubah apa pun**. Semua aturan di sini sudah disetujui
 
 | Elemen | Ukuran (sp) | Ketebalan |
 |---|---|---|
-| Judul layar | 30 | ExtraBold |
-| Judul bagian | 20 | ExtraBold |
-| Judul kartu | 16–16,5 | Bold/SemiBold |
-| Isi | 15 | (bawaan) |
-| Keterangan | 13 | (bawaan), warna Muted |
+| Judul layar | 28 | ExtraBold |
+| Judul bulan (Beranda) | 26 | ExtraBold |
+| Judul bagian | 18, HURUF KAPITAL, spasi 0,4 | Bold (`CSection` otomatis kapital); tautan aksinya 14,5 SemiBold `Navy` |
+| Judul kartu | 16 | Bold |
+| Baris daftar | 15 | Bold; nominal daftar 15 ExtraBold |
+| Label grid menu | 13,5 | Medium, warna `Label`, ikon 36dp |
+| Label/nilai `HeroBox` | 12,5 Medium / 16 Bold | putih |
+| Teks tombol | 15 | Bold |
+| Keterangan | 13 | Normal, warna Muted |
 
 - **Nominal besar:**
-  - Saldo 46–54sp, jatah 38–40sp, keduanya ExtraBold hijau.
+  - Kartu biru utama 40sp putih, Tambah 52sp putih, jatah harian 36sp `Navy`.
   - "Rp" ditulis 45% lebih kecil dan menempel di angka; gunakan komponen `Money()`.
   - Jangan pernah membuat "Rp" melayang (superscript).
 - **Nominal di daftar:** tanpa "Rp", tebal, rata kanan. Pengeluaran "−24.000" berwarna ink; pemasukan "+1.250.000" berwarna hijau.
@@ -79,23 +84,25 @@ Baca file ini **sebelum mengubah apa pun**. Semua aturan di sini sudah disetujui
 ### Bentuk dan jarak
 
 - Padding horizontal layar 20dp.
-- Kartu besar: radius 26–30dp, padding 18dp, jarak antarkartu 12–15dp.
-- Kartu daftar: radius 21–22dp. Baris setinggi sekitar 62dp, tanpa garis pemisah di riwayat, dengan garis tipis di daftar setelan.
-- Tombol utama: tinggi 46–54dp, radius 15–18dp, hijau dengan teks putih. Tombol sekunder: outline 1,5dp gelap di atas krem.
+- Kartu biru utama (`CHero`): radius 16dp, padding 18dp. Kartu putih (`CCard`, `CList`, timeline): radius 14dp, bayangan `soft`; panel grid menu radius 12dp. Jarak antarkartu 12–14dp, antarbagian 24–28dp.
+- Baris daftar: tinggi sekitar 64dp, ikon dalam lingkaran `Wash` 42–44dp, garis tipis antarbaris (riwayat juga).
+- Tombol utama: tinggi 46–56dp, radius 15–17dp, biru dengan teks putih. Tombol sekunder: outline 1,6dp `Navy` di atas putih. Di atas `CHero`: outline putih + tombol kuning (`Sun`) bertulisan navy.
 - Tombol bulat (tutup, kembali, cari, tambah): 40–44dp.
 - Tab layar butuh ruang kosong sekitar 100–120dp di akhir scroll, karena bar navigasi menimpa konten.
 
 ### Komponen (pakai ini, jangan membuat versi baru)
 
 - **`ui/components/Catet.kt`:**
-  - `CCard`, `CChip`, `CRoundButton`
+  - `CCard`, `CChip`, `CRoundButton`, `Modifier.soft(shape)`
+  - `CHero` (kartu biru utama: lingkaran koin + gumpalan/bintik kuning), `HeroBox`, `HeroArrow`
+  - `CMenuGrid` + `GridItem` (grid menu 4 kolom: Beranda, Saya › Kelola, Kategori)
   - `Money`, `BudgetRing`, `CatetLogo`
   - `CTitle`, `CSection`, `CGroupLabel`
   - `CList`, `CListRow`, `CHandle`
 - **`ui/components/Meow.kt`** (sudah bergaya baru):
   - `MeowSegmented` (pilihan aktif hijau)
   - `RedButton` (tombol utama hijau), `CreamButton` (outline)
-  - `MeowToggle`, `IconTile`, `SquareButton`
+  - `MeowToggle`, `IconTile`
   - Overlay dan lembar: `Overlay`, `SheetCard`, `FloatingCard`, `PillMenu` + `PillOption` (menu dropdown), `CalendarCard`, `PeriodCard`
 - **`ui/components/Records.kt`:**
   - `RecordTimeline` (riwayat per hari), `CleanRow`, `DayHeader`
@@ -107,15 +114,17 @@ Baca file ini **sebelum mengubah apa pun**. Semua aturan di sini sudah disetujui
   - `ui/components/TimeWheel.kt`: `TimePickerCard` roda jam/menit + chip menit cepat
   - `ui/components/ReportCharts.kt`: `GroupedBars`, `DailyLine`, `MonthHeatmap`
   - `ui/components/Charts.kt`: `Donut`
-- **`ui/components/Illus.kt`:** `CatIcon(key, size)`. Semua isian otomatis dipetakan ke palet dua warna lewat fungsi `tone()`. Ikon baru digambar di `drawIllus` pada grid 48 dengan garis luar memakai helper `fillStroke`, `rr`, dan `circ`.
+- **`ui/components/Illus.kt`:** `CatIcon(key, size, onBlue)` menggambar path dari `IconPaths.kt` (hasil `icons.py`) sekali ke bitmap cache; `illusBitmap()` untuk widget. Kunci yang tidak dikenal jatuh ke ikon `coin`.
+- **`ui/components/Adaptive.kt`:** `LocalWide` (lebar ≥600dp), `Centered` (lebar baca maks. 720dp), `AdaptiveTwoColumn` (Beranda dua kolom di tablet).
 - **`Modifier.pressable(onClick)`** di `Common.kt` untuk semua area yang bisa diketuk.
 
 ## 4. Navigasi dan alur ketuk
 
 **Tab bawah** (`ui/CatetApp.kt`):
 - Empat tab: Beranda, Laporan, Aset, Saya.
-- Kapsul mengambang putih (`K.Tile`, tinggi 64dp, radius 32dp, margin samping 20dp, bayangan lembut) di atas gradasi krem. Tab aktif: pil kuning 54x30 di belakang ikon + label hijau ExtraBold; tab lain abu #9C968A.
+- Papan putih selebar layar (`K.Card`, tinggi 64dp + bar navigasi HP) dengan garis tipis di atasnya. Tab aktif: tanda kuning 28x4 di tepi atas, ikon biru berisi kuning, label biru ExtraBold; tab lain `Muted`.
 - Tidak ada tombol + mengambang.
+- **Tablet (lebar ≥600dp, `LocalWide`):** bar bawah diganti rel samping putih 92dp (`SideRail`: logo, empat tab, tanda kuning 4×28 di kiri tab aktif). Beranda dua kolom (kiri: kepala sampai jatah harian; kanan: riwayat). Tab lain dan semua layar dorong (`Screen`) di tengah, maks. 720dp. Lembar maks. 640dp, `FloatingCard` maks. 560dp. HP tetap potret; tablet boleh diputar (`MainActivity` memilih orientasi dari `smallestScreenWidthDp`, manifest memakai `configChanges` supaya putar layar tidak membuat ulang activity).
 
 **Rute** (`object R`):
 - Tab: `HOME`, `REPORTS`, `ASSETS`, `ME`.
@@ -149,15 +158,16 @@ Baca file ini **sebelum mengubah apa pun**. Semua aturan di sini sudah disetujui
 **Beranda** (`HomeScreen.kt`), urutan wajib:
 1. Logo + "catet" (kiri); pil buku kas dua baris di kanan (ikon dua warna + nama + "Buku kas" + ▾).
 2. Judul bulan 27sp dengan ▾, di bawahnya satu baris "Minggu, 22 Nov · sisa N hari" (Muted); bila tanggal gajian diatur: "Gajian N hari lagi · Senin, 25 Nov". Tombol cari bulat 46dp dengan `CatIcon("search")` di kanan judul.
-   Warna teks mengikuti R89: `Ink` hijau-hitam, `Muted` abu-cokelat; label di kartu memakai `OnYellow` / `OnPink` / `OnSage`.
-3. Kartu **kuning**:
+   Warna teks: `Ink` untuk judul, `Muted` untuk keterangan, `Label` untuk label grid menu.
+3. Kartu **biru `CHero`**:
    - "Sisa uang bulan ini" + mata.
-   - Nominal besar hijau, dengan cincin anggaran di kanan (persen di tengah, label "anggaran").
-   - Dua kotak putih transparan Masuk | Keluar (`InOutBox`).
-   - Tiga tombol cepat putih: Pemasukan, Pengeluaran, Transfer.
-4. Kartu **pink** "Menunggu dicatat · 1 dari N": tagihan jatuh tempo yang belum dibayar, dengan tombol Ubah (outline) dan Catat (hijau). Hanya muncul kalau ada tagihan.
-5. Kartu **sage** "Jatah harian":
-   - Nominal per hari dan chip "Sisa N hari".
+   - Nominal besar putih, dengan cincin anggaran kuning di kanan (persen di tengah, label "anggaran").
+   - Dua `HeroBox` Masuk | Keluar, lalu `HeroArrow` (buka Laporan).
+   - Di bawah kartu: tautan "Lihat anggaran" rata kanan.
+3b. **Grid menu** (`CMenuGrid`, 4×2): Pemasukan, Pengeluaran, Transfer, Anggaran, Riwayat, Berulang, Target, Lainnya (ke tab Saya).
+4. Bagian **"MENUNGGU DICATAT"** + "1 dari N", kartu putih: ikon di lingkaran kuning lembut, tombol Ubah/Tinjau (outline navy) dan Catat (biru). Hanya muncul kalau ada tagihan/deteksi.
+5. Bagian **"JATAH HARIAN"** + chip "Sisa N hari", kartu putih:
+   - Nominal per hari (`Navy`).
    - Strip 7 hari (`WeekStrip`): batang = pengeluaran ÷ jatah, oranye kalau lewat, hari ini bergaris putus-putus.
    - Baris putih "Anggaran terpakai" + "Lihat ›" (buka `BudgetSheet`).
    - Kalau belum ada anggaran: ajakan dengan tombol "Atur anggaran".
@@ -176,42 +186,44 @@ Baca file ini **sebelum mengubah apa pun**. Semua aturan di sini sudah disetujui
 
 **Tambah transaksi** (`AddTransactionScreen.kt`): susunan Meow dengan gaya R89.
 - Tombol tutup bulat + segmen Masuk/Keluar/Transfer (urutan Masuk dulu di semua layar).
-- Kartu kuning:
+- Kartu biru `CHero` (teks putih, chip `HeroBox` dengan ikon di lingkaran putih):
   - chip kategori dan chip tanggal,
   - nominal 54sp dengan ekspresi hitungan di bawahnya,
   - chip akun, kolom catatan, dan tombol "⋯" (buku kas, reimburse).
 - "Kategori" + "Semua ›", lalu satu baris lingkaran kategori 58dp yang bisa digeser.
-  - Kategori terpilih: latar kuning dengan cincin hijau.
+  - Kategori terpilih: latar `Sun` dengan cincin biru; lainnya putih berbayang.
   - Ketuk lagi atau tekan lama untuk memilih subkategori.
 - Keypad 4×4 datar tanpa kotak:
-  - Angka 27sp. Kolom kanan ⌫ + − = berupa lingkaran sage.
+  - Angka 28sp. Kolom kanan ⌫ + − = berupa lingkaran `Wash` dengan glyph navy.
   - Tombol "," dipakai untuk simpan & lanjut.
 - Tombol lebar "✓ Simpan · RpX".
 - Jangan kembali ke grid 12 kategori. Itu ditolak karena terlalu menumpuk.
 
 **Laporan** (`ReportsScreen.kt`): satu tampilan tanpa tab, urutannya:
-1. Judul + cari + chip periode (bulan/minggu/tahun).
-2. Kartu kuning "Arus kas": sisa uang, bar Masuk dan bar Keluar beserta persennya.
-3. Kartu krem "Masuk vs keluar" 6 bulan: batang berpasangan, angka hanya di bulan terpilih, ketuk batang untuk pindah bulan.
+1. Judul + PDF + cari; baris tab Minggu / Bulan / Tahun / Rentang (Rentang membuka `PeriodCard`); pemilih periode putih dengan ‹ › (ketuk label = `PeriodCard`).
+2. Kartu biru `CHero` "Arus kas": sisa uang putih, `HeroBox` Masuk | Keluar (+ persen), chip pembanding.
+3. Kartu putih "Masuk vs keluar" 6 bulan: batang berpasangan, angka hanya di bulan terpilih, ketuk batang untuk pindah bulan.
 4. Baris "Grafik" + segmen **Pemasukan | Pengeluaran** (Masuk selalu di kiri). Segmen ini satu-satunya pengatur jenis untuk semua grafik di bawahnya. Jangan menambah tab ganda lagi.
-5. Tiga kotak sorotan (rata-rata/hari, hari terboros atau teramai, jumlah transaksi).
-6. Kartu sage grafik harian dengan garis batas anggaran putus-putus (khusus pengeluaran).
-7. Kartu krem donat per kategori, ditambah daftar lengkap kalau kategorinya lebih dari lima.
-8. Kartu krem kalender (heatmap).
+5. Tiga kotak sorotan putih berikon (per hari, hari terboros atau teramai, jumlah transaksi).
+6. Kartu putih grafik harian dengan garis batas anggaran putus-putus (khusus pengeluaran).
+7. Kartu putih donat per kategori, ditambah daftar lengkap kalau kategorinya lebih dari lima.
+8. Kartu putih kalender (heatmap biru).
 
 **Aset** (`AssetsScreen.kt`):
 - Judul + chip Transfer + tombol "+" bulat.
-- Kartu kuning "Kekayaan bersih" (+ mata) dengan kolom Aset | Utang.
+- Kartu biru `CHero` "Kekayaan bersih" (+ mata), bar Uang (kuning) | Investasi (putih), `HeroBox` Uang | Investasi. Judul kelompok huruf kapital.
 - Kelompok akun dengan subtotal: Tunai & e-wallet, Bank, Lainnya, Kartu kredit & utang.
 - Di bawahnya: bagian Grafik dan Target tabungan.
 
 **Saya** (`SettingsScreen.kt`):
 - Logo + "catet", judul "Saya".
-- Kartu kuning cadangan dengan tombol Pulihkan dan Cadangkan.
-- Daftar "Kelola": Buku kas, Kategori, Transaksi berulang, Anggaran, Reimburse, Bookmark, Target tabungan.
+- Kartu biru `CHero` cadangan dengan tombol Pulihkan (outline putih) dan Cadangkan (kuning).
+- "KELOLA" berupa grid menu 4×3: Buku kas, Kategori, Berulang, Anggaran, Reimburse, Bookmark, Target, Utang, Zakat, Deteksi, Pencapaian, Widget. Di bawahnya satu baris keterangan bila ada tagihan menunggu atau reimburse.
 - Daftar "Pengaturan": Keamanan & pengingat, Tampilan, Cadangan & sinkron, Data, Tentang.
 
 **Lembar** (sheet): sudut atas radius 30, pegangan (`CHandle`), tombol tutup bulat, tombol aksi di bawah (outline + hijau). Scrim memakai `K.Scrim`.
+
+**Kategori** (`CategoriesScreen.kt`): kembali + judul + tombol "+" biru; segmen Pemasukan | Pengeluaran; "SERING DIPAKAI" (grid putih 4 kategori paling sering dicatat); "SEMUA KATEGORI" + jumlah, daftar dengan nama subkategori sebagai keterangan; ketuk = lembar subkategori.
 
 ## 6. Status fitur
 
@@ -269,16 +281,29 @@ Baca file ini **sebelum mengubah apa pun**. Semua aturan di sini sudah disetujui
 - Batas PIN: setelah 5 kali salah, jeda 30 detik lalu berlipat sampai 15 menit (`AppLock.waitAfter`, `Prefs.pinFails`, `Prefs.pinWaitUntil`).
 - Test JVM: `CycleTest`, `MoneyTest` (anggaran, rollover, jatah harian, harga rata-rata), `RulesTest` (zakat, jeda PIN), `NotifParserTest`.
 - Ukuran teks minimal 12sp di UI aplikasi; tombol berisi ikon saja memakai `Modifier.pressable(label) { }` supaya terbaca TalkBack.
-- Aplikasi dikunci ke potret (`screenOrientation`); latar status bar buram di `CatetApp` supaya konten yang digulir tidak menabrak jam. Jatah harian (`safePerDay`) dibulatkan ke bawah per Rp500. Keterangan baris di Saya dibuat muat satu baris.
+- HP dikunci ke potret, tablet boleh diputar (lihat bagian 4); latar status bar buram di `CatetApp` supaya konten yang digulir tidak menabrak jam. Jatah harian (`safePerDay`) dibulatkan ke bawah per Rp500. Keterangan baris di Saya dibuat muat satu baris.
 
 - Satu format cadangan (`data/Backup.kt`: `json`, `signature`, `restore`) untuk semua jalur: Buat cadangan dan file sinkron (`AutoBackup`). Sinkron Google Drive lewat API sengaja tidak dibuat (keputusan pemilik: tanpa API/pendaftaran Google Cloud). Pemulihan berjalan dalam satu transaksi Room. File lama tanpa kunci `holdings`/`debts` tidak mengosongkan investasi/utang di HP. (Sebelum v3.9.0 file sinkron otomatis tidak memuat investasi, utang, dan rollover.)
 
+- Redesain r6 (v3.10.0): ikon garis baru dari `icons.py`, ukuran dan tebal huruf kartu/menu seperti referensi, tata letak tablet adaptif, teks dirapikan dengan glosarium di bawah, kode tak terpakai dibuang.
+
+**Glosarium kata (pakai yang sama di semua layar):**
+- **catatan** = satu entri uang (bukan "transaksi"); "transaksi" hanya untuk beli/jual/dividen investasi.
+- **akun** = dompet, rekening, e-wallet yang dikelola pengguna; "rekening" hanya untuk rekening bank.
+- Sapaan **kamu** (-mu), bukan "Anda". "Saya" adalah suara pengguna (tab Saya, "Saya meminjamkan").
+- **tagihan rutin** dalam kalimat; "Berulang" sebagai nama layar/menu.
+- **Sinkron otomatis** = file cadangan otomatis (SAF); **Buat cadangan / Pulihkan** = cadangan manual.
+- Reimburse: **Menunggu / Belum diganti / Sudah diganti**. **pinjaman** untuk entri di Utang & piutang.
+- **dulu** (bukan "terlebih dahulu"); contoh di kolom isian diawali **Contoh:**; huruf kapital hanya di awal (gaya kalimat): "Ubah anggaran", bukan "Ubah Anggaran".
+- Teks yang tersimpan di database (merchant otomatis "Pinjamkan ke X", "Patungan · X", `GOLD_VENDORS`) jangan diubah karena dipakai sebagai kunci.
+
 **Belum dibuat** (rencana berikutnya, urut prioritas):
-1. **Foto/pindai struk: DITUNDA** (keputusan pemilik). Sempat dibuat lalu dicabut. Kolom `Txn.photo` dan `Txn.items` (DB v6–v7, `MIGRATION_5_6`, `MIGRATION_6_7`) tetap ada tapi tidak dipakai; jangan dihapus karena migrasi tidak bisa dibalik.
+1. **Layar sekunder ke `CHero`:** kartu ringkasan di layar sekunder (Buku kas, Berulang, Target, Utang, Zakat, Investasi, Detail akun, dll.) masih memakai `K.Yellow` (biru muda, teks gelap). Bisa diubah satu per satu ke `CHero` bila diminta. Widget (`widget/CatetWidgets.kt`) masih memakai palet lamanya sendiri.
+2. **Foto/pindai struk: DITUNDA** (keputusan pemilik). Sempat dibuat lalu dicabut. Kolom `Txn.photo` dan `Txn.items` (DB v6–v7, `MIGRATION_5_6`, `MIGRATION_6_7`) tetap ada tapi tidak dipakai; jangan dihapus karena migrasi tidak bisa dibalik.
 
 ## 7. Struktur kode dan data
 
-- `data/Model.kt`: entitas Room (Account, Category dengan `parentId` untuk subkategori, Txn, Goal, Bill, Ledger, Budget), DAO, dan `MIGRATION_1_2`. Versi DB 2.
+- `data/Model.kt`: entitas Room (Account, Category dengan `parentId` untuk subkategori, Txn, Goal, Bill, Ledger, Budget), DAO, dan migrasi `MIGRATION_1_2` sampai `MIGRATION_7_8`. Versi DB 8.
 - `data/AppViewModel.kt`: `AppData` dengan fungsi bantu `forLedger`, `spentMonth`, `incomeMonth`, `budgetTotal`, `safePerDay`, `spentFor(budget)`, `rootOf`, `subsOf`, `balanceOf`, dll. Ada juga aksi VM: save/delete untuk setiap entitas, `payBill`, `toggleStar`, `setReimburse`, `startAdd`, ekspor/impor JSON (kunci `"app": "kantong"` dipertahankan agar cadangan lama tetap terbaca).
 - `data/Prefs.kt`: preferensi berbentuk Compose state (buku kas aktif, sembunyikan nominal, opsi tampilan baris, PIN, pengingat, cadangan otomatis).
 - `data/Format.kt`: `grouped()`, `rupiah()`, `short()`, `fmt()`, rentang periode.
@@ -287,7 +312,9 @@ Baca file ini **sebelum mengubah apa pun**. Semua aturan di sini sudah disetujui
   - Ikon digambar sekali ke bitmap cache.
   - Tidak ada animasi transisi halaman; dulu terasa berat, jangan ditambah lagi.
   - Overlay memakai `OverlayHost` di dalam aplikasi, bukan Dialog sistem.
-- **Kepadatan layar:** `MainActivity` menskalakan density supaya lebar layar sama dengan 390dp. Desain dibuat untuk lebar 390.
+- **Kepadatan layar:** `MainActivity` hanya mengecilkan density untuk layar yang lebih sempit dari 390dp, supaya muat seperti lebar 390. Layar lebih lebar (HP besar, tablet) memakai density asli. Desain HP dibuat untuk lebar 390.
+
+- **Penyimpanan di HP (bersih saat dihapus):** semua data ada di penyimpanan internal aplikasi (`catet.db`, `catet_prefs`) dan cache aplikasi (`Android/data/id.catet.app/cache/pdf` untuk PDF yang dibagikan). Android menghapus semuanya saat aplikasi di-uninstall. Satu-satunya yang tertinggal adalah file sinkron otomatis di folder yang dipilih pengguna sendiri (SAF), dan itu disengaja supaya cadangan selamat. Jangan menulis file ke folder publik (Download, Documents) tanpa pemilih file.
 
 ## 8. Build dan pasang (Windows)
 
@@ -311,5 +338,5 @@ export JAVA_HOME="D:/AndroidDev/jdk17"
 1. Baca layar dan komponen terkait sebelum mengedit.
 2. Ubah sesedikit mungkin, dan pakai ulang komponen bersama.
 3. Build, pasang, lalu ambil tangkapan layar dan bandingkan dengan mockup di `desain/`.
-4. Kalau ragu soal gaya, ikuti R89 (`referensi/Referensi-23.png`, R89) dan mockup. Jangan menebak gaya baru.
+4. Kalau ragu soal gaya, ikuti mockup "Biru Cerah" (`desain/redesain-biru/mockup.html`). Jangan menebak gaya baru.
 5. Laporkan ke pengguna dalam bahasa Indonesia yang singkat: apa yang berubah, apa yang belum dicek.

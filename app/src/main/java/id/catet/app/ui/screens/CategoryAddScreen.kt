@@ -57,11 +57,11 @@ import id.catet.app.ui.theme.Tone
 
 /** Icon library for categories, grouped into sticker sections. */
 private val ICON_SECTIONS = listOf(
-    "Makanan & Minuman" to listOf("food", "rice", "coffee", "snack", "fruit"),
+    "Makanan & minuman" to listOf("food", "rice", "coffee", "snack", "fruit"),
     "Transportasi" to listOf("transport", "motor", "car", "train", "fuel", "parking", "travel"),
     "Belanja" to listOf("shopping", "clothes", "beauty", "gadget", "phone", "gift"),
-    "Rumah & Keluarga" to listOf("home", "bill", "wifi", "bolt", "water", "laundry", "family", "baby", "pet"),
-    "Kesehatan & Hiburan" to listOf("health", "medicine", "sport", "fun", "game", "music", "edu"),
+    "Rumah & keluarga" to listOf("home", "bill", "wifi", "bolt", "water", "laundry", "family", "baby", "pet"),
+    "Kesehatan & hiburan" to listOf("health", "medicine", "sport", "fun", "game", "music", "edu"),
     "Keuangan" to listOf("salary", "business", "wallet", "bank", "invest", "gold", "tax", "charity", "coinbag", "jar"),
     "Lainnya" to listOf("other", "shield", "ledger", "bookmark"),
 )
@@ -202,7 +202,7 @@ fun CategoryAddScreen(d: AppData, vm: AppViewModel, nav: Nav, kind: String, edit
                                 row.forEach { key ->
                                     val on = key == icon
                                     Box(
-                                        Modifier.size(54.dp).clip(RoundedCornerShape(16.dp)).background(if (on) K.Yellow else K.Tile)
+                                        Modifier.size(54.dp).clip(RoundedCornerShape(16.dp)).background(if (on) K.Sun else K.Tile)
                                             .border(if (on) 2.dp else 0.dp, if (on) K.Green else Color.Transparent, RoundedCornerShape(16.dp))
                                             .pressable("Ikon $key") { icon = key },
                                         contentAlignment = Alignment.Center,

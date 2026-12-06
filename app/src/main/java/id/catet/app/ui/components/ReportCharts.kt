@@ -57,9 +57,9 @@ import kotlin.math.sqrt
  * Laporan charts (Canvas): thin marks, faint gridlines, text always in ink/muted (never series colors).
  */
 
-private val Grid get() = K.c(0xFFE9E0CC, 0xFF313732)
-private val FutureLine get() = K.c(0xFFDCD2BE, 0xFF3A3F3B)
-private val FutureText get() = K.c(0xFFB9B09E, 0xFF6E6A62)
+private val Grid get() = K.Line
+private val FutureLine get() = K.Notch
+private val FutureText get() = K.Muted
 
 /** One x-axis group of [GroupedBars]: label plus one value per series. */
 class BarGroup(val label: String, val values: List<Long>)
