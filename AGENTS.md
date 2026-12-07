@@ -10,7 +10,7 @@ Baca file ini **sebelum mengubah apa pun**. Semua aturan di sini sudah disetujui
 - **Fungsi:** pencatat keuangan harian untuk pengguna Indonesia (Rupiah, bahasa Indonesia). Fokus utama: sisa uang bulan ini, jatah harian dari anggaran, dan riwayat yang mudah dibaca.
 - **Platform:** Android, Kotlin + Jetpack Compose + Room. minSdk 26. Rilis R8, ditandatangani debug key.
 - **ID aplikasi dan paket kode: `id.catet.app`** (sejak v3.8.0, sebelumnya `id.kantong.app`; diganti atas keputusan pemilik). JANGAN diganti lagi: mengganti ID membuat aplikasi terpasang sebagai aplikasi baru dan data tidak ikut pindah. File cadangan tetap memakai kunci `"app": "kantong"` supaya cadangan lama bisa dipulihkan; database `catet.db`, preferensi `catet_prefs`.
-- **Referensi desain utama:** "R89" (Dribbble "pennykin", aplikasi uang saku keluarga): latar krem, hijau tua, kartu besar pastel (kuning, pink, sage), ikon dua warna. Fungsi dan alurnya mengikuti aplikasi "Meow Expense" (buku kas, subkategori, reimburse, bookmark, anggaran per periode, berulang).
+- **Gaya desain:** latar krem, hijau tua, kartu besar pastel (kuning, pink, sage), ikon dua warna. Fitur intinya: buku kas, subkategori, reimburse, bookmark, anggaran per periode, dan tagihan berulang.
 - **Mockup final:** folder `desain/`
   - `1-Beranda.png`
   - `2-Tambah-Laporan.png`
@@ -18,7 +18,6 @@ Baca file ini **sebelum mengubah apa pun**. Semua aturan di sini sudah disetujui
   - `3-Layar-pendukung.png`: Riwayat, Anggaran, Detail, Buku kas, Periode
   - `4-Identitas.png`
   - `5-Alur-navigasi.png`
-- **Referensi gaya:** folder `referensi/` (R1–R120). Referensi yang dipakai adalah R89.
 
 ## 2. Aturan wajib (tidak boleh dilanggar)
 
@@ -149,7 +148,7 @@ Baca file ini **sebelum mengubah apa pun**. Semua aturan di sini sudah disetujui
 **Beranda** (`HomeScreen.kt`), urutan wajib:
 1. Logo + "catet" (kiri); pil buku kas dua baris di kanan (ikon dua warna + nama + "Buku kas" + ▾).
 2. Judul bulan 27sp dengan ▾, di bawahnya satu baris "Minggu, 22 Nov · sisa N hari" (Muted); bila tanggal gajian diatur: "Gajian N hari lagi · Senin, 25 Nov". Tombol cari bulat 46dp dengan `CatIcon("search")` di kanan judul.
-   Warna teks mengikuti R89: `Ink` hijau-hitam, `Muted` abu-cokelat; label di kartu memakai `OnYellow` / `OnPink` / `OnSage`.
+   Warna teks: `Ink` hijau-hitam, `Muted` abu-cokelat; label di kartu memakai `OnYellow` / `OnPink` / `OnSage`.
 3. Kartu **kuning**:
    - "Sisa uang bulan ini" + mata.
    - Nominal besar hijau, dengan cincin anggaran di kanan (persen di tengah, label "anggaran").
@@ -174,7 +173,7 @@ Baca file ini **sebelum mengubah apa pun**. Semua aturan di sini sudah disetujui
 - Jam tidak ditampilkan di daftar; jam ada di lembar detail.
 - Riwayat lengkap berisi kotak cari, chip filter (Semua, Keluar, Masuk, Reimburse, Bookmark, dan "Filter lain"), kartu kuning Masuk|Keluar, lalu timeline.
 
-**Tambah transaksi** (`AddTransactionScreen.kt`): susunan Meow dengan gaya R89.
+**Tambah transaksi** (`AddTransactionScreen.kt`): kalkulator dengan kartu kuning di atas.
 - Tombol tutup bulat + segmen Masuk/Keluar/Transfer (urutan Masuk dulu di semua layar).
 - Kartu kuning:
   - chip kategori dan chip tanggal,
@@ -215,7 +214,7 @@ Baca file ini **sebelum mengubah apa pun**. Semua aturan di sini sudah disetujui
 
 ## 6. Status fitur
 
-**Sudah ada dan bergaya baru (selesai pola R89):**
+**Sudah ada dan bergaya baru:**
 - Beranda, Riwayat lengkap (`SearchScreen`), Tambah/ubah transaksi (kalkulator, subkategori, transfer + biaya, reimburse, buku kas).
 - Laporan dengan grafik, Aset, Saya (PIN, pengingat harian, cadangan otomatis SAF, ekspor CSV, impor, hapus data, gaya tampilan catatan).
 - Lembar anggaran per kategori (`BudgetSheet`), form anggaran (`BudgetForm`), detail transaksi (`RecordDetailCard`), pilih bulan, menu buku kas.
@@ -311,5 +310,5 @@ export JAVA_HOME="D:/AndroidDev/jdk17"
 1. Baca layar dan komponen terkait sebelum mengedit.
 2. Ubah sesedikit mungkin, dan pakai ulang komponen bersama.
 3. Build, pasang, lalu ambil tangkapan layar dan bandingkan dengan mockup di `desain/`.
-4. Kalau ragu soal gaya, ikuti R89 (`referensi/Referensi-23.png`, R89) dan mockup. Jangan menebak gaya baru.
+4. Kalau ragu soal gaya, ikuti mockup di `desain/`. Jangan menebak gaya baru.
 5. Laporkan ke pengguna dalam bahasa Indonesia yang singkat: apa yang berubah, apa yang belum dicek.

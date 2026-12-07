@@ -30,7 +30,7 @@ catet is a daily expense tracker for Indonesian users (Rupiah, Bahasa Indonesia)
 2. How much can I safely spend today?
 3. Where did my money go?
 
-The visual style follows the "R89" reference: warm cream background, deep green accents, large pastel cards (yellow, pink, sage) and two-tone sticker icons. The flows (ledgers, subcategories, reimburse, bookmarks, budgets, recurring bills) follow the Meow Expense app.
+The visual style uses a warm cream background, deep green accents, large pastel cards (yellow, pink, sage) and two-tone sticker icons. The core flows are ledgers, subcategories, reimburse, bookmarks, budgets and recurring bills.
 
 ## Screenshots
 
