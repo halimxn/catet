@@ -19,13 +19,10 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.BasicTextField
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.ChevronLeft
-import androidx.compose.material.icons.rounded.ChevronRight
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -37,12 +34,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.SolidColor
-import androidx.compose.ui.text.TextRange
-import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -56,30 +49,29 @@ import id.catet.app.data.monthKey
 import id.catet.app.data.rupiah
 import id.catet.app.ui.Nav
 import id.catet.app.ui.components.CCard
+import id.catet.app.ui.components.CField
+import id.catet.app.ui.components.CHero
+import id.catet.app.ui.components.CPicker
+import id.catet.app.ui.components.CSection
 import id.catet.app.ui.components.CRoundButton
 import id.catet.app.ui.components.CTitle
 import id.catet.app.ui.components.CatIcon
 import id.catet.app.ui.components.CatetSheet
-import id.catet.app.ui.components.CreamButton
-import id.catet.app.ui.components.DangerOutlineButton
+import id.catet.app.ui.components.COutlineButton
+import id.catet.app.ui.components.CDangerButton
+import id.catet.app.ui.components.HeroBox
 import id.catet.app.ui.components.Money
 import id.catet.app.ui.components.Overlay
-import id.catet.app.ui.components.PillMenu
-import id.catet.app.ui.components.PillOption
-import id.catet.app.ui.components.RedButton
+import id.catet.app.ui.components.CButton
+import id.catet.app.ui.components.SelOpt
 import id.catet.app.ui.components.SheetHeader
-import id.catet.app.ui.components.SmallChip
-import id.catet.app.ui.components.anchor
 import id.catet.app.ui.components.pressable
-import id.catet.app.ui.components.rememberAnchor
+import id.catet.app.ui.components.screenBg
 import id.catet.app.ui.theme.K
-import id.catet.app.ui.theme.Tone
 
 /**
- * Monthly recurring bills (R89):
- * Back + round "+", big title, yellow monthly bill summary card,
- * list of bill cards (with status pill, due date and quick pay),
- * plus an add/edit bottom sheet.
+ * Monthly recurring bills (r7): back + round "+", big title, the blue hero with the monthly total,
+ * white bill cards (status chip, due date, quick pay), plus an add/edit bottom sheet.
  */
 @Composable
 fun RecurringScreen(d: AppData, vm: AppViewModel, nav: Nav) {
@@ -94,7 +86,7 @@ fun RecurringScreen(d: AppData, vm: AppViewModel, nav: Nav) {
     val paidAmount = paidBills.sumOf { it.amount }
     val unpaidAmount = unpaidBills.sumOf { it.amount }
 
-    Column(Modifier.fillMaxSize().background(K.Bg)) {
+    Column(Modifier.fillMaxSize().screenBg(K.Sheet)) {
         Row(
             Modifier.fillMaxWidth().statusBarsPadding().padding(horizontal = 20.dp, vertical = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
@@ -106,62 +98,50 @@ fun RecurringScreen(d: AppData, vm: AppViewModel, nav: Nav) {
 
         Column(
             Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).navigationBarsPadding()
-                .padding(start = 20.dp, end = 20.dp, top = 8.dp, bottom = 32.dp),
+                .padding(start = 20.dp, end = 20.dp, top = 8.dp),
         ) {
             CTitle("Berulang", subtitle = "Tagihan dan pengeluaran rutin bulanan")
             Spacer(Modifier.height(16.dp))
 
-            // Yellow Summary Card
-            CCard(K.Yellow, radius = 28.dp, padding = PaddingValues(horizontal = 20.dp, vertical = 18.dp)) {
+            CHero {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
-                        Text("Total tagihan bulanan", fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = K.Ink2)
+                        Text("Total tagihan bulanan", fontSize = 14.5.sp, fontWeight = FontWeight.Medium, color = Color.White.copy(alpha = .92f))
                         Spacer(Modifier.height(4.dp))
-                        Money(totalAmount, 36.sp, color = K.Green)
+                        Money(totalAmount, 38.sp, color = Color.White)
                     }
                     Spacer(Modifier.width(12.dp))
-                    CatIcon("bill", 50.dp)
+                    CatIcon("bill", 50.dp, onBlue = true)
                 }
                 Spacer(Modifier.height(14.dp))
-                Spacer(Modifier.fillMaxWidth().height(1.5.dp).background(K.YellowLine))
-                Spacer(Modifier.height(12.dp))
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Column(Modifier.weight(1f)) {
-                        Text("Menunggu (${unpaidBills.size})", fontSize = 13.5.sp, fontWeight = FontWeight.SemiBold, color = K.Muted)
-                        Spacer(Modifier.height(2.dp))
-                        Text(unpaidAmount.rupiah(), fontSize = 18.sp, fontWeight = FontWeight.Bold, color = if (unpaidAmount > 0) K.Danger else K.Ink)
-                    }
-                    Box(Modifier.width(1.5.dp).height(36.dp).background(K.YellowLine))
-                    Column(Modifier.weight(1f).padding(start = 20.dp)) {
-                        Text("Sudah dibayar (${paidBills.size})", fontSize = 13.5.sp, fontWeight = FontWeight.SemiBold, color = K.Muted)
-                        Spacer(Modifier.height(2.dp))
-                        Text(paidAmount.rupiah(), fontSize = 18.sp, fontWeight = FontWeight.Bold, color = K.Income)
-                    }
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    HeroBox("Menunggu (${unpaidBills.size})", unpaidAmount.rupiah(), Modifier.weight(1f))
+                    HeroBox("Sudah dibayar (${paidBills.size})", paidAmount.rupiah(), Modifier.weight(1f))
                 }
             }
 
-            Spacer(Modifier.height(18.dp))
+            Spacer(Modifier.height(24.dp))
 
             if (d.bills.isEmpty()) {
-                Column(
-                    Modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp)).background(K.Card)
-                        .padding(horizontal = 20.dp, vertical = 32.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                ) {
-                    CatIcon("bill", 52.dp)
-                    Spacer(Modifier.height(12.dp))
-                    Text("Belum ada tagihan rutin", fontSize = 17.sp, fontWeight = FontWeight.Bold, color = K.Ink)
-                    Spacer(Modifier.height(4.dp))
-                    Text(
-                        "Catat tagihan rutin seperti listrik, sewa, atau internet supaya tidak terlewat.",
-                        fontSize = 13.sp, lineHeight = 18.sp, fontWeight = FontWeight.Medium, color = K.Muted, textAlign = TextAlign.Center,
-                    )
-                    Spacer(Modifier.height(16.dp))
-                    RedButton("Tambah tagihan", onClick = { editing = null; formOpen = true })
+                CCard(K.Card, padding = PaddingValues(horizontal = 20.dp, vertical = 28.dp)) {
+                    Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+                        Box(Modifier.size(64.dp).clip(CircleShape).background(K.Wash), contentAlignment = Alignment.Center) {
+                            CatIcon("bill", 40.dp)
+                        }
+                        Spacer(Modifier.height(12.dp))
+                        Text("Belum ada tagihan rutin", fontSize = 16.sp, fontWeight = FontWeight.Bold, color = K.Ink)
+                        Spacer(Modifier.height(4.dp))
+                        Text(
+                            "Catat tagihan rutin seperti listrik, sewa, atau internet supaya tidak terlewat.",
+                            fontSize = 13.sp, lineHeight = 18.sp, fontWeight = FontWeight.Normal, color = K.Muted, textAlign = TextAlign.Center,
+                        )
+                        Spacer(Modifier.height(16.dp))
+                        CButton("Tambah tagihan", onClick = { editing = null; formOpen = true })
+                    }
                 }
             } else {
-                Text("Daftar tagihan", fontSize = 16.sp, fontWeight = FontWeight.Bold, color = K.Ink)
-                Spacer(Modifier.height(10.dp))
+                CSection("Daftar tagihan")
+                Spacer(Modifier.height(12.dp))
 
                 val sortedBills = d.bills.sortedWith(
                     compareBy<Bill> { it.paidMonthKey == curMonth }
@@ -170,7 +150,7 @@ fun RecurringScreen(d: AppData, vm: AppViewModel, nav: Nav) {
 
                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     sortedBills.forEach { b ->
-                        RecurringCardR89(
+                        RecurringCard(
                             d = d,
                             b = b,
                             onPay = if (payAccount != null) { { vm.payBill(b, payAccount.id); Unit } } else null,
@@ -179,6 +159,7 @@ fun RecurringScreen(d: AppData, vm: AppViewModel, nav: Nav) {
                     }
                 }
             }
+            Spacer(Modifier.height(110.dp))
         }
     }
 
@@ -187,27 +168,22 @@ fun RecurringScreen(d: AppData, vm: AppViewModel, nav: Nav) {
     }
 }
 
-/** R89 Bill Card: card background adapts if pending or paid, status chip, due day, quick pay action. */
+/** One bill: white card with status chip (late = red chip and amount), due day and a quick pay action. */
 @Composable
-private fun RecurringCardR89(d: AppData, b: Bill, onPay: (() -> Unit)?, onClick: () -> Unit) {
+private fun RecurringCard(d: AppData, b: Bill, onPay: (() -> Unit)?, onClick: () -> Unit) {
     val paid = b.paidMonthKey == monthKey()
     val diff = b.dueDay - dayOfMonth()
-    val cardBg = when {
-        paid -> K.Card
-        diff < 0 -> K.Pink
-        else -> K.Card
-    }
     val (statusLabel, statusBg, statusColor) = when {
-        paid -> Triple("Lunas bulan ini", K.SageCard, K.Green)
+        paid -> Triple("Lunas bulan ini", K.IncomeSoft, K.Income)
         diff > 0 -> Triple("$diff hari lagi", K.SunSoft, K.OnSun)
         diff == 0 -> Triple("Jatuh tempo hari ini", K.SunSoft, K.OnSun)
-        else -> Triple("Terlambat ${-diff} hari", K.Pink, K.Danger)
+        else -> Triple("Terlambat ${-diff} hari", K.DangerSoft, K.Danger)
     }
 
-    CCard(cardBg, radius = 22.dp, padding = PaddingValues(16.dp), modifier = Modifier.pressable(onClick)) {
+    CCard(K.Card, padding = PaddingValues(16.dp), modifier = Modifier.pressable(onClick)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Box(
-                Modifier.size(44.dp).clip(RoundedCornerShape(14.dp)).background(K.Tile),
+                Modifier.size(44.dp).clip(CircleShape).background(K.Wash),
                 contentAlignment = Alignment.Center,
             ) {
                 CatIcon(b.icon.ifBlank { "bill" }, 28.dp)
@@ -222,7 +198,7 @@ private fun RecurringCardR89(d: AppData, b: Bill, onPay: (() -> Unit)?, onClick:
                         modifier = Modifier.clip(RoundedCornerShape(6.dp)).background(statusBg).padding(horizontal = 7.dp, vertical = 2.dp),
                     )
                     Spacer(Modifier.width(8.dp))
-                    Text("Tgl ${b.dueDay}", fontSize = 12.5.sp, fontWeight = FontWeight.Medium, color = K.Muted)
+                    Text("Tgl ${b.dueDay}", fontSize = 13.sp, fontWeight = FontWeight.Normal, color = K.Muted)
                 }
             }
             Spacer(Modifier.width(8.dp))
@@ -236,31 +212,29 @@ private fun RecurringCardR89(d: AppData, b: Bill, onPay: (() -> Unit)?, onClick:
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Text(
                     d.category(b.categoryId)?.name ?: "Kategori",
-                    fontSize = 13.sp, fontWeight = FontWeight.Medium, color = K.Muted, modifier = Modifier.weight(1f),
+                    fontSize = 13.sp, fontWeight = FontWeight.Normal, color = K.Muted, modifier = Modifier.weight(1f),
                 )
                 Box(
-                    Modifier.height(34.dp).clip(RoundedCornerShape(12.dp)).background(K.Green).pressable(onPay)
+                    Modifier.height(36.dp).clip(RoundedCornerShape(12.dp)).background(K.Primary).pressable(onPay)
                         .padding(horizontal = 16.dp),
                     contentAlignment = Alignment.Center,
                 ) {
-                    Text("Catat lunas", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = K.OnGreen)
+                    Text("Catat lunas", fontSize = 13.5.sp, fontWeight = FontWeight.Bold, color = K.OnPrimary)
                 }
             }
         }
     }
 }
 
-/** Add / edit sheet (R89): form inside CatetSheet with SheetHeader, category selector, due day picker, and clean buttons. */
+/** Add / edit sheet: form inside CatetSheet with SheetHeader, category selector, due day picker, and clean buttons. */
 @Composable
 private fun RecurringSheet(d: AppData, vm: AppViewModel, editing: Bill?, onDismiss: () -> Unit) {
     var catId by remember { mutableStateOf(editing?.categoryId) }
     var digits by remember { mutableStateOf(editing?.amount?.takeIf { it > 0 }?.toString() ?: "") }
     var name by remember { mutableStateOf(editing?.name ?: "") }
     var due by remember { mutableIntStateOf(editing?.dueDay ?: dayOfMonth().coerceAtMost(28)) }
-    var catMenu by remember { mutableStateOf(false) }
     var dayPicker by remember { mutableStateOf(false) }
     var confirmDelete by remember { mutableStateOf(false) }
-    val catAnchor = rememberAnchor()
     val cat = d.category(catId)
     val amount = digits.toLongOrNull() ?: 0L
     val canSave = name.isNotBlank() && cat != null && amount > 0
@@ -271,95 +245,53 @@ private fun RecurringSheet(d: AppData, vm: AppViewModel, editing: Bill?, onDismi
             Spacer(Modifier.height(12.dp))
 
             if (confirmDelete && editing != null) {
-                Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 8.dp)) {
+                Column(Modifier.fillMaxWidth().padding(vertical = 8.dp)) {
                     Text("Hapus tagihan \"${editing.name}\"?", fontSize = 17.sp, fontWeight = FontWeight.Bold, color = K.Ink)
                     Spacer(Modifier.height(6.dp))
                     Text("Tagihan ini tidak akan muncul lagi di daftar tagihan rutin.", fontSize = 13.5.sp, color = K.Muted)
                     Spacer(Modifier.height(20.dp))
                     Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        CreamButton("Batal", Modifier.weight(1f)) { confirmDelete = false }
-                        RedButton("Hapus", Modifier.weight(1f)) { vm.deleteBill(editing); onDismiss() }
+                        COutlineButton("Batal", Modifier.weight(1f)) { confirmDelete = false }
+                        CButton("Hapus", Modifier.weight(1f)) { vm.deleteBill(editing); onDismiss() }
                     }
                 }
             } else {
-                Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    // Category Picker Row
-                    Row(
-                        Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(K.Field)
-                            .anchor(catAnchor).pressable { catMenu = true }.padding(horizontal = 14.dp, vertical = 12.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        if (cat != null) {
-                            CatIcon(cat.icon, 26.dp)
-                            Spacer(Modifier.width(10.dp))
-                            Text(cat.name, fontSize = 15.sp, fontWeight = FontWeight.Bold, color = K.Ink, modifier = Modifier.weight(1f))
-                        } else {
-                            Text("Pilih kategori", fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = K.Muted, modifier = Modifier.weight(1f))
-                        }
-                        Text("Pilih ›", fontSize = 13.5.sp, fontWeight = FontWeight.Bold, color = K.Navy)
-                    }
-
-                    // Amount Field
-                    Column {
-                        Text("Nominal", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = K.Muted, modifier = Modifier.padding(start = 4.dp, bottom = 4.dp))
-                        Box(
-                            Modifier.fillMaxWidth().height(48.dp).clip(RoundedCornerShape(16.dp)).background(K.Field).padding(horizontal = 14.dp),
-                            contentAlignment = Alignment.CenterStart,
-                        ) {
-                            val display = if (digits.isNotEmpty()) digits.toLongOrNull()?.grouped() ?: digits else ""
-                            if (display.isEmpty()) Text("0", fontSize = 16.sp, fontWeight = FontWeight.SemiBold, color = K.Muted)
-                            BasicTextField(
-                                value = TextFieldValue(display, TextRange(display.length)),
-                                onValueChange = { v -> digits = v.text.filter { it.isDigit() }.trimStart('0').take(12) },
-                                singleLine = true,
-                                textStyle = TextStyle(fontSize = 16.sp, fontWeight = FontWeight.Bold, color = K.Ink),
-                                cursorBrush = SolidColor(K.Green),
-                                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                                modifier = Modifier.fillMaxWidth(),
+                Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    CCard(K.Card, padding = PaddingValues(14.dp)) {
+                        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                            CPicker(
+                                "Kategori", (d.topCategories("out") + listOfNotNull(cat)).distinctBy { it.id }.map { c -> SelOpt(c.id.toString(), c.name, icon = c.icon) },
+                                catId?.toString() ?: "", title = "Pilih kategori",
+                            ) { catId = it.toLongOrNull() ?: catId }
+                            CField(
+                                digits, { v -> digits = v.filter { it.isDigit() }.trimStart('0').take(12) },
+                                label = "Nominal", hint = "0", keyboard = KeyboardType.Number, prefix = "Rp", big = true, visual = MoneyDigits,
                             )
-                        }
-                    }
+                            CField(name, { name = it.take(40) }, label = "Nama tagihan", hint = "Contoh: Wi-Fi rumah, listrik", sentences = true)
 
-                    // Name Field
-                    Column {
-                        Text("Nama tagihan", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = K.Muted, modifier = Modifier.padding(start = 4.dp, bottom = 4.dp))
-                        Box(
-                            Modifier.fillMaxWidth().height(48.dp).clip(RoundedCornerShape(16.dp)).background(K.Field).padding(horizontal = 14.dp),
-                            contentAlignment = Alignment.CenterStart,
-                        ) {
-                            if (name.isEmpty()) Text("Contoh: Wi-Fi rumah, listrik", fontSize = 15.sp, fontWeight = FontWeight.Medium, color = K.Muted)
-                            BasicTextField(
-                                value = name,
-                                onValueChange = { name = it.take(40) },
-                                singleLine = true,
-                                textStyle = TextStyle(fontSize = 15.sp, fontWeight = FontWeight.Bold, color = K.Ink),
-                                cursorBrush = SolidColor(K.Green),
-                                modifier = Modifier.fillMaxWidth(),
-                            )
+                            // Due day row (same look as CPicker)
+                            Row(
+                                Modifier.fillMaxWidth().clip(RoundedCornerShape(15.dp)).background(K.Field)
+                                    .border(1.dp, K.FieldLine, RoundedCornerShape(15.dp))
+                                    .pressable { dayPicker = true }.padding(horizontal = 14.dp, vertical = 10.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Column(Modifier.weight(1f)) {
+                                    Text("Jatuh tempo bulanan", fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = K.Muted)
+                                    Text("Setiap tanggal $due", fontSize = 15.sp, fontWeight = FontWeight.ExtraBold, color = K.Ink)
+                                }
+                                Text("Pilih ›", fontSize = 13.sp, fontWeight = FontWeight.ExtraBold, color = K.Navy)
+                            }
                         }
-                    }
-
-                    // Due Day Picker Row
-                    Row(
-                        Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(K.Field)
-                            .pressable { dayPicker = true }.padding(horizontal = 14.dp, vertical = 12.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Column(Modifier.weight(1f)) {
-                            Text("Jatuh tempo bulanan", fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = K.Muted)
-                            Spacer(Modifier.height(2.dp))
-                            Text("Setiap tanggal $due", fontSize = 15.sp, fontWeight = FontWeight.Bold, color = K.Ink)
-                        }
-                        Text("Ubah ›", fontSize = 13.5.sp, fontWeight = FontWeight.Bold, color = K.Navy)
                     }
 
                     Spacer(Modifier.height(8.dp))
 
                     // Actions
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        CreamButton("Batal", Modifier.weight(1f), onClick = onDismiss)
-                        RedButton("Simpan", Modifier.weight(1f), enabled = canSave) {
-                            val c = cat ?: return@RedButton
+                        COutlineButton("Batal", Modifier.weight(1f), onClick = onDismiss)
+                        CButton("Simpan", Modifier.weight(1f), enabled = canSave) {
+                            val c = cat ?: return@CButton
                             vm.saveBill(
                                 Bill(
                                     id = editing?.id ?: 0L,
@@ -377,19 +309,11 @@ private fun RecurringSheet(d: AppData, vm: AppViewModel, editing: Bill?, onDismi
                     }
 
                     if (editing != null) {
-                        DangerOutlineButton("Hapus tagihan", Modifier.fillMaxWidth()) { confirmDelete = true }
+                        CDangerButton("Hapus tagihan", Modifier.fillMaxWidth()) { confirmDelete = true }
                     }
                 }
             }
             Spacer(Modifier.height(16.dp))
-        }
-    }
-
-    if (catMenu) {
-        PillMenu(catAnchor.rect, { catMenu = false }, title = "Pilih kategori") {
-            d.topCategories("out").forEach { c ->
-                PillOption(c.name, Tone.of(c.tone), c.id == catId, { catId = c.id; catMenu = false }, icon = c.icon)
-            }
         }
     }
 
@@ -407,17 +331,17 @@ private fun RecurringSheet(d: AppData, vm: AppViewModel, editing: Bill?, onDismi
                             val on = n == due
                             Box(
                                 Modifier.weight(1f).height(42.dp).clip(RoundedCornerShape(12.dp))
-                                    .background(if (on) K.Green else K.Field)
+                                    .background(if (on) K.Primary else K.Field)
                                     .pressable { due = n; dayPicker = false },
                                 contentAlignment = Alignment.Center,
                             ) {
-                                Text("$n", fontSize = 15.sp, fontWeight = FontWeight.Bold, color = if (on) K.OnGreen else K.Ink)
+                                Text("$n", fontSize = 15.sp, fontWeight = FontWeight.Bold, color = if (on) K.OnPrimary else K.Ink)
                             }
                         }
                     }
                 }
                 Spacer(Modifier.height(6.dp))
-                CreamButton("Tutup", Modifier.fillMaxWidth()) { dayPicker = false }
+                COutlineButton("Tutup", Modifier.fillMaxWidth()) { dayPicker = false }
             }
         }
     }

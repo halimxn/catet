@@ -7,7 +7,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
@@ -20,8 +19,6 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
@@ -40,8 +37,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.SolidColor
-import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -54,19 +49,23 @@ import id.catet.app.data.grouped
 import id.catet.app.ui.Nav
 import id.catet.app.ui.R
 import id.catet.app.ui.components.CCard
+import id.catet.app.ui.components.CField
+import id.catet.app.ui.components.CHero
 import id.catet.app.ui.components.CList
 import id.catet.app.ui.components.CListRow
 import id.catet.app.ui.components.CRoundButton
 import id.catet.app.ui.components.CTitle
 import id.catet.app.ui.components.CatIcon
 import id.catet.app.ui.components.CatetSheet
-import id.catet.app.ui.components.CreamButton
-import id.catet.app.ui.components.MeowSegmented
+import id.catet.app.ui.components.COutlineButton
+import id.catet.app.ui.components.HeroBox
+import id.catet.app.ui.components.CSegmented
 import id.catet.app.ui.components.Overlay
-import id.catet.app.ui.components.RedButton
+import id.catet.app.ui.components.CButton
 import id.catet.app.ui.components.SheetHeader
 import id.catet.app.ui.components.SmallChip
 import id.catet.app.ui.components.pressable
+import id.catet.app.ui.components.screenBg
 import id.catet.app.ui.theme.K
 import id.catet.app.ui.theme.Tone
 import kotlin.math.abs
@@ -77,8 +76,8 @@ private val LEDGER_ICONS = listOf(
 )
 
 /**
- * Buku kas (R89): back + round "+", big title, a yellow summary card (book used on Beranda, active books,
- * records), Aktif / Arsip segment, the books as a cream list, then the green "Buku kas baru" button.
+ * Buku kas: back + round "+", big title, the blue hero (book used on Beranda, active books, records),
+ * Aktif / Arsip segment, the books as a white list, then the blue "Buku kas baru" button.
  */
 @Composable
 fun LedgersScreen(d: AppData, vm: AppViewModel, nav: Nav) {
@@ -96,7 +95,7 @@ fun LedgersScreen(d: AppData, vm: AppViewModel, nav: Nav) {
     val current = d.ledger(Prefs.ledger)
 
     Column(
-        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).statusBarsPadding().navigationBarsPadding()
+        Modifier.fillMaxSize().screenBg(K.Sheet).verticalScroll(rememberScrollState()).statusBarsPadding().navigationBarsPadding()
             .padding(horizontal = 20.dp),
     ) {
         Row(Modifier.fillMaxWidth().padding(top = 12.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -111,30 +110,29 @@ fun LedgersScreen(d: AppData, vm: AppViewModel, nav: Nav) {
         )
         Spacer(Modifier.height(16.dp))
 
-        // yellow summary: the book shown on Beranda + counts
-        CCard(K.Yellow, radius = 28.dp, padding = PaddingValues(horizontal = 20.dp, vertical = 18.dp)) {
-            Text("Dipakai di Beranda", fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = K.Ink2)
+        // blue hero: the book shown on Beranda + counts
+        CHero {
+            Text("Dipakai di Beranda", fontSize = 14.5.sp, fontWeight = FontWeight.Medium, color = Color.White.copy(alpha = .92f))
             Spacer(Modifier.height(8.dp))
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Box(Modifier.size(46.dp).clip(CircleShape).background(K.Tile), contentAlignment = Alignment.Center) {
-                    CatIcon(current?.icon ?: "ledger", 30.dp)
+                Box(Modifier.size(46.dp).clip(CircleShape).background(K.HeroBox), contentAlignment = Alignment.Center) {
+                    CatIcon(current?.icon ?: "ledger", 30.dp, onBlue = true)
                 }
                 Spacer(Modifier.width(12.dp))
                 Text(
-                    current?.name ?: "Semua buku", fontSize = 22.sp, fontWeight = FontWeight.ExtraBold, color = K.Navy,
+                    current?.name ?: "Semua buku", fontSize = 22.sp, fontWeight = FontWeight.ExtraBold, color = Color.White,
                     maxLines = 1, modifier = Modifier.weight(1f),
                 )
             }
             Spacer(Modifier.height(14.dp))
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                LedgerStat("Buku aktif", "$activeCount")
-                Box(Modifier.padding(end = 16.dp).width(1.5.dp).height(38.dp).background(K.YellowLine))
-                LedgerStat("Total catatan", d.allTxns.size.grouped())
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                HeroBox("Buku aktif", "$activeCount", Modifier.weight(1f))
+                HeroBox("Total catatan", d.allTxns.size.grouped(), Modifier.weight(1f))
             }
         }
-        Spacer(Modifier.height(18.dp))
+        Spacer(Modifier.height(14.dp))
 
-        MeowSegmented(listOf("Aktif", "Arsip"), tab, { tab = it }, Modifier.fillMaxWidth(), fill = true)
+        CSegmented(listOf("Aktif", "Arsip"), tab, { tab = it }, Modifier.fillMaxWidth(), fill = true)
         Spacer(Modifier.height(14.dp))
 
         if (list.isEmpty()) {
@@ -161,7 +159,7 @@ fun LedgersScreen(d: AppData, vm: AppViewModel, nav: Nav) {
                                 )
                                 if (Prefs.ledger == l.id) {
                                     Spacer(Modifier.height(2.dp))
-                                    SmallChip("Dipakai", K.SageCard, K.Green)
+                                    SmallChip("Dipakai", K.IncomeSoft, K.Primary)
                                 }
                             }
                             Spacer(Modifier.width(8.dp))
@@ -173,25 +171,17 @@ fun LedgersScreen(d: AppData, vm: AppViewModel, nav: Nav) {
         }
 
         Spacer(Modifier.height(20.dp))
-        RedButton("Buku kas baru", Modifier.fillMaxWidth()) { adding = true }
-        Spacer(Modifier.height(32.dp))
+        CButton("Buku kas baru", Modifier.fillMaxWidth()) { adding = true }
+        Spacer(Modifier.height(100.dp))
     }
 
     if (adding) LedgerFormSheet(d, vm, null) { adding = false }
 }
 
-@Composable
-private fun RowScope.LedgerStat(label: String, value: String) {
-    Column(Modifier.weight(1f)) {
-        Text(label, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = K.Ink2)
-        Text(value, fontSize = 18.sp, fontWeight = FontWeight.ExtraBold, color = K.Ink, maxLines = 1)
-    }
-}
-
-/** Calm empty card (no mascot): sticker, title and a friendly line on cream. */
+/** Calm empty card (no mascot): sticker, title and a friendly line on a white card. */
 @Composable
 private fun LedgerEmptyCard(title: String, text: String) {
-    CCard(K.Card, radius = 22.dp, padding = PaddingValues(horizontal = 20.dp, vertical = 24.dp)) {
+    CCard(K.Card, padding = PaddingValues(horizontal = 20.dp, vertical = 24.dp)) {
         Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
             CatIcon("ledger", 48.dp)
             Spacer(Modifier.height(10.dp))
@@ -215,66 +205,54 @@ internal fun LedgerFormSheet(d: AppData, vm: AppViewModel, editing: Ledger?, onD
         CatetSheet {
             SheetHeader(if (editing == null) "Buku kas baru" else "Ubah buku kas", onDismiss)
             Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState())) {
-                Spacer(Modifier.height(16.dp))
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Box(Modifier.size(52.dp).clip(CircleShape).background(K.Yellow), contentAlignment = Alignment.Center) {
-                        CatIcon(icon, 34.dp)
+                CCard(K.Card, Modifier.padding(top = 16.dp)) {
+                    Row(verticalAlignment = Alignment.Bottom) {
+                        Box(Modifier.size(52.dp).clip(CircleShape).background(K.Wash), contentAlignment = Alignment.Center) {
+                            CatIcon(icon, 34.dp)
+                        }
+                        Spacer(Modifier.width(12.dp))
+                        CField(
+                            name, { name = it.take(30) }, Modifier.weight(1f),
+                            label = "Nama buku kas", hint = "Contoh: Liburan", sentences = true,
+                        )
                     }
-                    Spacer(Modifier.width(12.dp))
-                    BasicTextField(
-                        value = name,
-                        onValueChange = { name = it.take(30) },
-                        modifier = Modifier.weight(1f),
-                        singleLine = true,
-                        textStyle = TextStyle(fontSize = 17.sp, fontWeight = FontWeight.Bold, color = K.Ink),
-                        cursorBrush = SolidColor(K.Green),
-                        decorationBox = { inner ->
-                            Box(
-                                Modifier.fillMaxWidth().height(52.dp).clip(RoundedCornerShape(18.dp)).background(K.Field).padding(horizontal = 16.dp),
-                                contentAlignment = Alignment.CenterStart,
-                            ) {
-                                if (name.isEmpty()) Text("Nama buku kas", fontSize = 17.sp, fontWeight = FontWeight.Bold, color = K.Muted.copy(alpha = .6f))
-                                inner()
+                    Spacer(Modifier.height(18.dp))
+                    Text("Ikon", fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = K.Ink2)
+                    Spacer(Modifier.height(8.dp))
+                    LEDGER_ICONS.chunked(5).forEach { row ->
+                        Row(Modifier.fillMaxWidth().padding(bottom = 10.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                            row.forEach { k ->
+                                val on = k == icon
+                                Box(
+                                    Modifier.weight(1f).aspectRatio(1f).clip(CircleShape)
+                                        .background(if (on) K.Sun else K.Field)
+                                        .let { m -> if (on) m.border(2.dp, K.Primary, CircleShape) else m }
+                                        .pressable("Ikon $k") { icon = k },
+                                    contentAlignment = Alignment.Center,
+                                ) { CatIcon(k, 34.dp) }
                             }
-                        },
-                    )
+                            repeat(5 - row.size) { Spacer(Modifier.weight(1f)) }
+                        }
+                    }
+                    Spacer(Modifier.height(4.dp))
+                    Text("Warna", fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = K.Ink2)
+                    Spacer(Modifier.height(8.dp))
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Tone.entries.forEach { t ->
+                            Box(
+                                Modifier.weight(1f).aspectRatio(1f).clip(CircleShape).background(t.strong)
+                                    .let { m -> if (t == tone) m.border(2.5.dp, K.Ink, CircleShape) else m }
+                                    .pressable { tone = t },
+                                contentAlignment = Alignment.Center,
+                            ) { if (t == tone) Icon(Icons.Rounded.Check, null, tint = K.OnPrimary, modifier = Modifier.size(18.dp)) }
+                        }
+                    }
                 }
                 Spacer(Modifier.height(20.dp))
-                Text("Ikon", fontSize = 15.sp, fontWeight = FontWeight.Bold, color = K.Ink2)
-                Spacer(Modifier.height(10.dp))
-                LEDGER_ICONS.chunked(5).forEach { row ->
-                    Row(Modifier.fillMaxWidth().padding(bottom = 10.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        row.forEach { k ->
-                            val on = k == icon
-                            Box(
-                                Modifier.weight(1f).aspectRatio(1f).clip(CircleShape)
-                                    .background(if (on) K.Sun else K.Field)
-                                    .let { m -> if (on) m.border(2.dp, K.Green, CircleShape) else m }
-                                    .pressable("Ikon $k") { icon = k },
-                                contentAlignment = Alignment.Center,
-                            ) { CatIcon(k, 34.dp) }
-                        }
-                        repeat(5 - row.size) { Spacer(Modifier.weight(1f)) }
-                    }
-                }
-                Spacer(Modifier.height(10.dp))
-                Text("Warna", fontSize = 15.sp, fontWeight = FontWeight.Bold, color = K.Ink2)
-                Spacer(Modifier.height(10.dp))
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Tone.entries.forEach { t ->
-                        Box(
-                            Modifier.weight(1f).aspectRatio(1f).clip(CircleShape).background(t.strong)
-                                .let { m -> if (t == tone) m.border(2.5.dp, K.Ink, CircleShape) else m }
-                                .pressable { tone = t },
-                            contentAlignment = Alignment.Center,
-                        ) { if (t == tone) Icon(Icons.Rounded.Check, null, tint = K.OnGreen, modifier = Modifier.size(18.dp)) }
-                    }
-                }
-                Spacer(Modifier.height(24.dp))
             }
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                CreamButton("Batal", Modifier.weight(1f), onClick = onDismiss)
-                RedButton("Simpan", Modifier.weight(1f), enabled = name.isNotBlank()) {
+                COutlineButton("Batal", Modifier.weight(1f), onClick = onDismiss)
+                CButton("Simpan", Modifier.weight(1f), enabled = name.isNotBlank()) {
                     vm.saveLedger(
                         Ledger(
                             id = editing?.id ?: 0L,

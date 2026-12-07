@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -39,17 +40,20 @@ import id.catet.app.data.Prefs
 import id.catet.app.data.grouped
 import id.catet.app.data.monthName
 import id.catet.app.data.reportRange
-import id.catet.app.data.rupiah
 import id.catet.app.ui.Nav
 import id.catet.app.ui.R
 import id.catet.app.ui.components.CCard
+import id.catet.app.ui.components.CHero
 import id.catet.app.ui.components.CRoundButton
+import id.catet.app.ui.components.CSection
 import id.catet.app.ui.components.CTitle
 import id.catet.app.ui.components.CatIcon
 import id.catet.app.ui.components.Donut
+import id.catet.app.ui.components.HeroBox
 import id.catet.app.ui.components.Money
 import id.catet.app.ui.components.ProgressBar
 import id.catet.app.ui.components.pressable
+import id.catet.app.ui.components.screenBg
 import id.catet.app.ui.theme.K
 
 private fun typePct(p: Double): String = String.format(ID, "%.1f%%", p)
@@ -61,8 +65,8 @@ private class TypeSlice(val cat: Category?, val amount: Long) {
 }
 
 /**
- * All categories of one kind (R89):
- * Back button, big title, yellow total card, donut distribution card,
+ * All categories of one kind:
+ * Back button, big title, blue total hero, donut distribution card,
  * and a list of category progress rows.
  */
 @Composable
@@ -78,7 +82,7 @@ fun AllTypesScreen(d: AppData, vm: AppViewModel, nav: Nav, kind: String) {
     val isIncome = kind == "in"
     val pageTitle = if (isIncome) "Semua pemasukan" else "Semua pengeluaran"
 
-    Column(Modifier.fillMaxSize().background(K.Bg)) {
+    Column(Modifier.fillMaxSize().screenBg(K.Sheet)) {
         Row(
             Modifier.fillMaxWidth().statusBarsPadding().padding(horizontal = 20.dp, vertical = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
@@ -93,55 +97,40 @@ fun AllTypesScreen(d: AppData, vm: AppViewModel, nav: Nav, kind: String) {
             CTitle(pageTitle, subtitle = "Rincian kategori · $period")
             Spacer(Modifier.height(16.dp))
 
-            // Yellow Summary Card
-            CCard(K.Yellow, radius = 28.dp, padding = PaddingValues(horizontal = 20.dp, vertical = 18.dp)) {
+            CHero {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
-                        Text("Total " + if (isIncome) "pemasukan" else "pengeluaran", fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = K.Ink2)
+                        Text("Total " + if (isIncome) "pemasukan" else "pengeluaran", fontSize = 14.5.sp, fontWeight = FontWeight.Medium, color = Color.White.copy(alpha = .92f))
                         Spacer(Modifier.height(4.dp))
-                        Money(total, 36.sp, color = if (isIncome) K.Income else K.Ink)
+                        Money(total, 36.sp, color = Color.White)
                     }
                     Spacer(Modifier.width(12.dp))
-                    CatIcon(if (isIncome) "salary" else "shopping", 50.dp)
+                    CatIcon(if (isIncome) "salary" else "shopping", 50.dp, onBlue = true)
                 }
                 Spacer(Modifier.height(14.dp))
-                Spacer(Modifier.fillMaxWidth().height(1.5.dp).background(K.YellowLine))
-                Spacer(Modifier.height(12.dp))
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Column(Modifier.weight(1f)) {
-                        Text("Periode", fontSize = 13.5.sp, fontWeight = FontWeight.SemiBold, color = K.Muted)
-                        Spacer(Modifier.height(2.dp))
-                        Text(period, fontSize = 16.sp, fontWeight = FontWeight.Bold, color = K.Ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    }
-                    Box(Modifier.width(1.5.dp).height(36.dp).background(K.YellowLine))
-                    Column(Modifier.weight(1f).padding(start = 20.dp)) {
-                        Text("Kategori aktif", fontSize = 13.5.sp, fontWeight = FontWeight.SemiBold, color = K.Muted)
-                        Spacer(Modifier.height(2.dp))
-                        Text("${slices.size} kategori", fontSize = 16.sp, fontWeight = FontWeight.Bold, color = K.Navy)
-                    }
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    HeroBox("Periode", period, Modifier.weight(1f))
+                    HeroBox("Kategori aktif", "${slices.size} kategori", Modifier.weight(1f))
                 }
             }
-
-            Spacer(Modifier.height(18.dp))
+            Spacer(Modifier.height(14.dp))
 
             if (slices.isEmpty()) {
-                Column(
-                    Modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp)).background(K.Card)
-                        .padding(horizontal = 20.dp, vertical = 32.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                ) {
-                    CatIcon("other", 52.dp)
-                    Spacer(Modifier.height(12.dp))
-                    Text("Belum ada catatan", fontSize = 17.sp, fontWeight = FontWeight.Bold, color = K.Ink)
-                    Spacer(Modifier.height(4.dp))
-                    Text(
-                        "Catatan ${if (isIncome) "pemasukan" else "pengeluaran"} bulan ini akan muncul di sini.",
-                        fontSize = 13.sp, lineHeight = 18.sp, fontWeight = FontWeight.Medium, color = K.Muted, textAlign = TextAlign.Center,
-                    )
+                CCard(K.Card, padding = PaddingValues(horizontal = 20.dp, vertical = 32.dp)) {
+                    Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+                        CatIcon("other", 52.dp)
+                        Spacer(Modifier.height(12.dp))
+                        Text("Belum ada catatan", fontSize = 17.sp, fontWeight = FontWeight.Bold, color = K.Ink)
+                        Spacer(Modifier.height(4.dp))
+                        Text(
+                            "Catatan ${if (isIncome) "pemasukan" else "pengeluaran"} periode ini akan muncul di sini.",
+                            fontSize = 13.sp, lineHeight = 18.sp, fontWeight = FontWeight.Medium, color = K.Muted, textAlign = TextAlign.Center,
+                        )
+                    }
                 }
             } else {
                 // Donut Chart Card
-                CCard(K.Card, radius = 24.dp, padding = PaddingValues(16.dp)) {
+                CCard(K.Card, padding = PaddingValues(16.dp)) {
                     Text("Distribusi kategori", fontSize = 16.sp, fontWeight = FontWeight.Bold, color = K.Ink)
                     Spacer(Modifier.height(14.dp))
                     // fixed category colors: up to five slices, the 5th slot folds the rest into "Lainnya"
@@ -166,12 +155,10 @@ fun AllTypesScreen(d: AppData, vm: AppViewModel, nav: Nav, kind: String) {
                     }
                 }
 
-                Spacer(Modifier.height(18.dp))
-                Text("Daftar kategori", fontSize = 16.sp, fontWeight = FontWeight.Bold, color = K.Ink)
-                Spacer(Modifier.height(10.dp))
+                CSection("Daftar kategori", Modifier.padding(top = 26.dp, bottom = 10.dp))
 
                 // Category Rows Card
-                CCard(K.Card, radius = 24.dp, padding = PaddingValues(16.dp)) {
+                CCard(K.Card, padding = PaddingValues(16.dp)) {
                     Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
                         slices.forEachIndexed { idx, s ->
                             val share = if (total > 0) s.amount.toDouble() / total else 0.0
@@ -183,7 +170,7 @@ fun AllTypesScreen(d: AppData, vm: AppViewModel, nav: Nav, kind: String) {
                                 verticalAlignment = Alignment.CenterVertically,
                             ) {
                                 Box(
-                                    Modifier.size(42.dp).clip(RoundedCornerShape(12.dp)).background(K.Tile),
+                                    Modifier.size(42.dp).clip(CircleShape).background(K.Wash),
                                     contentAlignment = Alignment.Center,
                                 ) {
                                     CatIcon(s.icon, 26.dp)
@@ -196,7 +183,7 @@ fun AllTypesScreen(d: AppData, vm: AppViewModel, nav: Nav, kind: String) {
                                     }
                                     Spacer(Modifier.height(4.dp))
                                     Row(verticalAlignment = Alignment.CenterVertically) {
-                                        ProgressBar(share.toFloat(), if (isIncome) K.ChartIn else K.Green, Modifier.weight(1f), track = K.Field, height = 6.dp)
+                                        ProgressBar(share.toFloat(), if (isIncome) K.ChartIn else K.Primary, Modifier.weight(1f), track = K.Field, height = 6.dp)
                                         Spacer(Modifier.width(8.dp))
                                         Text(typePct(share * 100), fontSize = 12.sp, fontWeight = FontWeight.Bold, color = K.Muted)
                                     }

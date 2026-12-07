@@ -55,7 +55,6 @@ import java.util.Calendar
 import kotlin.math.absoluteValue
 
 private val MONTHS = listOf("Januari", "Februari", "Maret", "April", "Mei", "Juni", "Juli", "Agustus", "September", "Oktober", "November", "Desember")
-private val CARD_TONES get() = listOf(K.SageCard, K.Pink, K.Card, K.Yellow) // one per quarter
 
 /** Start of the money month named after [month] of [year] (see [Cycle]). */
 private fun monthStartOf(year: Int, month: Int): Long = cycleOfMonth(Calendar.getInstance().apply {
@@ -75,7 +74,7 @@ private fun monthSum(d: AppData?, year: Int, month: Int): MonthSum {
 }
 
 /**
- * "Pilih periode" (R89): big pastel month cards you swipe through (neighbours peek in at the sides),
+ * "Pilih periode" (r7): big white month cards you swipe through (neighbours peek in at the sides),
  * a year stepper, a 2×6 month strip for quick jumps and a green "Lihat <bulan>" button.
  * Each card shows Masuk / Keluar and a mini bar chart of daily spending (needs [d]).
  * By default it sets [ViewPeriod.monthStart] (0 when the current month is chosen).
@@ -100,7 +99,7 @@ fun PeriodSheet(
     Overlay(onDismiss) {
         CatetSheet {
             SheetHeader("Pilih periode", onDismiss, size = 21)
-            Text("Geser kartu atau ketuk bulan", fontSize = 13.sp, color = K.Muted)
+            Text("Geser kartu atau ketuk bulan.", fontSize = 13.sp, color = K.Muted)
 
             HorizontalPager(
                 state = pager,
@@ -145,16 +144,16 @@ fun PeriodSheet(
                             Box(
                                 Modifier.weight(1f).height(38.dp).let { mm ->
                                     if (fut) mm.drawBehind {
-                                        drawRoundRect(K.YellowLine, cornerRadius = androidx.compose.ui.geometry.CornerRadius(13.dp.toPx()), style = androidx.compose.ui.graphics.drawscope.Stroke(1.4.dp.toPx(), pathEffect = androidx.compose.ui.graphics.PathEffect.dashPathEffect(floatArrayOf(4.dp.toPx(), 4.dp.toPx()))))
-                                    } else mm.clip(RoundedCornerShape(13.dp)).background(if (on) K.Green else K.Tile)
+                                        drawRoundRect(K.PrimaryTrack, cornerRadius = androidx.compose.ui.geometry.CornerRadius(13.dp.toPx()), style = androidx.compose.ui.graphics.drawscope.Stroke(1.4.dp.toPx(), pathEffect = androidx.compose.ui.graphics.PathEffect.dashPathEffect(floatArrayOf(4.dp.toPx(), 4.dp.toPx()))))
+                                    } else mm.clip(RoundedCornerShape(13.dp)).background(if (on) K.Primary else K.Field)
                                 }.clip(RoundedCornerShape(13.dp)).pressable { scope.launch { pager.animateScrollToPage(m) } },
                                 contentAlignment = Alignment.Center,
                             ) {
                                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                                    Text(MONTHS[m].take(3), fontSize = 13.sp, fontWeight = FontWeight.ExtraBold, color = if (on) K.OnGreen else if (fut) K.Muted.copy(alpha = 0.7f) else K.Ink2, maxLines = 1, lineHeight = 15.sp)
+                                    Text(MONTHS[m].take(3), fontSize = 13.sp, fontWeight = FontWeight.ExtraBold, color = if (on) K.OnPrimary else if (fut) K.Muted.copy(alpha = 0.7f) else K.Ink2, maxLines = 1, lineHeight = 15.sp)
                                     val spent = sums[m].spent
                                     val level = if (peakSpent <= 0L || spent <= 0L) 0 else (1 + (spent * 3 / peakSpent)).toInt().coerceIn(1, 4)
-                                    Box(Modifier.padding(top = 2.dp).size(5.dp).clip(CircleShape).background(if (level == 0) Color.Transparent else if (on) K.OnGreen else K.Heat[level]))
+                                    Box(Modifier.padding(top = 2.dp).size(5.dp).clip(CircleShape).background(if (level == 0) Color.Transparent else if (on) K.OnPrimary else K.Heat[level]))
                                 }
                             }
                         }
@@ -165,7 +164,7 @@ fun PeriodSheet(
             Spacer(Modifier.height(16.dp))
             val m = pager.currentPage
             val fut = future(m)
-            RedButton(if (fut) "Bulan ini belum tiba" else "Lihat ${MONTHS[m]}", Modifier.fillMaxWidth(), enabled = !fut) {
+            CButton(if (fut) "Bulan ini belum tiba" else "Lihat ${MONTHS[m]}", Modifier.fillMaxWidth(), enabled = !fut) {
                 onApply(monthStartOf(year, m))
                 onDismiss()
             }
@@ -176,21 +175,21 @@ fun PeriodSheet(
 @Composable
 private fun MonthCard(month: Int, year: Int, start: Long, sum: MonthSum, future: Boolean, label: String?, modifier: Modifier) {
     Column(
-        modifier.fillMaxSize().clip(RoundedCornerShape(30.dp)).background(CARD_TONES[month / 3])
-            .border(1.5.dp, K.c(0x142F2F2F, 0x14FFFFFF), RoundedCornerShape(30.dp)).padding(18.dp),
+        modifier.fillMaxSize().clip(RoundedCornerShape(30.dp)).background(K.Card)
+            .border(1.5.dp, K.Notch, RoundedCornerShape(30.dp)).padding(18.dp),
     ) {
         Row(verticalAlignment = Alignment.Top) {
             Column(Modifier.weight(1f)) {
                 Text(MONTHS[month].take(3), fontSize = 44.sp, fontWeight = FontWeight.ExtraBold, color = K.Ink, lineHeight = 44.sp, letterSpacing = (-1).sp)
                 Text(if (Cycle.day > 1) cycleRange(start) + " " + fmt(cycleEnd(start) - 1, "yyyy") else "${MONTHS[month]} $year", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = K.Ink2, modifier = Modifier.padding(top = 2.dp))
             }
-            Box(Modifier.size(58.dp).clip(CircleShape).background(K.Tile), contentAlignment = Alignment.Center) { CatIcon("history", 40.dp) }
+            Box(Modifier.size(58.dp).clip(CircleShape).background(K.Wash), contentAlignment = Alignment.Center) { CatIcon("history", 40.dp) }
         }
         Box(Modifier.height(30.dp).padding(top = 6.dp)) {
             if (label != null) {
                 Text(
-                    label, fontSize = 12.sp, fontWeight = FontWeight.ExtraBold, color = if (future) K.Muted else K.Green,
-                    modifier = Modifier.clip(RoundedCornerShape(50)).background(K.veil(0.70f)).padding(horizontal = 10.dp, vertical = 3.dp),
+                    label, fontSize = 12.sp, fontWeight = FontWeight.ExtraBold, color = if (future) K.Muted else K.Navy,
+                    modifier = Modifier.clip(RoundedCornerShape(50)).background(K.Field).padding(horizontal = 10.dp, vertical = 3.dp),
                 )
             }
         }
@@ -207,7 +206,7 @@ private fun MonthCard(month: Int, year: Int, start: Long, sum: MonthSum, future:
                 sum.daily.forEach { v ->
                     Box(
                         Modifier.weight(1f).fillMaxHeight((v.toFloat() / peak).coerceAtLeast(0.08f))
-                            .clip(RoundedCornerShape(2.dp)).background(if (v == peak) K.Green else K.Green.copy(alpha = 0.26f)),
+                            .clip(RoundedCornerShape(2.dp)).background(if (v == peak) K.Primary else K.Primary.copy(alpha = 0.26f)),
                     )
                 }
             }
@@ -217,7 +216,7 @@ private fun MonthCard(month: Int, year: Int, start: Long, sum: MonthSum, future:
 
 @Composable
 private fun SumBox(label: String, value: String, color: Color, modifier: Modifier) {
-    Column(modifier.clip(RoundedCornerShape(16.dp)).background(K.veil(0.62f)).padding(horizontal = 10.dp, vertical = 8.dp)) {
+    Column(modifier.clip(RoundedCornerShape(14.dp)).background(K.Field).padding(horizontal = 10.dp, vertical = 8.dp)) {
         Text(label, fontSize = 12.sp, fontWeight = FontWeight.Bold, color = K.Muted)
         Text(value.replace(" ", ""), fontSize = 15.sp, fontWeight = FontWeight.ExtraBold, color = color, maxLines = 1)
     }

@@ -4,6 +4,8 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -67,23 +69,25 @@ import id.catet.app.data.grouped
 import id.catet.app.data.startOfDay
 import id.catet.app.ui.Nav
 import id.catet.app.ui.R
+import id.catet.app.ui.components.CHero
 import id.catet.app.ui.components.CRoundButton
 import id.catet.app.ui.components.CTitle
 import id.catet.app.ui.components.CalendarCard
 import id.catet.app.ui.components.CatIcon
-import id.catet.app.ui.components.CreamButton
+import id.catet.app.ui.components.COutlineButton
 import id.catet.app.ui.components.FloatingCard
 import id.catet.app.ui.components.Money
 import id.catet.app.ui.components.Overlay
 import id.catet.app.ui.components.PeriodSheet
 import id.catet.app.ui.components.RecordDetailCard
 import id.catet.app.ui.components.RecordTimeline
-import id.catet.app.ui.components.RedButton
-import id.catet.app.ui.components.RedFirst
+import id.catet.app.ui.components.CButton
+import id.catet.app.ui.components.DialogTitle
 import id.catet.app.ui.components.accountIcon
 import id.catet.app.ui.components.pressable
+import id.catet.app.ui.components.screenBg
 import id.catet.app.ui.theme.K
-import id.catet.app.ui.theme.Outfit
+import id.catet.app.ui.theme.Nunito
 import java.util.Calendar
 
 private const val MAX_RESULTS = 200
@@ -143,7 +147,7 @@ fun SearchScreen(d: AppData, vm: AppViewModel, nav: Nav) {
     val extraCount = listOf(cats.isNotEmpty(), accs.isNotEmpty(), leds.isNotEmpty(), fromDay != null || toDay != null, minAmt != null || maxAmt != null).count { it }
     val ledgerNote = leds.singleOrNull()?.let { d.ledger(it) }?.let { " · Buku kas ${it.name}" } ?: ""
 
-    Column(Modifier.fillMaxSize().background(K.Bg)) {
+    Column(Modifier.fillMaxSize().screenBg(K.Sheet)) {
         Row(Modifier.fillMaxWidth().statusBarsPadding().padding(horizontal = 20.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
             CRoundButton(Icons.Rounded.ChevronLeft, "Kembali", { nav.back() }, size = 46.dp)
             Spacer(Modifier.weight(1f))
@@ -153,20 +157,41 @@ fun SearchScreen(d: AppData, vm: AppViewModel, nav: Nav) {
         Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState())) {
             CTitle("Riwayat", Modifier.padding(start = 20.dp, end = 20.dp, top = 8.dp), subtitle = "${results.size} catatan$ledgerNote")
             Spacer(Modifier.height(14.dp))
+            CHero(Modifier.padding(horizontal = 20.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        Text("Masuk", fontSize = 14.5.sp, fontWeight = FontWeight.Medium, color = Color.White.copy(alpha = .92f))
+                        Money(income, 22.sp, color = Color.White)
+                    }
+                    Box(Modifier.width(1.dp).height(36.dp).background(Color.White.copy(alpha = .35f)))
+                    Column(Modifier.weight(1f).padding(start = 18.dp)) {
+                        Text("Keluar", fontSize = 14.5.sp, fontWeight = FontWeight.Medium, color = Color.White.copy(alpha = .92f))
+                        Money(spent, 22.sp, color = Color.White)
+                    }
+                }
+            }
+            Spacer(Modifier.height(14.dp))
+            // inline field (not CField): keeps the keyboard's Search action and the clear button
+            val searchSource = remember { MutableInteractionSource() }
+            val searchFocused by searchSource.collectIsFocusedAsState()
+            val searchShape = RoundedCornerShape(15.dp)
             Row(
-                Modifier.padding(horizontal = 20.dp).fillMaxWidth().height(50.dp).clip(RoundedCornerShape(25.dp)).background(K.Card).padding(start = 16.dp, end = 8.dp),
+                Modifier.padding(horizontal = 20.dp).fillMaxWidth().height(52.dp).clip(searchShape).background(K.Field)
+                    .border(if (searchFocused) 1.6.dp else 1.dp, if (searchFocused) K.Primary else K.FieldLine, searchShape)
+                    .padding(start = 14.dp, end = 8.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Icon(Icons.Rounded.Search, null, tint = K.Ink, modifier = Modifier.size(22.dp))
+                Icon(Icons.Rounded.Search, null, tint = K.Muted, modifier = Modifier.size(20.dp))
                 Spacer(Modifier.width(10.dp))
                 Box(Modifier.weight(1f), contentAlignment = Alignment.CenterStart) {
-                    if (query.isEmpty()) Text("Cari nama, catatan, atau nominal", fontSize = 15.sp, fontWeight = FontWeight.Medium, color = K.Muted, maxLines = 1)
+                    if (query.isEmpty()) Text("Cari nama, keterangan, atau nominal", fontSize = 15.sp, fontWeight = FontWeight.Normal, color = K.Muted, maxLines = 1)
                     BasicTextField(
                         value = query, onValueChange = { query = it }, singleLine = true,
-                        textStyle = TextStyle(fontFamily = Outfit, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = K.Ink),
-                        cursorBrush = SolidColor(K.Green),
+                        textStyle = TextStyle(fontFamily = Nunito, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = K.Ink),
+                        cursorBrush = SolidColor(K.Primary),
                         keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
                         keyboardActions = KeyboardActions(onSearch = { hideKeyboard() }),
+                        interactionSource = searchSource,
                         modifier = Modifier.fillMaxWidth(),
                     )
                 }
@@ -208,22 +233,6 @@ fun SearchScreen(d: AppData, vm: AppViewModel, nav: Nav) {
                         OptionChip(maxAmt?.let { "≤ ${it.grouped()}" } ?: "≤ …", maxAmt != null, { amountEdit = "max" },
                             onClear = maxAmt?.let { { maxAmt = null } })
                     }
-                }
-            }
-
-            Spacer(Modifier.height(14.dp))
-            Row(
-                Modifier.padding(horizontal = 20.dp).fillMaxWidth().clip(RoundedCornerShape(22.dp)).background(K.Yellow).padding(horizontal = 20.dp, vertical = 14.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Column(Modifier.weight(1f)) {
-                    Text("Masuk", fontSize = 13.5.sp, fontWeight = FontWeight.Medium, color = K.Muted)
-                    Money(income, 20.sp, color = K.Ink)
-                }
-                Box(Modifier.width(1.dp).height(36.dp).background(K.YellowLine))
-                Column(Modifier.weight(1f).padding(start = 20.dp)) {
-                    Text("Keluar", fontSize = 13.5.sp, fontWeight = FontWeight.Medium, color = K.Muted)
-                    Money(spent, 20.sp, color = K.Ink)
                 }
             }
 
@@ -319,15 +328,15 @@ private fun FilterRow(label: String, content: @Composable () -> Unit) {
 }
 
 /**
- * Pill chip: cream (or outlined) when off, green when on, with an optional two-tone icon.
+ * Filter chip: white (or outlined) when off, blue when on, with an optional two-tone icon.
  * [onClear] adds a small × to reset it.
  */
 @Composable
 private fun OptionChip(label: String, selected: Boolean, onClick: () -> Unit, icon: String? = null, outlined: Boolean = false, onClear: (() -> Unit)? = null) {
-    val fg = if (selected) K.OnGreen else K.Ink
+    val fg = if (selected) K.OnPrimary else K.Ink
     val shape = RoundedCornerShape(18.dp)
     Row(
-        Modifier.height(36.dp).clip(shape).background(if (selected) K.Green else if (outlined) K.Sheet else K.Card)
+        Modifier.height(36.dp).clip(shape).background(if (selected) K.Primary else if (outlined) K.Sheet else K.Card)
             .let { if (outlined && !selected) it.border(1.5.dp, K.Notch, shape) else it }
             .pressable(onClick)
             .padding(start = if (icon != null) 8.dp else 14.dp, end = if (onClear != null) 8.dp else 14.dp),
@@ -351,32 +360,35 @@ private fun AmountCard(title: String, initial: Long?, onDismiss: () -> Unit, onC
     var text by remember { mutableStateOf(initial?.toString() ?: "") }
     val focusRequester = remember { FocusRequester() }
     LaunchedEffect(Unit) { focusRequester.requestFocus() }
+    // inline field (not CField): keeps the focus request and the keyboard's Done action, with the CField look
+    val source = remember { MutableInteractionSource() }
+    val focused by source.collectIsFocusedAsState()
+    val shape = RoundedCornerShape(15.dp)
     Overlay(onDismiss) {
         FloatingCard(Modifier.imePadding()) {
-            RedFirst(title, 20.sp)
+            DialogTitle(title, 20.sp)
             Spacer(Modifier.height(16.dp))
             Box(
-                Modifier.fillMaxWidth().height(56.dp).clip(RoundedCornerShape(18.dp)).background(K.Field).padding(horizontal = 16.dp),
+                Modifier.fillMaxWidth().height(60.dp).clip(shape).background(K.Field)
+                    .border(if (focused) 1.6.dp else 1.dp, if (focused) K.Primary else K.FieldLine, shape).padding(horizontal = 14.dp),
                 contentAlignment = Alignment.CenterStart,
             ) {
                 if (text.isEmpty()) Text("0", fontSize = 24.sp, fontWeight = FontWeight.Bold, color = K.Muted)
                 BasicTextField(
                     value = text, onValueChange = { s -> text = s.filter { it.isDigit() }.take(13) }, singleLine = true,
-                    textStyle = TextStyle(fontFamily = Outfit, fontSize = 24.sp, fontWeight = FontWeight.Bold, color = K.Ink),
-                    cursorBrush = SolidColor(K.Green),
+                    textStyle = TextStyle(fontFamily = Nunito, fontSize = 24.sp, fontWeight = FontWeight.Bold, color = K.Ink),
+                    cursorBrush = SolidColor(K.Primary),
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Done),
                     keyboardActions = KeyboardActions(onDone = { onConfirm(text.toLongOrNull()) }),
+                    visualTransformation = MoneyDigits,
+                    interactionSource = source,
                     modifier = Modifier.fillMaxWidth().focusRequester(focusRequester),
                 )
             }
-            text.toLongOrNull()?.let {
-                Spacer(Modifier.height(8.dp))
-                Text(it.grouped(), fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = K.Ink2, modifier = Modifier.padding(start = 4.dp))
-            }
             Spacer(Modifier.height(16.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                CreamButton("Hapus", Modifier.weight(1f)) { onConfirm(null) }
-                RedButton("Pilih", Modifier.weight(1f)) { onConfirm(text.toLongOrNull()) }
+                COutlineButton("Hapus", Modifier.weight(1f)) { onConfirm(null) }
+                CButton("Pilih", Modifier.weight(1f)) { onConfirm(text.toLongOrNull()) }
             }
         }
     }

@@ -1,45 +1,22 @@
 package id.catet.app.ui.components
 
-
-import androidx.compose.material.icons.rounded.Schedule
-
-import androidx.compose.ui.draw.drawBehind
-
-import android.view.HapticFeedbackConstants
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.asPaddingValues
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.imePadding
-import androidx.compose.foundation.layout.navigationBarsPadding
-import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.navigationBars
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.ChevronLeft
 import androidx.compose.material.icons.rounded.ChevronRight
+import androidx.compose.material.icons.rounded.Schedule
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -52,305 +29,25 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.CornerRadius
-import androidx.compose.ui.geometry.Rect
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.layout.Layout
-import androidx.compose.ui.layout.boundsInWindow
-import androidx.compose.ui.layout.onGloballyPositioned
-import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.LocalView
-import androidx.compose.ui.text.SpanStyle
-import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.text.withStyle
-import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import id.catet.app.data.Prefs
 import id.catet.app.data.fmt
 import id.catet.app.ui.theme.K
-import id.catet.app.ui.theme.Tone
 import java.util.Calendar
 
 /*
- * catet's "sticker book" building blocks, modelled on Meow-style bookkeeping apps:
- * cream canvas, rounded sheets, tinted pills with saturated icon tiles, berry-red selection,
- * heavy rounded type, floating cards over a warm scrim. Every screen should be built from these.
+ * Date pickers: [CalendarCard] (one day, optionally with a time) and [PeriodCard] (week, month, year or a range).
  */
-
-// ---------------------------------------------------------------- basics
-
-/** Pill segmented control: neutral track, the selected option sits on a lighter chip. */
-@Composable
-fun MeowSegmented(options: List<String>, selected: Int, onSelect: (Int) -> Unit, modifier: Modifier = Modifier, fill: Boolean = false, fontSize: androidx.compose.ui.unit.TextUnit = 15.sp) {
-    Row(modifier.clip(RoundedCornerShape(16.dp)).background(K.Field).padding(4.dp), verticalAlignment = Alignment.CenterVertically) {
-        options.forEachIndexed { i, label ->
-            val on = i == selected
-            Box(
-                (if (fill) Modifier.weight(1f) else Modifier).height(36.dp).clip(RoundedCornerShape(12.dp))
-                    .background(if (on) K.Green else Color.Transparent).pressable { onSelect(i) }.padding(horizontal = if (fontSize.value < 15f) 10.dp else 12.dp),
-                contentAlignment = Alignment.Center,
-            ) { Text(label, fontSize = fontSize, fontWeight = FontWeight.SemiBold, color = if (on) K.OnGreen else K.Ink2, maxLines = 1, softWrap = false) }
-        }
-    }
-}
-
-/** A sticker icon on a rounded tile in the tone's saturated color (or neutral when colorful icons are off). */
-@Composable
-fun IconTile(icon: String, tone: Tone, size: Dp = 52.dp, modifier: Modifier = Modifier, colorful: Boolean = true) {
-    Box(
-        modifier.size(size).clip(RoundedCornerShape(size * 0.34f)).background(if (colorful) tone.base else K.Card),
-        contentAlignment = Alignment.Center,
-    ) { CatIcon(icon, size * 0.68f) }
-}
-
-/** Shortcut in the sheet's top row: sticker on a neutral tile, bold label under it. */
-@Composable
-fun Shortcut(icon: String, label: String, modifier: Modifier = Modifier, onClick: () -> Unit) {
-    Column(modifier.width(66.dp).pressable(onClick), horizontalAlignment = Alignment.CenterHorizontally) {
-        CatIcon(icon, 44.dp)
-        Spacer(Modifier.height(5.dp))
-        Text(label, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = K.Ink, maxLines = 1)
-    }
-}
-
-/** Primary (berry red) and secondary (cream) buttons used in forms and dialogs. */
-@Composable
-fun RedButton(label: String, modifier: Modifier = Modifier, enabled: Boolean = true, onClick: () -> Unit) {
-    val shape = RoundedCornerShape(16.dp)
-    Box(
-        modifier.height(50.dp).clip(shape).background(if (enabled) K.Green else K.RedTrack)
-            .let { if (enabled) it.pressable(onClick) else it },
-        contentAlignment = Alignment.Center,
-    ) { Text(label, fontSize = 15.sp, fontWeight = FontWeight.Bold, color = K.OnGreen, maxLines = 1) }
-}
-
-@Composable
-fun CreamButton(label: String, modifier: Modifier = Modifier, onClick: () -> Unit) {
-    Box(modifier.height(50.dp).clip(RoundedCornerShape(16.dp)).background(K.Card).border(1.6.dp, K.Navy, RoundedCornerShape(16.dp)).pressable(onClick), contentAlignment = Alignment.Center) {
-        Text(label, fontSize = 15.sp, fontWeight = FontWeight.Bold, color = K.Navy, maxLines = 1)
-    }
-}
-
-/** Custom switch: berry thumb on a blush track when on, ink thumb on a sand track when off. */
-@Composable
-fun MeowToggle(checked: Boolean, onChange: (Boolean) -> Unit) {
-    Box(
-        Modifier.width(52.dp).height(32.dp).clickable(remember { MutableInteractionSource() }, null) { onChange(!checked) },
-        contentAlignment = Alignment.CenterStart,
-    ) {
-        Box(Modifier.fillMaxWidth().height(30.dp).clip(RoundedCornerShape(15.dp)).background(if (checked) K.Green else K.Notch))
-        Box(Modifier.offset(x = if (checked) 25.dp else 3.dp).size(24.dp).clip(CircleShape).background(Color.White))
-    }
-}
-
-/** Form row inside a grouped card: glyph tile, label, value and a chevron. */
-@Composable
-fun FormRow(icon: ImageVector, label: String, value: String, onClick: () -> Unit, valueColor: Color = K.Ink, divider: Boolean = true, leading: (@Composable () -> Unit)? = null) {
-    Column(Modifier.fillMaxWidth().clickable(onClick = onClick)) {
-        Row(Modifier.fillMaxWidth().padding(vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-            if (leading != null) leading() else Box(Modifier.size(44.dp).clip(RoundedCornerShape(14.dp)).background(K.Field), contentAlignment = Alignment.Center) {
-                Icon(icon, null, tint = K.Ink, modifier = Modifier.size(24.dp))
-            }
-            Spacer(Modifier.width(14.dp))
-            Text(label, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = K.Ink, modifier = Modifier.weight(1f))
-            Text(value, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = valueColor, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.widthIn(max = 190.dp), textAlign = androidx.compose.ui.text.style.TextAlign.End)
-            Icon(Icons.Rounded.ChevronRight, null, tint = K.Ink, modifier = Modifier.size(26.dp))
-        }
-        if (divider) Box(Modifier.padding(start = 58.dp).fillMaxWidth().height(1.dp).background(K.Line))
-    }
-}
-
-/** Floating action button: rounded square in berry red (or a tone), white glyph. */
-@Composable
-fun MeowFab(icon: ImageVector, label: String, onClick: () -> Unit, modifier: Modifier = Modifier, bg: Color = K.Red, size: Dp = 56.dp) {
-    Box(
-        modifier.size(size).shadow(8.dp, CircleShape, spotColor = bg.copy(alpha = .5f)).clip(CircleShape).background(bg).pressable(onClick),
-        contentAlignment = Alignment.Center,
-    ) { Icon(icon, label, tint = K.OnGreen, modifier = Modifier.size(size * 0.5f)) }
-}
-
-/** Haptic tick for keypads and toggles (respects the "Getar keyboard" preference). */
-@Composable
-fun rememberTick(): () -> Unit {
-    val view = LocalView.current
-    return remember(view) { { if (Prefs.haptics) view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP) } }
-}
-
-// ---------------------------------------------------------------- overlays
-
-/**
- * Overlays are drawn by [OverlayHostView] on top of the whole app, inside the app's own window:
- * the scrim reaches under the status and navigation bars, and there is no system dialog animation.
- */
-class OverlayHost { internal val layers = androidx.compose.runtime.mutableStateListOf<OverlayLayer>() }
-class OverlayLayer { internal var content: @Composable () -> Unit by mutableStateOf({}) }
-val LocalOverlayHost = androidx.compose.runtime.staticCompositionLocalOf<OverlayHost?> { null }
-
-/** Place once, as the last child of the app's root box. */
-@Composable
-fun OverlayHostView(host: OverlayHost) {
-    host.layers.forEach { layer -> androidx.compose.runtime.key(layer) { layer.content() } }
-}
-
-@Composable
-private fun InAppLayer(content: @Composable () -> Unit) {
-    val host = LocalOverlayHost.current ?: run { content(); return }
-    val layer = remember { OverlayLayer() }
-    androidx.compose.runtime.SideEffect { layer.content = content }
-    androidx.compose.runtime.DisposableEffect(host) {
-        host.layers.add(layer)
-        onDispose { host.layers.remove(layer) }
-    }
-}
-
-/**
- * Full-screen overlay with a warm scrim. Content is placed at the bottom (sheets, cards) unless
- * [center] is set. Back and tapping the scrim call [onDismiss].
- */
-@Composable
-fun Overlay(onDismiss: () -> Unit, center: Boolean = false, content: @Composable BoxScope.() -> Unit) {
-    InAppLayer {
-        androidx.activity.compose.BackHandler(onBack = onDismiss)
-        Box(Modifier.fillMaxSize()) {
-            Box(Modifier.fillMaxSize().background(K.Scrim).clickable(remember { MutableInteractionSource() }, null, onClick = onDismiss))
-            Box(
-                Modifier.fillMaxSize().imePadding().let { if (center) it.statusBarsPadding().navigationBarsPadding().padding(16.dp) else it.statusBarsPadding() },
-                contentAlignment = if (center) Alignment.Center else Alignment.BottomCenter, content = content,
-            )
-        }
-    }
-}
-
-/** Bottom sheet card used inside [Overlay]: rounded top, little notch, cream background. */
-@Composable
-fun SheetCard(modifier: Modifier = Modifier, scroll: Boolean = true, content: @Composable ColumnScope.() -> Unit) {
-    val navBottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
-    Box(
-        modifier.widthIn(max = 640.dp).fillMaxWidth().heightIn(max = 720.dp).clip(RoundedCornerShape(topStart = 40.dp, topEnd = 40.dp)).background(K.Bg)
-            .clickable(remember { MutableInteractionSource() }, null) {}.padding(start = 12.dp, end = 12.dp, top = 12.dp, bottom = 12.dp + navBottom),
-    ) {
-        Column(
-            Modifier.fillMaxWidth().clip(RoundedCornerShape(32.dp)).background(K.Sheet).let { if (scroll) it.verticalScroll(rememberScrollState()) else it }
-                .padding(horizontal = 18.dp, vertical = 20.dp),
-            content = content,
-        )
-        Notch(Modifier.align(Alignment.TopCenter).offset(y = (-12).dp))
-    }
-}
-
-/** The small tab on the top edge of sheets. */
-@Composable
-fun Notch(modifier: Modifier = Modifier) {
-    Box(modifier.width(84.dp).height(14.dp).clip(RoundedCornerShape(bottomStart = 10.dp, bottomEnd = 10.dp)).background(K.Notch))
-}
-
-/** Floating card (detail, small dialogs): cream with a sand ring, floating above the bottom edge. */
-@Composable
-fun FloatingCard(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
-    val navBottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
-    Column(
-        modifier.padding(start = 16.dp, end = 16.dp, bottom = 28.dp + navBottom).widthIn(max = 560.dp).fillMaxWidth()
-            .clip(RoundedCornerShape(36.dp)).background(K.Sheet).border(7.dp, K.Notch, RoundedCornerShape(36.dp))
-            .clickable(remember { MutableInteractionSource() }, null) {}.padding(horizontal = 22.dp, vertical = 22.dp),
-        content = content,
-    )
-}
-
-/** One option in a pill menu: tinted pill with icon tile; the selected one turns berry red with a check. */
-@Composable
-fun PillOption(label: String, tone: Tone, selected: Boolean, onClick: () -> Unit, icon: String? = null, sub: String? = null, glyph: ImageVector? = null) {
-    Row(
-        Modifier.fillMaxWidth().height(if (sub != null) 58.dp else 52.dp).clip(RoundedCornerShape(16.dp))
-            .background(if (selected) K.Sun else Color.Transparent).pressable(onClick).padding(start = 8.dp, end = 12.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        when {
-            icon != null -> Box(Modifier.size(36.dp).clip(CircleShape).background(K.Notch), contentAlignment = Alignment.Center) { CatIcon(icon, 24.dp) }
-            glyph != null -> Box(Modifier.size(36.dp).clip(CircleShape).background(K.Field), contentAlignment = Alignment.Center) { Icon(glyph, null, tint = K.Green, modifier = Modifier.size(20.dp)) }
-            else -> Spacer(Modifier.width(6.dp))
-        }
-        Spacer(Modifier.width(10.dp))
-        Column(Modifier.weight(1f)) {
-            Text(label, fontSize = 15.sp, fontWeight = FontWeight.Bold, color = if (glyph != null) K.Green else K.Ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            if (sub != null) Text(sub, fontSize = 12.5.sp, fontWeight = FontWeight.Medium, color = K.Muted, maxLines = 1)
-        }
-        if (selected) Icon(Icons.Rounded.Check, null, tint = K.Green, modifier = Modifier.size(22.dp))
-    }
-}
-
-/**
- * Pill menu that floats next to [anchor] (window bounds of the tapped element) over a warm scrim.
- * Build options with [PillOption]. A [title] gets its first letter in red.
- */
-@Composable
-fun PillMenu(anchor: Rect?, onDismiss: () -> Unit, width: Dp = 236.dp, title: String? = null, content: @Composable ColumnScope.() -> Unit) {
-    InAppLayer {
-        androidx.activity.compose.BackHandler(onBack = onDismiss)
-        val density = LocalDensity.current
-        val marginPx = with(density) { 12.dp.roundToPx() }
-        Box(Modifier.fillMaxSize()) {
-            Box(Modifier.fillMaxSize().background(K.Scrim).clickable(remember { MutableInteractionSource() }, null, onClick = onDismiss))
-            Layout(content = {
-                Column(
-                    Modifier.width(width).heightIn(max = 520.dp).clip(RoundedCornerShape(22.dp)).background(K.Sheet)
-                        .clickable(remember { MutableInteractionSource() }, null) {}
-                        .verticalScroll(rememberScrollState()).padding(12.dp),
-                    verticalArrangement = Arrangement.spacedBy(10.dp),
-                ) {
-                    if (title != null) { Box(Modifier.padding(start = 8.dp, top = 6.dp, bottom = 2.dp)) { RedFirst(title, 17.sp) } }
-                    content()
-                }
-            }) { measurables, constraints ->
-                val p = measurables.first().measure(constraints.copy(minWidth = 0, minHeight = 0))
-                val w = constraints.maxWidth; val h = constraints.maxHeight
-                val a = anchor ?: Rect(w / 2f, h / 2f, w / 2f, h / 2f)
-                // Horizontally: start at the anchor's left edge when it sits on the left half, else end at its right edge.
-                val x = (if (a.center.x < w / 2f) a.left.toInt() else a.right.toInt() - p.width).coerceIn(marginPx, (w - p.width - marginPx).coerceAtLeast(marginPx))
-                // Vertically: below the anchor if it fits, otherwise above it, otherwise centered.
-                val below = a.bottom.toInt() + marginPx
-                val above = a.top.toInt() - marginPx - p.height
-                val y = when {
-                    below + p.height <= h - marginPx -> below
-                    above >= marginPx -> above
-                    else -> ((h - p.height) / 2).coerceAtLeast(marginPx)
-                }
-                layout(w, h) { p.place(IntOffset(x, y)) }
-            }
-        }
-    }
-}
-
-/** Text whose first letter is berry red (section and dialog titles). */
-@Composable
-fun RedFirst(text: String, size: androidx.compose.ui.unit.TextUnit = 20.sp, modifier: Modifier = Modifier) {
-    Text(
-        buildAnnotatedString { withStyle(SpanStyle(color = K.Red)) { append(text.take(1)) }; append(text.drop(1)) },
-        fontSize = size, fontWeight = FontWeight.Bold, color = K.Ink, modifier = modifier,
-    )
-}
-
-/** Remembers the window bounds of an element so a [PillMenu] can float next to it. */
-class Anchor { var rect by mutableStateOf<Rect?>(null) }
-
-@Composable
-fun rememberAnchor() = remember { Anchor() }
-
-fun Modifier.anchor(a: Anchor): Modifier = onGloballyPositioned { a.rect = it.boundsInWindow() }
-
-// ---------------------------------------------------------------- pickers
 
 private val WEEKDAYS = listOf("Sen", "Sel", "Rab", "Kam", "Jum", "Sab", "Min")
 private val MONTHS = listOf("Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul", "Agu", "Sep", "Okt", "Nov", "Des")
 
 /**
  * "Pilih tanggal" sheet, styled like the spending calendar: quick chips (Hari ini / Kemarin / 2 hari lalu),
- * a cream month card where each day is tinted by that day's spending (when [d] is given), days of the
+ * a white month card where each day is tinted by that day's spending (when [d] is given), days of the
  * previous/next month drawn with a dashed border (tap one to jump there), then the time chip, Batal and "Pilih d MMM".
  */
 @Composable
@@ -385,10 +82,10 @@ fun CalendarCard(initial: Long, onDismiss: () -> Unit, withTime: Boolean = true,
                     val day = todayStart - back * dayMs
                     val on = sameDay(picked, day)
                     Box(
-                        Modifier.height(34.dp).clip(RoundedCornerShape(17.dp)).background(if (on) K.Green else K.Field)
+                        Modifier.height(34.dp).clip(RoundedCornerShape(17.dp)).background(if (on) K.Primary else K.Field)
                             .pressable { picked = onDay(day); shown = day }.padding(horizontal = 14.dp),
                         contentAlignment = Alignment.Center,
-                    ) { Text(label, fontSize = 13.sp, fontWeight = FontWeight.ExtraBold, color = if (on) K.OnGreen else K.Ink2) }
+                    ) { Text(label, fontSize = 13.sp, fontWeight = FontWeight.ExtraBold, color = if (on) K.OnPrimary else K.Ink2) }
                 }
             }
 
@@ -434,9 +131,9 @@ fun CalendarCard(initial: Long, onDismiss: () -> Unit, withTime: Boolean = true,
                                 Modifier.weight(1f).height(38.dp).let { m ->
                                     when {
                                         !inMonth -> m.drawBehind {
-                                            drawRoundRect(K.YellowLine, cornerRadius = androidx.compose.ui.geometry.CornerRadius(11.dp.toPx()), style = androidx.compose.ui.graphics.drawscope.Stroke(1.4.dp.toPx(), pathEffect = dash))
+                                            drawRoundRect(K.PrimaryTrack, cornerRadius = androidx.compose.ui.geometry.CornerRadius(11.dp.toPx()), style = androidx.compose.ui.graphics.drawscope.Stroke(1.4.dp.toPx(), pathEffect = dash))
                                         }
-                                        future -> m.clip(shape).background(K.Tile)
+                                        future -> m.clip(shape).background(K.Field)
                                         else -> m.clip(shape).background(K.Heat[level])
                                     }
                                 }.let { m -> if (on) m.border(2.5.dp, K.Ink, shape) else m }
@@ -445,7 +142,7 @@ fun CalendarCard(initial: Long, onDismiss: () -> Unit, withTime: Boolean = true,
                             ) {
                                 Text(
                                     "$dayNum", fontSize = 13.5.sp, fontWeight = if (inMonth) FontWeight.ExtraBold else FontWeight.Bold,
-                                    color = when { !inMonth || future -> K.Muted.copy(alpha = 0.6f); level >= 3 -> K.OnGreen; else -> K.Ink },
+                                    color = when { !inMonth || future -> K.Muted.copy(alpha = 0.6f); level >= 3 -> K.OnPrimary; else -> K.Ink },
                                 )
                             }
                         }
@@ -456,7 +153,7 @@ fun CalendarCard(initial: Long, onDismiss: () -> Unit, withTime: Boolean = true,
                     K.Heat.forEach { Box(Modifier.padding(start = 4.dp).size(16.dp, 9.dp).clip(RoundedCornerShape(3.dp)).background(it)) }
                     Text("Banyak", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = K.Muted, modifier = Modifier.padding(start = 4.dp).weight(1f))
                     Box(Modifier.size(16.dp, 11.dp).drawBehind {
-                        drawRoundRect(K.YellowLine, cornerRadius = androidx.compose.ui.geometry.CornerRadius(3.dp.toPx()), style = androidx.compose.ui.graphics.drawscope.Stroke(1.4.dp.toPx(), pathEffect = dash))
+                        drawRoundRect(K.PrimaryTrack, cornerRadius = androidx.compose.ui.geometry.CornerRadius(3.dp.toPx()), style = androidx.compose.ui.graphics.drawscope.Stroke(1.4.dp.toPx(), pathEffect = dash))
                     })
                     Text(" bulan lain", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = K.Muted)
                 }
@@ -465,16 +162,16 @@ fun CalendarCard(initial: Long, onDismiss: () -> Unit, withTime: Boolean = true,
             Row(Modifier.fillMaxWidth().padding(top = 14.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 if (withTime) {
                     Row(
-                        Modifier.height(50.dp).clip(RoundedCornerShape(16.dp)).background(K.SageCard).pressable { showTimePicker = true }.padding(horizontal = 12.dp),
+                        Modifier.height(50.dp).clip(RoundedCornerShape(16.dp)).background(K.Field).pressable { showTimePicker = true }.padding(horizontal = 12.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        Icon(Icons.Rounded.Schedule, "Ubah jam", tint = K.Green, modifier = Modifier.size(18.dp))
+                        Icon(Icons.Rounded.Schedule, "Ubah jam", tint = K.Primary, modifier = Modifier.size(18.dp))
                         Spacer(Modifier.width(5.dp))
                         Text(fmt(picked, "HH.mm"), fontSize = 15.sp, fontWeight = FontWeight.ExtraBold, color = K.Navy)
                     }
                 }
-                CreamButton("Batal", Modifier.weight(1f), onClick = onDismiss)
-                RedButton("Pilih " + fmt(picked, "d MMM"), Modifier.weight(1.2f)) { onConfirm(picked) }
+                COutlineButton("Batal", Modifier.weight(1f), onClick = onDismiss)
+                CButton("Pilih " + fmt(picked, "d MMM"), Modifier.weight(1.2f)) { onConfirm(picked) }
             }
         }
     }
@@ -527,16 +224,16 @@ fun PeriodCard(mode: String, anchor: Long, onDismiss: () -> Unit, rangeEnd: Long
         Box(
             modifier.height(40.dp).let { mm ->
                 if (dim && !on) mm.drawBehind {
-                    drawRoundRect(K.YellowLine, cornerRadius = androidx.compose.ui.geometry.CornerRadius(13.dp.toPx()), style = androidx.compose.ui.graphics.drawscope.Stroke(1.4.dp.toPx(), pathEffect = androidx.compose.ui.graphics.PathEffect.dashPathEffect(floatArrayOf(4.dp.toPx(), 4.dp.toPx()))))
-                } else mm.clip(RoundedCornerShape(13.dp)).background(if (on) K.Green else K.Tile)
+                    drawRoundRect(K.PrimaryTrack, cornerRadius = androidx.compose.ui.geometry.CornerRadius(13.dp.toPx()), style = androidx.compose.ui.graphics.drawscope.Stroke(1.4.dp.toPx(), pathEffect = androidx.compose.ui.graphics.PathEffect.dashPathEffect(floatArrayOf(4.dp.toPx(), 4.dp.toPx()))))
+                } else mm.clip(RoundedCornerShape(13.dp)).background(if (on) K.Primary else K.Field)
             }.clip(RoundedCornerShape(13.dp)).pressable(onClick),
             contentAlignment = Alignment.Center,
-        ) { Text(label, fontSize = 13.5.sp, fontWeight = FontWeight.ExtraBold, color = if (on) K.OnGreen else if (dim) K.Muted.copy(alpha = 0.7f) else K.Ink2, maxLines = 1) }
+        ) { Text(label, fontSize = 13.5.sp, fontWeight = FontWeight.ExtraBold, color = if (on) K.OnPrimary else if (dim) K.Muted.copy(alpha = 0.7f) else K.Ink2, maxLines = 1) }
     }
 
     @Composable
     fun DateTile(label: String, time: Long, modifier: Modifier, onClick: () -> Unit) {
-        Column(modifier.clip(RoundedCornerShape(16.dp)).background(K.Tile).pressable(onClick).padding(horizontal = 12.dp, vertical = 9.dp)) {
+        Column(modifier.clip(RoundedCornerShape(16.dp)).background(K.Field).pressable(onClick).padding(horizontal = 12.dp, vertical = 9.dp)) {
             Text(label, fontSize = 13.sp, fontWeight = FontWeight.Bold, color = K.Muted)
             Text(fmt(time, "d MMM yyyy"), fontSize = 15.sp, fontWeight = FontWeight.ExtraBold, color = K.Ink, maxLines = 1)
         }
@@ -546,7 +243,7 @@ fun PeriodCard(mode: String, anchor: Long, onDismiss: () -> Unit, rangeEnd: Long
     Overlay(onDismiss) {
         CatetSheet {
             SheetHeader("Periode laporan", onDismiss, size = 21)
-            MeowSegmented(
+            CSegmented(
                 listOf("Minggu", "Bulan", "Tahun", "Rentang"), modes.indexOf(m),
                 { m = modes[it] }, Modifier.padding(top = 14.dp).fillMaxWidth(), fill = true, fontSize = 14.sp,
             )
@@ -618,8 +315,8 @@ fun PeriodCard(mode: String, anchor: Long, onDismiss: () -> Unit, rangeEnd: Long
                 else -> "Lihat ${full[month]} $year"
             }
             Row(Modifier.fillMaxWidth().padding(top = 16.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                CreamButton("Batal", Modifier.weight(1f), onClick = onDismiss)
-                RedButton(label, Modifier.weight(1.6f)) {
+                COutlineButton("Batal", Modifier.weight(1f), onClick = onDismiss)
+                CButton(label, Modifier.weight(1.6f)) {
                     if (m == "range") {
                         onConfirm(m, rFrom, rLast + dayMs)
                     } else {

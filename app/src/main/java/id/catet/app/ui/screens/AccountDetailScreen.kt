@@ -1,10 +1,7 @@
 package id.catet.app.ui.screens
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -39,7 +36,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import id.catet.app.data.Account
@@ -51,21 +47,24 @@ import id.catet.app.data.periodRange
 import id.catet.app.data.rupiah
 import id.catet.app.ui.Nav
 import id.catet.app.ui.R
-import id.catet.app.ui.components.CCard
+import id.catet.app.ui.components.CHero
+import id.catet.app.ui.components.CNote
+import id.catet.app.ui.components.CSection
+import id.catet.app.ui.components.HeroBox
 import id.catet.app.ui.components.CChip
 import id.catet.app.ui.components.CRoundButton
 import id.catet.app.ui.components.CTitle
-import id.catet.app.ui.components.CreamButton
-import id.catet.app.ui.components.DangerOutlineButton
+import id.catet.app.ui.components.COutlineButton
+import id.catet.app.ui.components.CDangerButton
 import id.catet.app.ui.components.FloatingCard
-import id.catet.app.ui.components.MeowSegmented
+import id.catet.app.ui.components.CSegmented
 import id.catet.app.ui.components.Money
 import id.catet.app.ui.components.Overlay
-import id.catet.app.ui.components.PillMenu
-import id.catet.app.ui.components.PillOption
+import id.catet.app.ui.components.CDropdown
+import id.catet.app.ui.components.DropdownItem
 import id.catet.app.ui.components.RecordDetailCard
 import id.catet.app.ui.components.RecordTimeline
-import id.catet.app.ui.components.RedButton
+import id.catet.app.ui.components.CButton
 import id.catet.app.ui.components.anchor
 import id.catet.app.ui.components.pressable
 import id.catet.app.ui.components.rememberAnchor
@@ -90,7 +89,7 @@ private fun typeLabel(a: Account): String = when (a.type) {
 }
 
 /**
- * Account detail (R89): round back button, account name + type, yellow balance card with this month's
+ * Account detail: round back button, account name + type, blue balance hero card with this month's
  * Masuk | Keluar, Ubah / Transfer chips, the account chart, then its records (or transfers) as a timeline.
  * The "⋯" menu keeps Ubah and Hapus (only without records).
  */
@@ -142,29 +141,28 @@ fun AccountDetailScreen(d: AppData, vm: AppViewModel, nav: Nav, id: Long) {
         Spacer(Modifier.height(14.dp))
 
         // balance
-        CCard(K.Yellow, radius = 28.dp, padding = PaddingValues(horizontal = 20.dp, vertical = 18.dp)) {
+        CHero {
             Row(
                 Modifier.clip(RoundedCornerShape(10.dp)).pressable { Prefs.hideAmounts = !hidden },
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Text("Saldo", fontSize = 16.sp, fontWeight = FontWeight.SemiBold, color = K.Ink2)
+                Text("Saldo", fontSize = 14.5.sp, fontWeight = FontWeight.Medium, color = Color.White.copy(alpha = .92f))
                 Spacer(Modifier.width(7.dp))
                 Icon(
                     if (hidden) Icons.Rounded.VisibilityOff else Icons.Rounded.Visibility,
                     contentDescription = if (hidden) "Tampilkan nominal" else "Sembunyikan nominal",
-                    tint = K.Ink2, modifier = Modifier.size(18.dp),
+                    tint = Color.White, modifier = Modifier.size(18.dp),
                 )
             }
             Spacer(Modifier.height(4.dp))
-            Money(balance, 44.sp, color = if (balance < 0) K.Danger else K.Green, hidden = hidden)
+            Money(balance, 40.sp, color = Color.White, hidden = hidden)
             Spacer(Modifier.height(12.dp))
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                MonthStat("Masuk bulan ini", amount(monthIn, hidden), K.Green, Modifier.weight(1f))
-                Box(Modifier.padding(horizontal = 16.dp).width(1.5.dp).height(38.dp).background(K.YellowLine))
-                MonthStat("Keluar bulan ini", amount(monthOut, hidden), K.Ink, Modifier.weight(1f))
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                HeroBox("Masuk bulan ini", amount(monthIn, hidden), Modifier.weight(1f))
+                HeroBox("Keluar bulan ini", amount(monthOut, hidden), Modifier.weight(1f))
             }
         }
-        Spacer(Modifier.height(12.dp))
+        Spacer(Modifier.height(6.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             CChip("Ubah", icon = "pencil", border = true, height = 40.dp) { nav.go(R.accountEdit(id)) }
             CChip("Transfer", icon = "transfer", border = true, height = 40.dp) { vm.startAdd("transfer"); nav.go(R.add()) }
@@ -175,33 +173,32 @@ fun AccountDetailScreen(d: AppData, vm: AppViewModel, nav: Nav, id: Long) {
         AssetChartCard(
             series, balance, mode, { mode = it }, range, { range = it },
             title = if (mode == 0) "Saldo akun" else null, chartHeight = 150.dp,
-            bg = K.Card, chipBg = K.Sheet, padding = 18.dp,
+            bg = K.Card, chipBg = K.Field, padding = 18.dp,
         )
 
         // records
         Spacer(Modifier.height(24.dp))
-        Row(Modifier.fillMaxWidth().padding(horizontal = 2.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text("Riwayat", fontSize = 20.sp, fontWeight = FontWeight.ExtraBold, color = K.Ink, modifier = Modifier.weight(1f))
-            MeowSegmented(listOf("Catatan", "Transfer"), tab, { tab = it }, fontSize = 14.sp)
+        Row(Modifier.fillMaxWidth().padding(end = 2.dp), verticalAlignment = Alignment.CenterVertically) {
+            CSection("Riwayat", Modifier.weight(1f))
+            CSegmented(listOf("Catatan", "Transfer"), tab, { tab = it }, fontSize = 14.sp)
         }
         Spacer(Modifier.height(12.dp))
         if (list.isEmpty()) {
-            Text(
+            CNote(
                 if (tab == 0) "Belum ada catatan. Pemasukan dan pengeluaran dari akun ini akan muncul di sini."
                 else "Belum ada transfer. Transfer dari atau ke akun ini akan muncul di sini.",
-                fontSize = 14.sp, lineHeight = 20.sp, fontWeight = FontWeight.SemiBold, color = K.Muted,
-                modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp)).background(K.Card).padding(16.dp),
+                icon = if (tab == 0) "history" else "transfer",
             )
         } else {
             RecordTimeline(d, list, onOpen = { open = it }, withYear = true)
         }
-        Spacer(Modifier.height(24.dp))
+        Spacer(Modifier.height(100.dp))
     }
 
     if (menu) {
-        PillMenu(menuAnchor.rect, { menu = false }) {
-            PillOption("Ubah", Tone.PEACH, false, { menu = false; nav.go(R.accountEdit(id)) }, glyph = Icons.Rounded.Edit)
-            PillOption("Hapus", Tone.PEACH, false, { menu = false; deleting = true }, glyph = Icons.Rounded.Delete)
+        CDropdown(menuAnchor.rect, { menu = false }) {
+            DropdownItem("Ubah", Tone.PEACH, false, { menu = false; nav.go(R.accountEdit(id)) }, glyph = Icons.Rounded.Edit)
+            DropdownItem("Hapus", Tone.PEACH, false, { menu = false; deleting = true }, glyph = Icons.Rounded.Delete, danger = true)
         }
     }
     if (deleting) {
@@ -217,11 +214,11 @@ fun AccountDetailScreen(d: AppData, vm: AppViewModel, nav: Nav, id: Long) {
                 )
                 Spacer(Modifier.height(16.dp))
                 if (hasRecords) {
-                    RedButton("Mengerti", Modifier.fillMaxWidth()) { deleting = false }
+                    CButton("Mengerti", Modifier.fillMaxWidth()) { deleting = false }
                 } else {
                     Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        CreamButton("Batal", Modifier.weight(1f)) { deleting = false }
-                        DangerOutlineButton("Hapus", Modifier.weight(1f), filled = true) { deleting = false; vm.deleteAccount(a); nav.back() }
+                        COutlineButton("Batal", Modifier.weight(1f)) { deleting = false }
+                        CDangerButton("Hapus", Modifier.weight(1f), filled = true) { deleting = false; vm.deleteAccount(a); nav.back() }
                     }
                 }
             }
@@ -238,12 +235,3 @@ fun AccountDetailScreen(d: AppData, vm: AppViewModel, nav: Nav, id: Long) {
 
 /** "Rp1.250.000" or dots when amounts are hidden. */
 private fun amount(v: Long, hidden: Boolean): String = if (hidden) "Rp•••••" else v.rupiah()
-
-/** "Masuk bulan ini / Rp1.250.000" column of the balance card. */
-@Composable
-private fun MonthStat(label: String, value: String, color: Color, modifier: Modifier) {
-    Column(modifier) {
-        Text(label, fontSize = 13.5.sp, fontWeight = FontWeight.SemiBold, color = K.Muted, maxLines = 1)
-        Text(value, fontSize = 17.sp, fontWeight = FontWeight.ExtraBold, color = color, maxLines = 1, overflow = TextOverflow.Ellipsis)
-    }
-}

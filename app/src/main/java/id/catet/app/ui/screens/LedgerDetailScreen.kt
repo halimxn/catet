@@ -6,7 +6,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -22,8 +21,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Archive
-import androidx.compose.material.icons.rounded.ArrowDownward
-import androidx.compose.material.icons.rounded.ArrowUpward
 import androidx.compose.material.icons.rounded.ChevronLeft
 import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.Edit
@@ -44,7 +41,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -60,19 +56,21 @@ import id.catet.app.data.grouped
 import id.catet.app.ui.Nav
 import id.catet.app.ui.R
 import id.catet.app.ui.components.CCard
+import id.catet.app.ui.components.CHero
 import id.catet.app.ui.components.CRoundButton
 import id.catet.app.ui.components.CSection
 import id.catet.app.ui.components.CTitle
 import id.catet.app.ui.components.CatIcon
 import id.catet.app.ui.components.CatetSheet
-import id.catet.app.ui.components.CreamButton
-import id.catet.app.ui.components.DangerOutlineButton
+import id.catet.app.ui.components.COutlineButton
+import id.catet.app.ui.components.CDangerButton
 import id.catet.app.ui.components.Donut
-import id.catet.app.ui.components.MeowSegmented
+import id.catet.app.ui.components.HeroBox
+import id.catet.app.ui.components.CSegmented
 import id.catet.app.ui.components.Money
 import id.catet.app.ui.components.Overlay
-import id.catet.app.ui.components.PillMenu
-import id.catet.app.ui.components.PillOption
+import id.catet.app.ui.components.CDropdown
+import id.catet.app.ui.components.DropdownItem
 import id.catet.app.ui.components.ProgressBar
 import id.catet.app.ui.components.RecordDetailCard
 import id.catet.app.ui.components.RecordTimeline
@@ -80,6 +78,7 @@ import id.catet.app.ui.components.SheetHeader
 import id.catet.app.ui.components.anchor
 import id.catet.app.ui.components.pressable
 import id.catet.app.ui.components.rememberAnchor
+import id.catet.app.ui.components.screenBg
 import id.catet.app.ui.theme.K
 import id.catet.app.ui.theme.Tone
 
@@ -93,11 +92,11 @@ private fun ledgerPct(part: Long, whole: Long): String =
     "%.1f".format(ID, if (whole > 0) part * 100.0 / whole else 0.0) + "%"
 
 /** Chart color of the i-th category: the five fixed ChartCats, the rest share the "Lainnya" color. */
-private fun ledgerColor(i: Int): Color = K.ChartCats.getOrNull(i) ?: K.SageMid
+private fun ledgerColor(i: Int): Color = K.ChartCats.getOrNull(i) ?: K.PrimaryMid
 
 /**
- * Ledger detail (R89): back + round "⋯" (Ubah, Arsipkan / Aktifkan lagi, Hapus with records moved to
- * another book), big title, yellow summary card (sisa, Masuk | Keluar), Catatan / Statistik segment,
+ * Ledger detail: back + round "⋯" (Ubah, Arsipkan / Aktifkan lagi, Hapus with records moved to
+ * another book), big title, blue hero (sisa, Masuk | Keluar), Catatan / Statistik segment,
  * then the record timeline or the category breakdown per kind.
  */
 @Composable
@@ -112,7 +111,7 @@ fun LedgerDetailScreen(d: AppData, vm: AppViewModel, nav: Nav, id: Long) {
 
     if (l == null) {
         // Not loaded yet, or just deleted (the screen is being popped).
-        Column(Modifier.fillMaxSize().statusBarsPadding().padding(horizontal = 20.dp)) {
+        Column(Modifier.fillMaxSize().screenBg(K.Sheet).statusBarsPadding().padding(horizontal = 20.dp)) {
             Spacer(Modifier.height(12.dp))
             CRoundButton(Icons.Rounded.ChevronLeft, "Kembali", { nav.back() }, size = 42.dp)
             if (d.loaded) {
@@ -133,7 +132,7 @@ fun LedgerDetailScreen(d: AppData, vm: AppViewModel, nav: Nav, id: Long) {
     val net = inn - out
 
     Column(
-        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).statusBarsPadding().navigationBarsPadding()
+        Modifier.fillMaxSize().screenBg(K.Sheet).verticalScroll(rememberScrollState()).statusBarsPadding().navigationBarsPadding()
             .padding(horizontal = 20.dp),
     ) {
         Row(Modifier.fillMaxWidth().padding(top = 12.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -152,39 +151,38 @@ fun LedgerDetailScreen(d: AppData, vm: AppViewModel, nav: Nav, id: Long) {
         )
         Spacer(Modifier.height(16.dp))
 
-        // yellow summary: what is left in this book, then Masuk | Keluar
-        CCard(K.Yellow, radius = 28.dp, padding = PaddingValues(horizontal = 20.dp, vertical = 18.dp)) {
+        // blue hero: what is left in this book, then Masuk | Keluar
+        CHero {
             Row(verticalAlignment = Alignment.Top) {
                 Column(Modifier.weight(1f)) {
                     Row(
                         Modifier.clip(RoundedCornerShape(10.dp)).pressable { Prefs.hideAmounts = !hidden },
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        Text("Sisa buku kas ini", fontSize = 16.sp, fontWeight = FontWeight.SemiBold, color = K.Ink2)
+                        Text("Sisa buku kas ini", fontSize = 14.5.sp, fontWeight = FontWeight.Medium, color = Color.White.copy(alpha = .92f))
                         Spacer(Modifier.width(7.dp))
                         Icon(
                             if (hidden) Icons.Rounded.VisibilityOff else Icons.Rounded.Visibility,
                             if (hidden) "Tampilkan nominal" else "Sembunyikan nominal",
-                            tint = K.Ink2, modifier = Modifier.size(18.dp),
+                            tint = Color.White, modifier = Modifier.size(18.dp),
                         )
                     }
                     Spacer(Modifier.height(4.dp))
-                    Money(net, 44.sp, color = if (net < 0) K.Danger else K.Green, hidden = hidden)
+                    Money(net, 40.sp, color = Color.White, hidden = hidden)
                 }
-                Box(Modifier.size(54.dp).clip(CircleShape).background(K.Tile), contentAlignment = Alignment.Center) {
-                    CatIcon(l.icon.ifBlank { "ledger" }, 34.dp)
+                Box(Modifier.size(54.dp).clip(CircleShape).background(K.HeroBox), contentAlignment = Alignment.Center) {
+                    CatIcon(l.icon.ifBlank { "ledger" }, 34.dp, onBlue = true)
                 }
             }
             Spacer(Modifier.height(14.dp))
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                LedgerInOut(Icons.Rounded.ArrowUpward, K.SageMid, "Masuk", inn, K.Income, hidden)
-                Box(Modifier.padding(end = 16.dp).width(1.5.dp).height(40.dp).background(K.YellowLine))
-                LedgerInOut(Icons.Rounded.ArrowDownward, K.Pink, "Keluar", out, K.Expense, hidden)
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                HeroBox("Masuk", if (hidden) "•••••" else "Rp${inn.grouped()}", Modifier.weight(1f))
+                HeroBox("Keluar", if (hidden) "•••••" else "Rp${out.grouped()}", Modifier.weight(1f))
             }
         }
-        Spacer(Modifier.height(18.dp))
+        Spacer(Modifier.height(14.dp))
 
-        MeowSegmented(listOf("Catatan", "Statistik"), tab, { tab = it }, Modifier.fillMaxWidth(), fill = true)
+        CSegmented(listOf("Catatan", "Statistik"), tab, { tab = it }, Modifier.fillMaxWidth(), fill = true)
         Spacer(Modifier.height(16.dp))
 
         if (tab == 0) {
@@ -195,21 +193,21 @@ fun LedgerDetailScreen(d: AppData, vm: AppViewModel, nav: Nav, id: Long) {
             }
         } else {
             LedgerStatBlock(d, "Pengeluaran", outList, K.Expense, hidden)
-            Spacer(Modifier.height(22.dp))
+            Spacer(Modifier.height(24.dp))
             LedgerStatBlock(d, "Pemasukan", inList, K.Income, hidden)
         }
-        Spacer(Modifier.height(32.dp))
+        Spacer(Modifier.height(100.dp))
     }
 
     if (menu) {
-        PillMenu(settingsAnchor.rect, { menu = false }) {
-            PillOption("Ubah buku kas", tone, false, { menu = false; editing = true }, glyph = Icons.Rounded.Edit)
-            PillOption(
+        CDropdown(settingsAnchor.rect, { menu = false }) {
+            DropdownItem("Ubah buku kas", tone, false, { menu = false; editing = true }, glyph = Icons.Rounded.Edit)
+            DropdownItem(
                 if (l.archived) "Aktifkan lagi" else "Arsipkan", tone, false,
                 { menu = false; vm.saveLedger(l.copy(archived = !l.archived)) },
                 glyph = if (l.archived) Icons.Rounded.Unarchive else Icons.Rounded.Archive,
             )
-            PillOption("Hapus buku kas", tone, false, { menu = false; confirmDelete = true }, glyph = Icons.Rounded.Delete)
+            DropdownItem("Hapus buku kas", tone, false, { menu = false; confirmDelete = true }, glyph = Icons.Rounded.Delete, danger = true)
         }
     }
 
@@ -229,8 +227,8 @@ fun LedgerDetailScreen(d: AppData, vm: AppViewModel, nav: Nav, id: Long) {
                 Spacer(Modifier.height(20.dp))
                 if (target != null) {
                     Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        CreamButton("Batal", Modifier.weight(1f)) { confirmDelete = false }
-                        DangerOutlineButton("Hapus", Modifier.weight(1f), filled = true) {
+                        COutlineButton("Batal", Modifier.weight(1f)) { confirmDelete = false }
+                        CDangerButton("Hapus", Modifier.weight(1f), filled = true) {
                             if (Prefs.ledger == l.id) Prefs.ledger = 0L
                             vm.deleteLedger(l, target.id)
                             confirmDelete = false
@@ -238,7 +236,7 @@ fun LedgerDetailScreen(d: AppData, vm: AppViewModel, nav: Nav, id: Long) {
                         }
                     }
                 } else {
-                    CreamButton("Tutup", Modifier.fillMaxWidth()) { confirmDelete = false }
+                    COutlineButton("Tutup", Modifier.fillMaxWidth()) { confirmDelete = false }
                 }
             }
         }
@@ -253,27 +251,10 @@ fun LedgerDetailScreen(d: AppData, vm: AppViewModel, nav: Nav, id: Long) {
     }
 }
 
-@Composable
-private fun RowScope.LedgerInOut(icon: ImageVector, bg: Color, label: String, value: Long, color: Color, hidden: Boolean) {
-    Column(Modifier.weight(1f)) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.size(19.dp).clip(CircleShape).background(bg), contentAlignment = Alignment.Center) {
-                Icon(icon, null, tint = K.Ink, modifier = Modifier.size(12.dp))
-            }
-            Spacer(Modifier.width(6.dp))
-            Text(label, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = K.Ink2)
-        }
-        Text(
-            if (hidden) "•••••" else "Rp${value.grouped()}", fontSize = 17.sp, fontWeight = FontWeight.ExtraBold, color = color,
-            maxLines = 1, modifier = Modifier.padding(top = 2.dp),
-        )
-    }
-}
-
-/** Calm empty card (no mascot): sticker, title and a friendly line on cream. */
+/** Calm empty card (no mascot): sticker, title and a friendly line on a white card. */
 @Composable
 private fun LedgerEmpty(icon: String, title: String, text: String) {
-    CCard(K.Card, radius = 22.dp, padding = PaddingValues(horizontal = 20.dp, vertical = 28.dp)) {
+    CCard(K.Card, padding = PaddingValues(horizontal = 20.dp, vertical = 28.dp)) {
         Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
             CatIcon(icon, 48.dp)
             Spacer(Modifier.height(10.dp))
@@ -285,7 +266,7 @@ private fun LedgerEmpty(icon: String, title: String, text: String) {
 }
 
 /**
- * "Pengeluaran" / "Pemasukan": section header with the total, then a cream card with the donut by main
+ * "Pengeluaran" / "Pemasukan": section header with the total, then a white card with the donut by main
  * category (top five + "Lainnya"), its legend, and every category as a share bar.
  */
 @Composable
@@ -303,7 +284,7 @@ private fun LedgerStatBlock(d: AppData, title: String, list: List<Txn>, totalCol
     }
     Spacer(Modifier.height(10.dp))
 
-    CCard(K.Card, radius = 22.dp, padding = PaddingValues(18.dp)) {
+    CCard(K.Card) {
         if (slices.isEmpty()) {
             Text(
                 "Belum ada ${title.lowercase()} di buku kas ini.", fontSize = 14.sp, fontWeight = FontWeight.Medium, color = K.Muted,
@@ -312,13 +293,13 @@ private fun LedgerStatBlock(d: AppData, title: String, list: List<Txn>, totalCol
         } else {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Donut(
-                    top.mapIndexed { i, s -> s.amount.toFloat() to ledgerColor(i) } + if (rest > 0) listOf(rest.toFloat() to K.SageMid) else emptyList(),
+                    top.mapIndexed { i, s -> s.amount.toFloat() to ledgerColor(i) } + if (rest > 0) listOf(rest.toFloat() to K.PrimaryMid) else emptyList(),
                     size = 116.dp, stroke = 20.dp,
                 )
                 Spacer(Modifier.width(18.dp))
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(7.dp)) {
                     top.forEachIndexed { i, s -> LedgerLegend(ledgerColor(i), s.name, ledgerPct(s.amount, total)) }
-                    if (rest > 0) LedgerLegend(K.SageMid, "Lainnya", ledgerPct(rest, total))
+                    if (rest > 0) LedgerLegend(K.PrimaryMid, "Lainnya", ledgerPct(rest, total))
                 }
             }
             Spacer(Modifier.height(16.dp))

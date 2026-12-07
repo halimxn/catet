@@ -36,6 +36,7 @@ import androidx.compose.material.icons.rounded.Visibility
 import androidx.compose.material.icons.rounded.VisibilityOff
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -73,11 +74,11 @@ import id.catet.app.ui.components.CatIcon
 import id.catet.app.ui.components.CatetLogo
 import id.catet.app.ui.components.Money
 import id.catet.app.ui.components.PeriodSheet
-import id.catet.app.ui.components.PillMenu
-import id.catet.app.ui.components.PillOption
+import id.catet.app.ui.components.CDropdown
+import id.catet.app.ui.components.DropdownItem
 import id.catet.app.ui.components.RecordDetailCard
 import id.catet.app.ui.components.RecordTimeline
-import id.catet.app.ui.components.RedButton
+import id.catet.app.ui.components.CButton
 import id.catet.app.ui.components.anchor
 import id.catet.app.ui.components.pressable
 import id.catet.app.ui.components.rememberAnchor
@@ -85,8 +86,8 @@ import id.catet.app.ui.theme.K
 import id.catet.app.ui.theme.Tone
 
 /**
- * Beranda (R89 style): ledger pill, viewed month as the title, yellow balance card with income/expense,
- * budget ring and three quick actions, a pink card for the bill waiting to be recorded, a sage card for the
+ * Beranda: ledger pill, viewed month as the title, the blue hero card (left this month, income/expense,
+ * budget ring), the menu grid, the "Menunggu dicatat" card for detections and bills due, the Jatah harian card for the
  * daily allowance, then the latest records. Every tap leads to one clear place.
  */
 @Composable
@@ -102,6 +103,9 @@ fun HomeScreen(d: AppData, vm: AppViewModel, nav: Nav) {
         if (id.catet.app.data.LaunchAction.budget) { id.catet.app.data.LaunchAction.budget = false; budget = true }
     }
     var period by remember { mutableStateOf(false) }
+    var allMenu by remember { mutableStateOf(false) }
+    var widgets by remember { mutableStateOf(false) }
+    var pdf by remember { mutableStateOf(false) }
     var ledgerMenu by remember { mutableStateOf(false) }
     val ledgerAnchor = rememberAnchor()
     val v = d.forLedger(Prefs.ledger)
@@ -117,7 +121,7 @@ fun HomeScreen(d: AppData, vm: AppViewModel, nav: Nav) {
     val budgetTotal = v.budgetTotal
 
     AdaptiveTwoColumn(first = {
-        // header (R89): logo left, two-line ledger pill right
+        // header: logo left, two-line ledger pill right
         Row(Modifier.fillMaxWidth().padding(top = 12.dp), verticalAlignment = Alignment.CenterVertically) {
             CatetLogo(30.dp)
             Spacer(Modifier.width(7.dp))
@@ -179,7 +183,7 @@ fun HomeScreen(d: AppData, vm: AppViewModel, nav: Nav) {
         }
 
         // bright blue hero (Biru Cerah): what is left this month, budget ring, in/out boxes
-        CHero(Modifier.padding(top = 16.dp)) {
+        CHero(Modifier.padding(top = 16.dp), coin = true) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(if (current) "Sisa uang bulan ini" else "Sisa uang", fontSize = 14.5.sp, fontWeight = FontWeight.SemiBold, color = Color.White)
                 Icon(
@@ -212,7 +216,7 @@ fun HomeScreen(d: AppData, vm: AppViewModel, nav: Nav) {
             Text("Lihat anggaran", fontSize = 14.5.sp, fontWeight = FontWeight.SemiBold, color = K.Navy, letterSpacing = 0.6.sp, modifier = Modifier.pressable { budget = true })
         }
 
-        // menu grid (reference: 4 x 2 shortcuts on a soft grey panel)
+        // menu grid: 4 x 2 shortcuts
         CMenuGrid(
             listOf(
                 GridItem("coinbag", "Pemasukan") { vm.startAdd("in"); nav.go(R.add()) },
@@ -222,12 +226,12 @@ fun HomeScreen(d: AppData, vm: AppViewModel, nav: Nav) {
                 GridItem("history", "Riwayat") { nav.go(R.SEARCH) },
                 GridItem("recurring", "Berulang") { nav.go(R.RECURRING) },
                 GridItem("jar", "Target") { nav.go(R.GOALS) },
-                GridItem("more", "Lainnya") { nav.tab(R.ME) },
+                GridItem("more", "Lainnya") { allMenu = true },
             ),
             Modifier.padding(top = 18.dp),
         )
 
-        // pink card: everything waiting to be recorded — notification detections first, then bills due
+        // "Menunggu dicatat": everything waiting to be recorded — notification detections first, then bills due
         if (current) {
             val due = d.bills.filter { it.paidMonthKey != monthKey() && it.dueDay <= dayOfMonth() + 3 }.sortedBy { it.dueDay }
             val found = d.pendingDetected
@@ -263,30 +267,30 @@ fun HomeScreen(d: AppData, vm: AppViewModel, nav: Nav) {
                     }
                     Spacer(Modifier.height(14.dp))
                     Row(horizontalArrangement = Arrangement.spacedBy(9.dp)) {
-                        // secondary action blends into the pink card; the green one is the clear next step
+                        // outline for the secondary action; the blue one is the clear next step
                         Box(
                             Modifier.weight(1f).height(48.dp).clip(RoundedCornerShape(15.dp)).border(1.6.dp, K.Navy, RoundedCornerShape(15.dp))
                                 .pressable { if (x != null) review = true else nav.go(R.RECURRING) },
                             contentAlignment = Alignment.Center,
                         ) { Text(if (x != null) "Tinjau" else "Ubah", fontSize = 15.sp, fontWeight = FontWeight.Bold, color = K.Navy) }
                         Row(
-                            Modifier.weight(1f).height(48.dp).clip(RoundedCornerShape(15.dp)).background(K.Green)
+                            Modifier.weight(1f).height(48.dp).clip(RoundedCornerShape(15.dp)).background(K.Primary)
                                 .pressable {
                                     if (x != null) vm.saveDetected(x, x.categoryId, x.accountId)
                                     else d.accounts.firstOrNull()?.let { vm.payBill(b!!, it.id) }
                                 },
                             horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically,
                         ) {
-                            Icon(Icons.Rounded.Check, null, tint = K.OnGreen, modifier = Modifier.size(18.dp))
+                            Icon(Icons.Rounded.Check, null, tint = K.OnPrimary, modifier = Modifier.size(18.dp))
                             Spacer(Modifier.width(6.dp))
-                            Text("Catat", fontSize = 15.sp, fontWeight = FontWeight.Bold, color = K.OnGreen)
+                            Text("Catat", fontSize = 15.sp, fontWeight = FontWeight.Bold, color = K.OnPrimary)
                         }
                     }
                 }
             }
         }
 
-        // sage card: daily allowance from the monthly budget
+        // Jatah harian: daily allowance from the monthly budget
         if (current) {
             Row(Modifier.fillMaxWidth().padding(top = 28.dp, bottom = 12.dp, start = 2.dp, end = 2.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text("JATAH HARIAN", fontSize = 18.sp, fontWeight = FontWeight.Bold, color = K.Ink, letterSpacing = 0.4.sp, modifier = Modifier.weight(1f))
@@ -323,7 +327,7 @@ fun HomeScreen(d: AppData, vm: AppViewModel, nav: Nav) {
                 } else {
                     Text("Atur anggaran bulanan supaya tahu jatah belanja per hari sampai " + (if (payday) "gajian." else "akhir bulan."), fontSize = 14.sp, fontWeight = FontWeight.Medium, color = K.Muted, modifier = Modifier.padding(top = 4.dp))
                     Spacer(Modifier.height(12.dp))
-                    RedButton("Atur anggaran", Modifier.fillMaxWidth()) { budget = true }
+                    CButton("Atur anggaran", Modifier.fillMaxWidth()) { budget = true }
                 }
             }
         }
@@ -343,16 +347,54 @@ fun HomeScreen(d: AppData, vm: AppViewModel, nav: Nav) {
     })
 
     if (ledgerMenu) {
-        PillMenu(ledgerAnchor.rect, onDismiss = { ledgerMenu = false }, title = "Pilih buku kas") {
-            PillOption("Semua buku", Tone.PEACH, Prefs.ledger == 0L, { Prefs.ledger = 0L; ledgerMenu = false }, icon = "ledger")
+        CDropdown(ledgerAnchor.rect, onDismiss = { ledgerMenu = false }, title = "Pilih buku kas") {
+            DropdownItem("Semua buku", Tone.PEACH, Prefs.ledger == 0L, { Prefs.ledger = 0L; ledgerMenu = false }, icon = "ledger")
             d.activeLedgers.forEach { l ->
-                PillOption(l.name, Tone.of(l.tone), Prefs.ledger == l.id, { Prefs.ledger = l.id; ledgerMenu = false }, icon = l.icon)
+                DropdownItem(l.name, Tone.of(l.tone), Prefs.ledger == l.id, { Prefs.ledger = l.id; ledgerMenu = false }, icon = l.icon)
             }
-            PillOption("Kelola buku kas", Tone.PEACH, false, { ledgerMenu = false; nav.go(R.LEDGERS) }, glyph = Icons.Rounded.Settings)
+            DropdownItem("Kelola buku kas", Tone.PEACH, false, { ledgerMenu = false; nav.go(R.LEDGERS) }, glyph = Icons.Rounded.Settings)
         }
     }
     if (period) PeriodSheet(onDismiss = { period = false }, d = d)
     if (budget) BudgetSheet(d, vm) { budget = false }
+    if (widgets) WidgetSheet { widgets = false }
+    if (pdf) PdfExportSheet(d, from) { pdf = false }
+    if (allMenu) {
+        // every place in the app in one sheet, grouped like the r7 mockup; each item closes the sheet first
+        fun go(icon: String, label: String, action: () -> Unit) = GridItem(icon, label) { allMenu = false; action() }
+        AllMenuSheet(
+            listOf(
+                "Catat" to listOf(
+                    go("coinbag", "Pemasukan") { vm.startAdd("in"); nav.go(R.add()) },
+                    go("bill", "Pengeluaran") { vm.startAdd("out"); nav.go(R.add()) },
+                    go("transfer", "Transfer") { vm.startAdd("transfer"); nav.go(R.add()) },
+                    go("history", "Riwayat") { nav.go(R.SEARCH) },
+                ),
+                "Rencana" to listOf(
+                    go("budget", "Anggaran") { budget = true },
+                    go("recurring", "Berulang") { nav.go(R.RECURRING) },
+                    go("jar", "Target") { nav.go(R.GOALS) },
+                    go("reimburse", "Reimburse") { nav.go(R.REIMBURSE) },
+                ),
+                "Aset & utang" to listOf(
+                    go("wallet", "Akun") { nav.tab(R.ASSETS) },
+                    go("invest", "Investasi") { nav.tab(R.ASSETS) },
+                    go("card", "Utang") { nav.go(R.DEBTS) },
+                    go("charity", "Zakat") { nav.go(R.ZAKAT) },
+                ),
+                "Alat" to listOf(
+                    go("category", "Kategori") { nav.go(R.CATEGORIES) },
+                    go("ledger", "Buku kas") { nav.go(R.LEDGERS) },
+                    go("bell", "Deteksi") { nav.go(R.DETECT) },
+                    go("bookmark", "Bookmark") { nav.go(R.BOOKMARKS) },
+                    go("medal", "Pencapaian") { nav.go(R.ACHIEVE) },
+                    go("widget", "Widget") { widgets = true },
+                    go("report", "Laporan PDF") { pdf = true },
+                    if (id.catet.app.data.Cloud.enabled) go("cloud", "Akun catet") { nav.tab(R.ME) } else go("safe", "Cadangan") { nav.tab(R.ME) },
+                ),
+            ),
+        ) { allMenu = false }
+    }
     if (review) DetectReviewSheet(d, vm) { review = false }
     BadgeWatcher(d)
     open?.let { t ->
@@ -389,7 +431,7 @@ private fun WeekStrip(v: AppData, perDay: Long) {
                     Modifier.fillMaxWidth().height(44.dp).clip(RoundedCornerShape(10.dp)).background(K.Field).let { m ->
                         if (i == todayIdx) m.drawBehind {
                             drawRoundRect(
-                                K.Green, cornerRadius = androidx.compose.ui.geometry.CornerRadius(10.dp.toPx()),
+                                K.Primary, cornerRadius = androidx.compose.ui.geometry.CornerRadius(10.dp.toPx()),
                                 style = androidx.compose.ui.graphics.drawscope.Stroke(
                                     1.5.dp.toPx(),
                                     pathEffect = androidx.compose.ui.graphics.PathEffect.dashPathEffect(floatArrayOf(4.dp.toPx(), 3.dp.toPx())),
@@ -401,7 +443,7 @@ private fun WeekStrip(v: AppData, perDay: Long) {
                 ) {
                     if (i <= todayIdx && spent[i] > 0) Box(
                         Modifier.fillMaxWidth().fillMaxHeight((ratio / 1.4f).coerceIn(0.1f, 1f)).clip(RoundedCornerShape(10.dp))
-                            .background(if (ratio > 1f) K.ChartOut else K.Green),
+                            .background(if (ratio > 1f) K.ChartOut else K.Primary),
                     )
                 }
                 Text(
@@ -415,4 +457,23 @@ private fun WeekStrip(v: AppData, perDay: Long) {
         if (over > 0) "Minggu ini · $over hari lewat jatah" else "Minggu ini · semua hari sesuai jatah",
         fontSize = 12.5.sp, fontWeight = FontWeight.SemiBold, color = K.Muted, modifier = Modifier.padding(top = 6.dp),
     )
+}
+
+/** "Semua menu": every shortcut of the app in groups (Catat, Rencana, Aset & utang, Alat), opened from Lainnya. */
+@Composable
+private fun AllMenuSheet(groups: List<Pair<String, List<GridItem>>>, onDismiss: () -> Unit) {
+    Overlay(onDismiss) {
+        CatetSheet {
+            SheetHeader("Semua menu", onDismiss)
+            Column(Modifier.weight(1f, fill = false).verticalScroll(androidx.compose.foundation.rememberScrollState()).padding(bottom = 4.dp)) {
+                groups.forEach { (label, items) ->
+                    Text(
+                        label.uppercase(), fontSize = 12.5.sp, fontWeight = FontWeight.ExtraBold, color = K.Muted, letterSpacing = 0.6.sp,
+                        modifier = Modifier.padding(start = 6.dp, top = 16.dp, bottom = 8.dp),
+                    )
+                    CMenuGrid(items)
+                }
+            }
+        }
+    }
 }

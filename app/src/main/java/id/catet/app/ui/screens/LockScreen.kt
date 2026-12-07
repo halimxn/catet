@@ -57,6 +57,7 @@ import id.catet.app.ui.components.Overlay
 import id.catet.app.ui.components.SheetCard
 import id.catet.app.ui.components.pressable
 import id.catet.app.ui.components.rememberTick
+import id.catet.app.ui.components.screenBg
 import id.catet.app.ui.theme.K
 import java.security.MessageDigest
 import java.security.SecureRandom
@@ -159,7 +160,7 @@ private fun LockScreen() {
     var error by remember { mutableStateOf(false) }
     BackHandler { ctx.findActivity()?.moveTaskToBack(true) }
     Box(
-        Modifier.fillMaxSize().background(K.Bg).clickable(remember { MutableInteractionSource() }, null) {},
+        Modifier.fillMaxSize().screenBg(K.Bg).clickable(remember { MutableInteractionSource() }, null) {},
     ) {
         Column(
             Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding().padding(horizontal = 20.dp, vertical = 16.dp),
@@ -170,7 +171,7 @@ private fun LockScreen() {
             PinEntry(
                 title = "Masukkan PIN",
                 message = when {
-                    wait > 0 -> "PIN salah terlalu sering. Coba lagi dalam ${waitText(wait)}"
+                    wait > 0 -> "PIN salah terlalu sering. Coba lagi dalam ${waitText(wait)}."
                     error -> "PIN salah, coba lagi" + (5 - Prefs.pinFails).let { if (it in 1..2) " · $it kesempatan lagi" else "" }
                     else -> "catet terkunci"
                 },
@@ -246,7 +247,7 @@ fun PinSheet(mode: PinMode, onDismiss: () -> Unit, onDone: () -> Unit) {
                         error = null
                         if (mode == PinMode.DISABLE) { AppLock.clear(); onDone() } else step = 1
                         true
-                    } else { error = AppLock.waitSeconds().let { if (it > 0) "PIN salah terlalu sering. Coba lagi dalam ${waitText(it)}" else "PIN salah" }; false }
+                    } else { error = AppLock.waitSeconds().let { if (it > 0) "PIN salah terlalu sering. Coba lagi dalam ${waitText(it)}." else "PIN salah" }; false }
                     1 -> { first = pin; error = null; step = 2; true }
                     else -> if (pin == first) { AppLock.setPin(pin); onDone(); true } else {
                         error = "PIN tidak sama, coba lagi"; first = ""; step = 1; false
@@ -304,7 +305,7 @@ private fun PinEntry(
             horizontalArrangement = Arrangement.spacedBy(20.dp),
         ) {
             repeat(4) { i ->
-                Box(Modifier.size(16.dp).clip(CircleShape).background(if (i < pin.length) K.Green else K.Notch))
+                Box(Modifier.size(16.dp).clip(CircleShape).background(if (i < pin.length) K.Primary else K.Notch))
             }
         }
         Spacer(Modifier.height(if (big) 32.dp else 24.dp))
@@ -312,7 +313,7 @@ private fun PinEntry(
     }
 }
 
-/** Flat 3x4 keypad like Tambah transaksi: plain 27sp digits, delete key as a sage circle bottom right. */
+/** Flat 3x4 keypad like Tambah transaksi: plain 27sp digits, delete key as a light blue circle bottom right. */
 @Composable
 private fun PinKeypad(onDigit: (Char) -> Unit, onDelete: () -> Unit) {
     val rows = listOf("123", "456", "789", " 0<")
@@ -324,9 +325,9 @@ private fun PinKeypad(onDigit: (Char) -> Unit, onDelete: () -> Unit) {
                         ' ' -> Spacer(Modifier.weight(1f))
                         '<' -> Box(Modifier.weight(1f).fillMaxHeight(), contentAlignment = Alignment.Center) {
                             Box(
-                                Modifier.size(48.dp).clip(CircleShape).background(K.SageCard).pressable(onDelete),
+                                Modifier.size(48.dp).clip(CircleShape).background(K.Wash).pressable(onDelete),
                                 contentAlignment = Alignment.Center,
-                            ) { Icon(Icons.AutoMirrored.Rounded.Backspace, "Hapus", tint = K.Green, modifier = Modifier.size(24.dp)) }
+                            ) { Icon(Icons.AutoMirrored.Rounded.Backspace, "Hapus", tint = K.Navy, modifier = Modifier.size(24.dp)) }
                         }
                         else -> Box(
                             Modifier.weight(1f).fillMaxHeight().clip(RoundedCornerShape(20.dp)).pressable { onDigit(k) },

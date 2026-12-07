@@ -17,48 +17,63 @@ import androidx.compose.ui.text.font.FontWeight
 import id.catet.app.R
 import androidx.compose.ui.unit.sp
 
-/** catet palette: pastel families with a matching "ink" for text/strokes on that tint, in a light and a dark set. */
+/** catet palette: UI tokens, then the category color families ([Tone]) with a matching ink; each has a light and a dark value. */
 object K {
     /** Set by [CatetTheme]; every token below reads it, so the whole UI recomposes on a theme change. */
     var dark by mutableStateOf(false)
 
-    // catet palette "Biru Cerah" (redesign v4): light blue-grey canvas, white cards, bright blue hero and buttons,
+    // "Biru Cerah": light blue-grey canvas, white cards, bright blue hero and buttons,
     // navy text/icons, yellow accent. Dark: deep night blue with the same accents.
     val Ink: Color get() = if (dark) Color(0xFFEAF1F8) else Color(0xFF1E2B3A) // titles and body text
     val Ink2: Color get() = if (dark) Color(0xFFC9D5E2) else Color(0xFF3E4C5E)
-    val Label: Color get() = if (dark) Color(0xFFAEBBCB) else Color(0xFF505E70) // menu grid labels (slate, from the reference)
+    val Label: Color get() = if (dark) Color(0xFFAEBBCB) else Color(0xFF505E70) // menu grid labels (slate)
     val Muted: Color get() = if (dark) Color(0xFF93A3B5) else Color(0xFF5E6977)
-    val OnYellow: Color get() = if (dark) Color(0xFFA9CBE6) else Color(0xFF3F5D78) // soft labels on a Yellow (summary) card
-    val OnPink: Color get() = if (dark) Color(0xFFF2B8AE) else Color(0xFF8C3A33) // soft labels on the pink card
-    val OnSage: Color get() = if (dark) Color(0xFFA6DCC2) else Color(0xFF2F6B50) // soft labels on the sage card
+    val OnPrimarySoft: Color get() = if (dark) Color(0xFFA9CBE6) else Color(0xFF3F5D78) // soft labels on a PrimarySoft (summary) card
+    val OnDangerSoft: Color get() = if (dark) Color(0xFFF2B8AE) else Color(0xFF8C3A33) // soft labels on a DangerSoft card
+    val OnIncomeSoft: Color get() = if (dark) Color(0xFFA6DCC2) else Color(0xFF2F6B50) // soft labels on an IncomeSoft card
     val Bg: Color get() = if (dark) Color(0xFF0F1A28) else Color(0xFFF1F8FD) // canvas
     val Sheet: Color get() = if (dark) Color(0xFF132033) else Color(0xFFF1F8FD) // full screens and sheets
     val Card: Color get() = if (dark) Color(0xFF18273A) else Color(0xFFFFFFFF) // white cards that group rows
     val Field: Color get() = if (dark) Color(0xFF1E3047) else Color(0xFFE6F5FC) // inputs, keys, menu panel, neutral tiles
     val Notch: Color get() = if (dark) Color(0xFF2A3D55) else Color(0xFFD3E5F0) // sheet handle, hairline borders
     val Line: Color get() = if (dark) Color(0xFF22344A) else Color(0xFFE3EFF6) // dividers
-    val Red: Color get() = if (dark) Color(0xFF3BB0EC) else Color(0xFF1FA3E6) // primary action (save, selection, active tab)
-    val RedTrack: Color get() = if (dark) Color(0xFF26415C) else Color(0xFFBCE3F7)
-    val Green: Color get() = if (dark) Color(0xFF3BB0EC) else Color(0xFF1FA3E6) // primary fill (buttons, selection, bars)
-    val OnGreen: Color get() = if (dark) Color(0xFF06223A) else Color(0xFFFFFFFF) // text and icons on Green / Red
+    val Primary: Color get() = if (dark) Color(0xFF3BB0EC) else Color(0xFF1FA3E6) // main buttons, selection, active tab, bars
+    val OnPrimary: Color get() = if (dark) Color(0xFF06223A) else Color(0xFFFFFFFF) // text and icons on Primary
+    val PrimaryTrack: Color get() = if (dark) Color(0xFF26415C) else Color(0xFFBCE3F7) // disabled main button, period strip track
+    val PrimaryMid: Color get() = if (dark) Color(0xFF2F4E6B) else Color(0xFFA5DAF5) // ring and bar tracks, "Lainnya" in charts
+    val PrimarySoft: Color get() = if (dark) Color(0xFF17324A) else Color(0xFFD6EFFB) // summary cards on secondary screens
     val Navy: Color get() = if (dark) Color(0xFF8FD0F7) else Color(0xFF0B4F8A) // links, amounts and icons on white
     val Hero: Color get() = if (dark) Color(0xFF1D8BC7) else Color(0xFF1FA3E6) // bright blue top card (always white text)
     val HeroBox: Color get() = Color(0x290B4F8A) // translucent navy boxes and chips on the hero card
+    // r7 depth: soft light in the hero's top-left, a deeper corner, the thin card peeking under it and its blue shadow
+    val HeroLight: Color get() = if (dark) Color(0xFF2A9AD3) else Color(0xFF3AB2EE)
+    val HeroDeep: Color get() = if (dark) Color(0xFF1879B0) else Color(0xFF1792D4)
+    val HeroPeek: Color get() = if (dark) Color(0xFF1B4F75) else Color(0xFFA9DCF5)
+    val HeroShadow: Color get() = if (dark) Color(0xFF000000) else Color(0xFF0E76BA)
+    /** Light blue band behind the top of every screen (fades into [Bg]). */
+    val Band: Color get() = if (dark) Color(0xFF14263B) else Color(0xFFD9EFFB)
+    /** Icon tiles in menu grids: light blue, a shade lighter at the top, with a faint blue ring. */
+    val TileTop: Color get() = if (dark) Color(0xFF223650) else Color(0xFFEEF8FE)
+    val TileBottom: Color get() = if (dark) Color(0xFF1B2D44) else Color(0xFFDBF0FC)
+    val TileRing: Color get() = if (dark) Color(0x22FFFFFF) else Color(0x1F1FA3E6)
+    /** Input outline (resting) and the active tab pill. */
+    val FieldLine: Color get() = if (dark) Color(0xFF2E4561) else Color(0xFFCDE7F6)
+    val NavPill: Color get() = if (dark) Color(0xFF1E3550) else Color(0xFFDCF0FC)
+    /** "All good" dot on the blue hero (synced, earned). */
+    val Ok: Color get() = Color(0xFF9BF2C4)
     val Sun: Color get() = Color(0xFFFFD43B) // yellow accent: selection, ring, hero blob
+    /** Rim that turns the yellow circle on the Beranda hero into a coin. Sun is the same at night, so this is too. */
+    val SunRim: Color get() = Color(0x3D7A5800)
     val SunSoft: Color get() = if (dark) Color(0xFF4A3F18) else Color(0xFFFFF0B8) // soft yellow chips
     val OnSun: Color get() = if (dark) Color(0xFFFFE58A) else Color(0xFF7A5800)
+    val OnSunButton: Color get() = Color(0xFF0B4F8A) // navy text on a yellow button; Sun stays the same at night, so this does too
     val Wash: Color get() = if (dark) Color(0xFF17324A) else Color(0xFFD2EDFA) // light blue icon circles
     val Income: Color get() = if (dark) Color(0xFF5ED39A) else Color(0xFF178A5A) // income amounts
+    val IncomeSoft: Color get() = if (dark) Color(0xFF183A30) else Color(0xFFE4F5EC) // positive cards and chips
     val Danger: Color get() = if (dark) Color(0xFFF08A7C) else Color(0xFFD2453B) // over budget, debt, delete
+    val DangerSoft: Color get() = if (dark) Color(0xFF3A2428) else Color(0xFFFDE9E6) // attention cards and chips
     val Scrim: Color get() = if (dark) Color(0x99000000) else Color(0x6B0F1A28)
-    val Yellow: Color get() = if (dark) Color(0xFF17324A) else Color(0xFFD6EFFB) // summary cards on secondary screens (light blue)
-    val Pink: Color get() = if (dark) Color(0xFF3A2428) else Color(0xFFFDE9E6)
-    val SageCard: Color get() = if (dark) Color(0xFF183A30) else Color(0xFFE4F5EC)
     val Tile: Color get() = if (dark) Color(0x38000000) else Color(0xFFFFFFFF) // boxes and chips on cards
-    val Gold: Color get() = Color(0xFFFFD43B)
-    val SageMid: Color get() = if (dark) Color(0xFF2F4E6B) else Color(0xFFA5DAF5)
-    val Cream: Color get() = if (dark) Color(0xFF4A3F18) else Color(0xFFFFF0B8)
-    val YellowLine: Color get() = if (dark) Color(0xFF26415C) else Color(0xFFBCE3F7)
     val ChartIn: Color get() = if (dark) Color(0xFF5CC2F2) else Color(0xFF1F9AD9)
     val ChartOut: Color get() = if (dark) Color(0xFFF6A85E) else Color(0xFFF29D38)
     val Mint: Color get() = if (dark) Color(0xFF17324A) else Color(0xFFD6EFFB)
@@ -96,7 +111,8 @@ object K {
     val Expense: Color get() = Ink
 
     /** Soft elevation for white cards (navy-tinted, low). */
-    val ShadowTint: Color get() = if (dark) Color(0x66000000) else Color(0x1F0B4F8A)
+    // Android multiplies this alpha by its own shadow alpha (about 19% spot, 4% ambient), so near-opaque reads soft
+    val ShadowTint: Color get() = if (dark) Color(0xFF000000) else Color(0xB30B4F8A)
 
     // validated chart colors (dataviz validator): fixed categorical order, brighter at night
     val ChartCats: List<Color> get() = if (dark) listOf(Color(0xFF5CC2F2), Color(0xFFF0C46A), Color(0xFF5ED3B9), Color(0xFFC2A6E6), Color(0xFFF0907F))
@@ -124,19 +140,19 @@ enum class Tone {
 /**
  * Nunito (rounded variable font, OFL): friendly, cozy, very readable numbers.
  * Every requested weight is drawn heavier (Normal -> 600, SemiBold -> 800 ...) so the whole app reads
- * chunky and playful like a sticker book, without touching each screen.
+ * a little chunkier and friendlier, without touching each screen.
  */
 private val heavier = mapOf(300 to 480, 400 to 600, 500 to 680, 600 to 720, 700 to 800, 800 to 850, 900 to 920)
 
 @OptIn(ExperimentalTextApi::class)
-val Outfit = FontFamily(
+val Nunito = FontFamily(
     heavier.map { (w, drawn) ->
         Font(R.font.nunito, weight = FontWeight(w), variationSettings = FontVariation.Settings(FontVariation.weight(drawn)))
     }
 )
 
 private fun s(size: Int, weight: FontWeight = FontWeight.Normal, color: Color = Color.Unspecified, spacing: Float = 0f, line: Int = 0) =
-    TextStyle(fontFamily = Outfit, fontSize = size.sp, fontWeight = weight, color = color, letterSpacing = spacing.sp,
+    TextStyle(fontFamily = Nunito, fontSize = size.sp, fontWeight = weight, color = color, letterSpacing = spacing.sp,
         lineHeight = if (line > 0) line.sp else androidx.compose.ui.unit.TextUnit.Unspecified)
 
 private fun typography() = Typography(
@@ -192,15 +208,15 @@ fun CatetTheme(content: @Composable () -> Unit) {
         }
     }
     val scheme = if (dark) androidx.compose.material3.darkColorScheme(
-        primary = K.Green, onPrimary = K.OnGreen, primaryContainer = K.Yellow, onPrimaryContainer = K.Ink,
+        primary = K.Primary, onPrimary = K.OnPrimary, primaryContainer = K.PrimarySoft, onPrimaryContainer = K.Ink,
         secondary = K.SkyInk, background = K.Bg, surface = K.Sheet, onSurface = K.Ink, onBackground = K.Ink,
         surfaceContainerLow = K.Sheet, surfaceContainer = K.Sheet, surfaceContainerHigh = K.Sheet,
         outline = K.Line, error = K.Danger,
     ) else lightColorScheme(
-        primary = K.Green, onPrimary = Color.White, primaryContainer = K.Yellow, onPrimaryContainer = K.Ink,
+        primary = K.Primary, onPrimary = Color.White, primaryContainer = K.PrimarySoft, onPrimaryContainer = K.Ink,
         secondary = K.SkyInk, background = K.Bg, surface = K.Sheet, onSurface = K.Ink, onBackground = K.Ink,
         surfaceContainerLow = K.Sheet, surfaceContainer = K.Sheet, surfaceContainerHigh = K.Sheet,
-        outline = K.Line, error = K.Red,
+        outline = K.Line, error = K.Primary,
     )
     val type = androidx.compose.runtime.remember { typography() }
     MaterialTheme(colorScheme = scheme, typography = type) {

@@ -17,13 +17,9 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.BasicTextField
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.ChevronLeft
-import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -34,7 +30,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
@@ -43,15 +38,17 @@ import id.catet.app.data.Account
 import id.catet.app.data.AppData
 import id.catet.app.data.AppViewModel
 import id.catet.app.ui.Nav
+import id.catet.app.ui.components.CCard
+import id.catet.app.ui.components.CField
 import id.catet.app.ui.components.CRoundButton
 import id.catet.app.ui.components.CTitle
 import id.catet.app.ui.components.CatIcon
-import id.catet.app.ui.components.CreamButton
-import id.catet.app.ui.components.DangerOutlineButton
+import id.catet.app.ui.components.COutlineButton
+import id.catet.app.ui.components.CDangerButton
 import id.catet.app.ui.components.FloatingCard
-import id.catet.app.ui.components.MeowSegmented
+import id.catet.app.ui.components.CSegmented
 import id.catet.app.ui.components.Overlay
-import id.catet.app.ui.components.RedButton
+import id.catet.app.ui.components.CButton
 import id.catet.app.ui.components.accountIcon
 import id.catet.app.ui.components.pressable
 import id.catet.app.ui.theme.K
@@ -71,7 +68,7 @@ private val TYPE_LABELS = listOf("Tunai", "Bank", "E-wallet")
 private fun typeFor(icon: String): String = when (icon) { "bank", "card" -> "bank"; "ewallet", "phone" -> "ewallet"; else -> "cash" }
 
 /**
- * Add (id = 0) or edit an account (R89 form): title, round icon picker, name, type, opening balance
+ * Add (id = 0) or edit an account: title, round icon picker, name, type, opening balance
  * (negative = liability) and remark, then Simpan; editing also offers Hapus (only without records).
  */
 @Composable
@@ -96,56 +93,60 @@ fun AccountEditScreen(d: AppData, vm: AppViewModel, nav: Nav, id: Long) {
             CTitle(if (existing == null) "Akun baru" else "Ubah akun", subtitle = "Dompet, rekening, atau e-wallet")
             Spacer(Modifier.height(20.dp))
 
-            FieldLabel("Ikon")
-            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                ACCOUNT_ICONS.chunked(5).forEach { row ->
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                        row.forEach { (key, _) ->
-                            IconChoice(key, key == icon) {
-                                icon = key
-                                if (!typeTouched) type = typeFor(key)
+            CCard(K.Card) {
+                FieldLabel("Ikon")
+                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    ACCOUNT_ICONS.chunked(5).forEach { row ->
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                            row.forEach { (key, _) ->
+                                IconChoice(key, key == icon) {
+                                    icon = key
+                                    if (!typeTouched) type = typeFor(key)
+                                }
                             }
                         }
                     }
                 }
             }
-            Spacer(Modifier.height(20.dp))
+            Spacer(Modifier.height(14.dp))
 
-            FieldLabel("Nama akun")
-            InputField(name, { name = it.take(40) }, "Contoh: Dompet, BCA, GoPay")
-            Spacer(Modifier.height(16.dp))
+            CCard(K.Card) {
+                Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                    CField(name, { name = it.take(40) }, label = "Nama akun", hint = "Contoh: Dompet, BCA, GoPay", sentences = true)
 
-            FieldLabel("Jenis")
-            MeowSegmented(
-                TYPE_LABELS, TYPES.indexOf(type), { type = TYPES[it]; typeTouched = true },
-                Modifier.fillMaxWidth(), fill = true,
-            )
-            Spacer(Modifier.height(16.dp))
+                    Column {
+                        FieldLabel("Jenis")
+                        CSegmented(
+                            TYPE_LABELS, TYPES.indexOf(type), { type = TYPES[it]; typeTouched = true },
+                            Modifier.fillMaxWidth(), fill = true,
+                        )
+                    }
 
-            FieldLabel("Saldo awal")
-            InputField(
-                opening, { v -> opening = v.filterIndexed { i, c -> c.isDigit() || (i == 0 && c == '-') }.take(14) },
-                "0", KeyboardType.Number, prefix = "Rp",
-            )
-            Spacer(Modifier.height(6.dp))
-            Text(
-                "Untuk utang atau kartu kredit, tulis tanda minus (-) di depan nominal.",
-                fontSize = 13.sp, fontWeight = FontWeight.Medium, color = K.Muted, lineHeight = 18.sp,
-                modifier = Modifier.padding(horizontal = 2.dp),
-            )
-            Spacer(Modifier.height(16.dp))
+                    Column {
+                        CField(
+                            opening, { v -> opening = v.filterIndexed { i, c -> c.isDigit() || (i == 0 && c == '-') }.take(14) },
+                            label = "Saldo awal", hint = "0", keyboard = KeyboardType.Number, prefix = "Rp", big = true, visual = MoneyDigits,
+                        )
+                        Spacer(Modifier.height(6.dp))
+                        Text(
+                            "Untuk utang atau kartu kredit, tulis tanda minus (-) di depan nominal.",
+                            fontSize = 13.sp, fontWeight = FontWeight.Medium, color = K.Muted, lineHeight = 18.sp,
+                            modifier = Modifier.padding(horizontal = 2.dp),
+                        )
+                    }
 
-            FieldLabel("Keterangan")
-            InputField(remark, { remark = it.take(80) }, "Opsional")
+                    CField(remark, { remark = it.take(80) }, label = "Keterangan", hint = "Opsional", sentences = true)
+                }
+            }
             Spacer(Modifier.height(20.dp))
         }
         Row(
             Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 20.dp, vertical = 14.dp),
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            if (existing != null) DangerOutlineButton("Hapus", Modifier.weight(1f)) { deleting = true }
-            else CreamButton("Batal", Modifier.weight(1f)) { nav.back() }
-            RedButton("Simpan", Modifier.weight(1f), enabled = name.isNotBlank()) {
+            if (existing != null) CDangerButton("Hapus", Modifier.weight(1f)) { deleting = true }
+            else COutlineButton("Batal", Modifier.weight(1f)) { nav.back() }
+            CButton("Simpan", Modifier.weight(1f), enabled = name.isNotBlank()) {
                 vm.saveAccount(
                     Account(
                         id = id,
@@ -175,11 +176,11 @@ fun AccountEditScreen(d: AppData, vm: AppViewModel, nav: Nav, id: Long) {
                 )
                 Spacer(Modifier.height(16.dp))
                 if (hasRecords) {
-                    RedButton("Mengerti", Modifier.fillMaxWidth()) { deleting = false }
+                    CButton("Mengerti", Modifier.fillMaxWidth()) { deleting = false }
                 } else {
                     Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        CreamButton("Batal", Modifier.weight(1f)) { deleting = false }
-                        DangerOutlineButton("Hapus", Modifier.weight(1f), filled = true) {
+                        COutlineButton("Batal", Modifier.weight(1f)) { deleting = false }
+                        CDangerButton("Hapus", Modifier.weight(1f), filled = true) {
                             deleting = false
                             vm.deleteAccount(existing)
                             // leave the form and the (now empty) account detail under it
@@ -192,50 +193,19 @@ fun AccountEditScreen(d: AppData, vm: AppViewModel, nav: Nav, id: Long) {
     }
 }
 
+/** Small label above a form control, same look as the [CField] label. */
 @Composable
 private fun FieldLabel(text: String) {
-    Text(text, fontSize = 14.sp, fontWeight = FontWeight.Bold, color = K.Ink2, modifier = Modifier.padding(start = 2.dp, bottom = 8.dp))
+    Text(text, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = K.Ink2, modifier = Modifier.padding(start = 2.dp, bottom = 6.dp))
 }
 
-/** 58dp round sticker choice; selected = yellow with a green ring (like the category row in Tambah). */
+/** 58dp round sticker choice; selected = yellow with a blue ring (like the category row in Tambah). */
 @Composable
 private fun IconChoice(key: String, selected: Boolean, onClick: () -> Unit) {
     Box(
-        Modifier.size(58.dp).clip(CircleShape).background(if (selected) K.Sun else K.Card)
-            .then(if (selected) Modifier.border(2.4.dp, K.Green, CircleShape) else Modifier)
+        Modifier.size(58.dp).clip(CircleShape).background(if (selected) K.Sun else K.Field)
+            .then(if (selected) Modifier.border(2.4.dp, K.Primary, CircleShape) else Modifier)
             .pressable("Ikon $key", onClick),
         contentAlignment = Alignment.Center,
     ) { CatIcon(key, 32.dp) }
-}
-
-/** Cream input field (K.Field, radius 15) with a muted placeholder and an optional small prefix. */
-@Composable
-private fun InputField(
-    value: String, onChange: (String) -> Unit, placeholder: String,
-    keyboard: KeyboardType = KeyboardType.Text, prefix: String? = null,
-) {
-    Row(
-        Modifier.fillMaxWidth().height(52.dp).clip(RoundedCornerShape(15.dp)).background(K.Field).padding(horizontal = 16.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        if (prefix != null) {
-            Text(prefix, fontSize = 14.sp, fontWeight = FontWeight.ExtraBold, color = K.Muted, modifier = Modifier.padding(end = 6.dp))
-        }
-        val style = LocalTextStyle.current.copy(fontSize = 16.sp, fontWeight = FontWeight.SemiBold, color = K.Ink)
-        BasicTextField(
-            value = value,
-            onValueChange = onChange,
-            singleLine = true,
-            textStyle = style,
-            keyboardOptions = KeyboardOptions(keyboardType = keyboard),
-            cursorBrush = SolidColor(K.Green),
-            modifier = Modifier.weight(1f),
-            decorationBox = { inner ->
-                Box(contentAlignment = Alignment.CenterStart) {
-                    if (value.isEmpty()) Text(placeholder, fontSize = 16.sp, fontWeight = FontWeight.SemiBold, color = K.Muted, maxLines = 1)
-                    inner()
-                }
-            },
-        )
-    }
 }

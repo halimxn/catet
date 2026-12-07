@@ -34,6 +34,7 @@ import id.catet.app.ui.components.CatetSheet
 import id.catet.app.ui.components.Overlay
 import id.catet.app.ui.components.SheetHeader
 import id.catet.app.ui.components.pressable
+import id.catet.app.ui.components.soft
 import id.catet.app.ui.theme.K
 import id.catet.app.widget.BudgetWidgetReceiver
 import id.catet.app.widget.CatatWidgetReceiver
@@ -63,14 +64,15 @@ fun WidgetSheet(onDismiss: () -> Unit) {
     Overlay(onDismiss) {
         CatetSheet {
             SheetHeader("Widget layar utama", onDismiss, size = 21)
-            Text("Mengikuti mode terang/gelap HP", fontSize = 13.sp, color = K.Muted)
+            Text("Warna widget mengikuti mode terang/gelap HP.", fontSize = 13.sp, color = K.Muted)
             Column(
                 Modifier.padding(top = 12.dp).heightIn(max = 520.dp).verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 widgetOpts.forEach { w ->
+                    val shape = RoundedCornerShape(14.dp)
                     Row(
-                        Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(K.Card).padding(10.dp),
+                        Modifier.fillMaxWidth().soft(shape).clip(shape).background(K.Card).padding(10.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Box(Modifier.size(64.dp).clip(RoundedCornerShape(14.dp)).background(K.Field).padding(6.dp), contentAlignment = Alignment.Center) {
@@ -79,14 +81,14 @@ fun WidgetSheet(onDismiss: () -> Unit) {
                         Spacer(Modifier.width(12.dp))
                         Column(Modifier.weight(1f)) {
                             Text(w.name, fontSize = 15.sp, fontWeight = FontWeight.ExtraBold, color = K.Ink)
-                            Text(w.size, fontSize = 12.5.sp, fontWeight = FontWeight.SemiBold, color = K.Muted)
+                            Text(w.size, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = K.Muted)
                         }
                         Box(
-                            Modifier.height(36.dp).clip(RoundedCornerShape(12.dp)).background(K.Green)
+                            Modifier.height(38.dp).clip(RoundedCornerShape(12.dp)).background(K.Primary)
                                 .pressable { if (mgr.isRequestPinAppWidgetSupported) mgr.requestPinAppWidget(ComponentName(ctx, w.receiver), null, null) }
                                 .padding(horizontal = 14.dp),
                             contentAlignment = Alignment.Center,
-                        ) { Text("Pasang", fontSize = 13.5.sp, fontWeight = FontWeight.Bold, color = K.OnGreen) }
+                        ) { Text("Pasang", fontSize = 13.5.sp, fontWeight = FontWeight.Bold, color = K.OnPrimary) }
                     }
                 }
             }

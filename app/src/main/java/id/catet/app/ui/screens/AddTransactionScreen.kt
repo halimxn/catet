@@ -79,13 +79,13 @@ import id.catet.app.ui.components.CRoundButton
 import id.catet.app.ui.components.CalendarCard
 import id.catet.app.ui.components.CatIcon
 import id.catet.app.ui.components.FloatingCard
-import id.catet.app.ui.components.MeowSegmented
+import id.catet.app.ui.components.CSegmented
 import id.catet.app.ui.components.Money
 import id.catet.app.ui.components.Overlay
-import id.catet.app.ui.components.PillMenu
-import id.catet.app.ui.components.PillOption
-import id.catet.app.ui.components.RedButton
-import id.catet.app.ui.components.RedFirst
+import id.catet.app.ui.components.CDropdown
+import id.catet.app.ui.components.DropdownItem
+import id.catet.app.ui.components.CButton
+import id.catet.app.ui.components.DialogTitle
 import id.catet.app.ui.components.SheetCard
 import id.catet.app.ui.components.accountIcon
 import id.catet.app.ui.components.anchor
@@ -232,7 +232,7 @@ fun AddTransactionScreen(d: AppData, vm: AppViewModel, nav: Nav, editId: Long) {
         ) {
             CRoundButton(Icons.Rounded.Close, "Tutup", { nav.back() }, size = 42.dp)
             Spacer(Modifier.width(10.dp))
-            MeowSegmented(
+            CSegmented(
                 // Same order as Beranda (Masuk first); internal kind stays 0 = out, 1 = in, 2 = transfer.
                 listOf("Masuk", "Keluar", "Transfer"), when (kind) { 0 -> 1; 1 -> 0; else -> 2 }, { i -> val k = when (i) { 0 -> 1; 1 -> 0; else -> 2 }; kind = k; if (k != 2) feeMode = false },
                 Modifier.weight(1f), fill = true, fontSize = 14.5.sp,
@@ -338,7 +338,7 @@ fun AddTransactionScreen(d: AppData, vm: AppViewModel, nav: Nav, editId: Long) {
                 val feeShape = RoundedCornerShape(18.dp)
                 Row(
                     Modifier.padding(horizontal = 20.dp).fillMaxWidth().height(58.dp).clip(feeShape).background(K.Card)
-                        .then(if (feeMode) Modifier.border(2.dp, K.Green, feeShape) else Modifier)
+                        .then(if (feeMode) Modifier.border(2.dp, K.Primary, feeShape) else Modifier)
                         .pressable { tick(); feeMode = true }.padding(horizontal = 14.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
@@ -350,7 +350,7 @@ fun AddTransactionScreen(d: AppData, vm: AppViewModel, nav: Nav, editId: Long) {
                     )
                     Text(
                         "Rp" + if (feeExpr.isEmpty()) "0" else prettyExpr(feeExpr), fontSize = 17.sp, fontWeight = FontWeight.ExtraBold,
-                        color = if (feeExpr.isEmpty()) K.Muted else K.Green, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                        color = if (feeExpr.isEmpty()) K.Muted else K.Primary, maxLines = 1, overflow = TextOverflow.Ellipsis,
                     )
                 }
             } else {
@@ -379,16 +379,16 @@ fun AddTransactionScreen(d: AppData, vm: AppViewModel, nav: Nav, editId: Long) {
         }
         Box(
             Modifier.fillMaxWidth().navigationBarsPadding().padding(start = 20.dp, end = 20.dp, top = 8.dp, bottom = 12.dp)
-                .height(56.dp).clip(RoundedCornerShape(17.dp)).background(if (canSave) K.Green else K.RedTrack)
+                .height(56.dp).clip(RoundedCornerShape(17.dp)).background(if (canSave) K.Primary else K.PrimaryTrack)
                 .let { if (canSave) it.pressable { save(false) } else it },
             contentAlignment = Alignment.Center,
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Icon(Icons.Rounded.Check, null, tint = K.OnGreen, modifier = Modifier.size(22.dp))
+                Icon(Icons.Rounded.Check, null, tint = K.OnPrimary, modifier = Modifier.size(22.dp))
                 Spacer(Modifier.width(8.dp))
                 Text(
                     if (amount > 0) "Simpan · Rp${amount.grouped()}" else "Simpan",
-                    fontSize = 17.sp, fontWeight = FontWeight.ExtraBold, color = K.OnGreen, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                    fontSize = 17.sp, fontWeight = FontWeight.ExtraBold, color = K.OnPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis,
                 )
             }
         }
@@ -399,13 +399,13 @@ fun AddTransactionScreen(d: AppData, vm: AppViewModel, nav: Nav, editId: Long) {
         CalendarCard(time, onDismiss = { showCal = false }, d = d) { time = it; showCal = false }
     }
     if (moreMenu) {
-        PillMenu(moreAnchor.rect, onDismiss = { moreMenu = false }) {
+        CDropdown(moreAnchor.rect, onDismiss = { moreMenu = false }) {
             d.activeLedgers.forEach { l ->
-                PillOption(l.name, Tone.of(l.tone), l.id == ledger?.id, onClick = { pickedLedger = l.id; moreMenu = false }, icon = l.icon, sub = "Buku kas")
+                DropdownItem(l.name, Tone.of(l.tone), l.id == ledger?.id, onClick = { pickedLedger = l.id; moreMenu = false }, icon = l.icon, sub = "Buku kas")
             }
-            PillOption("Kelola buku kas", Tone.PEACH, false, onClick = { moreMenu = false; nav.go(R.LEDGERS) }, glyph = Icons.Rounded.Settings)
+            DropdownItem("Kelola buku kas", Tone.PEACH, false, onClick = { moreMenu = false; nav.go(R.LEDGERS) }, glyph = Icons.Rounded.Settings)
             if (!isTransfer) {
-                PillOption(
+                DropdownItem(
                     "Reimburse", Tone.MINT, reimburse, onClick = { tick(); reimburse = !reimburse; moreMenu = false },
                     icon = "reimburse", sub = "Ditagih balik nanti",
                 )
@@ -413,14 +413,14 @@ fun AddTransactionScreen(d: AppData, vm: AppViewModel, nav: Nav, editId: Long) {
         }
     }
     if (accMenu) {
-        PillMenu(accAnchor.rect, onDismiss = { accMenu = false }) {
+        CDropdown(accAnchor.rect, onDismiss = { accMenu = false }) {
             d.accounts.forEach { a ->
-                PillOption(
+                DropdownItem(
                     a.name, Tone.of(a.tone), a.id == account?.id,
                     onClick = { pickedAcc = a.id; accMenu = false }, icon = accountIcon(a), sub = money(d.balanceOf(a)),
                 )
             }
-            PillOption("Tambah akun", Tone.PEACH, false, onClick = { accMenu = false; nav.go(R.accountEdit()) }, glyph = Icons.Rounded.Add)
+            DropdownItem("Tambah akun", Tone.PEACH, false, onClick = { accMenu = false; nav.go(R.accountEdit()) }, glyph = Icons.Rounded.Add)
         }
     }
     if (allCats && !isTransfer) {
@@ -434,14 +434,14 @@ fun AddTransactionScreen(d: AppData, vm: AppViewModel, nav: Nav, editId: Long) {
     if (feeHelp) {
         Overlay(onDismiss = { feeHelp = false }) {
             FloatingCard {
-                RedFirst("Biaya transfer", 20.sp)
+                DialogTitle("Biaya transfer", 20.sp)
                 Spacer(Modifier.height(8.dp))
                 Text(
                     "Biaya admin transfer dipotong dari akun asal, terpisah dari jumlah yang dikirim.",
                     fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = K.Ink2, lineHeight = 20.sp,
                 )
                 Spacer(Modifier.height(16.dp))
-                RedButton("Mengerti", Modifier.fillMaxWidth()) { feeHelp = false }
+                CButton("Mengerti", Modifier.fillMaxWidth()) { feeHelp = false }
             }
         }
     }
@@ -477,7 +477,7 @@ private fun TransferAccountChip(d: AppData, chosen: Account?, hint: String, nav:
             Box(Modifier.size(28.dp).clip(CircleShape).background(Color.White), contentAlignment = Alignment.Center) { CatIcon(accountIcon(chosen), 21.dp) }
         } else {
             Box(Modifier.size(26.dp).clip(CircleShape).background(Color.White), contentAlignment = Alignment.Center) {
-                Icon(Icons.Rounded.Add, null, tint = K.Green, modifier = Modifier.size(18.dp))
+                Icon(Icons.Rounded.Add, null, tint = K.Primary, modifier = Modifier.size(18.dp))
             }
         }
         Spacer(Modifier.width(6.dp))
@@ -487,14 +487,14 @@ private fun TransferAccountChip(d: AppData, chosen: Account?, hint: String, nav:
         }
     }
     if (open) {
-        PillMenu(a.rect, onDismiss = { open = false }) {
+        CDropdown(a.rect, onDismiss = { open = false }) {
             d.accounts.forEach { acc ->
-                PillOption(
+                DropdownItem(
                     acc.name, Tone.of(acc.tone), acc.id == chosen?.id,
                     onClick = { onPick(acc.id); open = false }, icon = accountIcon(acc), sub = money(d.balanceOf(acc)),
                 )
             }
-            PillOption("Tambah akun", Tone.PEACH, false, onClick = { open = false; nav.go(R.accountEdit()) }, glyph = Icons.Rounded.Add)
+            DropdownItem("Tambah akun", Tone.PEACH, false, onClick = { open = false; nav.go(R.accountEdit()) }, glyph = Icons.Rounded.Add)
         }
     }
 }
@@ -532,16 +532,16 @@ private fun CategoryRound(d: AppData, c: Category, label: String, selected: Bool
         ) { tick(); if (selected && subs.isNotEmpty()) open = true else onPick(c.id) },
     )
     if (open) {
-        PillMenu(a.rect, onDismiss = { open = false }) {
-            PillOption(c.name, Tone.of(c.tone), chosen == c.id, onClick = { onPick(c.id); open = false }, icon = c.icon)
+        CDropdown(a.rect, onDismiss = { open = false }) {
+            DropdownItem(c.name, Tone.of(c.tone), chosen == c.id, onClick = { onPick(c.id); open = false }, icon = c.icon)
             subs.forEach { s ->
-                PillOption(s.name, Tone.of(s.tone), chosen == s.id, onClick = { onPick(s.id); open = false }, icon = s.icon)
+                DropdownItem(s.name, Tone.of(s.tone), chosen == s.id, onClick = { onPick(s.id); open = false }, icon = s.icon)
             }
         }
     }
 }
 
-/** 58dp cream circle with a two-tone icon and a label; selected = yellow with a green ring. */
+/** 58dp white circle with a two-tone icon and a label; selected = yellow with a blue ring. */
 @Composable
 private fun CatCircle(
     label: String, selected: Boolean, modifier: Modifier = Modifier, icon: String? = null, glyph: ImageVector? = null,
@@ -550,7 +550,7 @@ private fun CatCircle(
     Column(modifier.width(74.dp), horizontalAlignment = Alignment.CenterHorizontally) {
         Box(circleModifier.size(62.dp)) {
             Box(
-                Modifier.fillMaxSize().then(if (selected) Modifier.border(2.5.dp, K.Green, CircleShape).padding(5.dp) else Modifier.padding(2.dp).soft(CircleShape, 2.dp))
+                Modifier.fillMaxSize().then(if (selected) Modifier.border(2.5.dp, K.Primary, CircleShape).padding(5.dp) else Modifier.padding(2.dp).soft(CircleShape, 2.dp))
                     .clip(CircleShape).background(if (selected) K.Sun else K.Card),
                 contentAlignment = Alignment.Center,
             ) {

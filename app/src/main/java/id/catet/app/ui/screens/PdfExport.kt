@@ -6,6 +6,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -36,12 +37,13 @@ import id.catet.app.data.cycleName
 import id.catet.app.data.cycleNameMonth
 import id.catet.app.data.cycleShift
 import id.catet.app.data.cycleStart
+import id.catet.app.ui.components.CCard
 import id.catet.app.ui.components.CPicker
 import id.catet.app.ui.components.CatetSheet
-import id.catet.app.ui.components.CreamButton
-import id.catet.app.ui.components.MeowToggle
+import id.catet.app.ui.components.COutlineButton
+import id.catet.app.ui.components.CToggle
 import id.catet.app.ui.components.Overlay
-import id.catet.app.ui.components.RedButton
+import id.catet.app.ui.components.CButton
 import id.catet.app.ui.components.SelOpt
 import id.catet.app.ui.components.SheetHeader
 import id.catet.app.ui.theme.K
@@ -49,7 +51,6 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
-import java.util.Calendar
 
 /** "Ekspor PDF": month, ledger, include the transaction list, then Simpan (file picker) or Bagikan (share sheet). */
 @Composable
@@ -76,29 +77,28 @@ fun PdfExportSheet(d: AppData, initialMonth: Long, onDismiss: () -> Unit) {
     Overlay(onDismiss) {
         CatetSheet {
             SheetHeader("Ekspor PDF", onDismiss, size = 21)
-            Text("Laporan bulanan siap dicetak atau dibagikan", fontSize = 13.sp, color = K.Muted)
-            Column(
-                Modifier.padding(top = 14.dp).fillMaxWidth().clip(RoundedCornerShape(26.dp)).background(K.Yellow).padding(12.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                CPicker("Periode", months.map { SelOpt(it.toString(), cycleName(it)) }, month.toString(), title = "Pilih bulan") { month = it.toLong() }
-                CPicker(
-                    "Buku kas", listOf(SelOpt("0", "Semua buku")) + d.activeLedgers.map { SelOpt(it.id.toString(), it.name, icon = it.icon) },
-                    ledger.toString(), title = "Pilih buku kas",
-                ) { ledger = it.toLong() }
-                Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(K.Tile).padding(horizontal = 14.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Column(Modifier.weight(1f)) {
-                        Text("Sertakan daftar catatan", fontSize = 15.sp, fontWeight = FontWeight.ExtraBold, color = K.Ink)
-                        Text("${info.transactions} catatan · ${info.pages} halaman", fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = K.Muted)
+            Text("Laporan bulanan siap dicetak atau dibagikan.", fontSize = 13.sp, color = K.Muted)
+            CCard(K.Card, Modifier.padding(top = 14.dp), padding = PaddingValues(14.dp)) {
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    CPicker("Periode", months.map { SelOpt(it.toString(), cycleName(it)) }, month.toString(), title = "Pilih bulan") { month = it.toLong() }
+                    CPicker(
+                        "Buku kas", listOf(SelOpt("0", "Semua buku kas")) + d.activeLedgers.map { SelOpt(it.id.toString(), it.name, icon = it.icon) },
+                        ledger.toString(), title = "Pilih buku kas",
+                    ) { ledger = it.toLong() }
+                    Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(15.dp)).background(K.Field).padding(horizontal = 14.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Column(Modifier.weight(1f)) {
+                            Text("Sertakan daftar catatan", fontSize = 15.sp, fontWeight = FontWeight.ExtraBold, color = K.Ink)
+                            Text("${info.transactions} catatan · ${info.pages} halaman", fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = K.Muted)
+                        }
+                        Spacer(Modifier.width(10.dp))
+                        CToggle(withList) { withList = it }
                     }
-                    Spacer(Modifier.width(10.dp))
-                    MeowToggle(withList) { withList = it }
                 }
             }
-            busy?.let { Text(it, fontSize = 13.sp, fontWeight = FontWeight.ExtraBold, color = if (it.startsWith("✓")) K.ChartIn else K.OnYellow, modifier = Modifier.padding(top = 10.dp)) }
+            busy?.let { Text(it, fontSize = 13.sp, fontWeight = FontWeight.ExtraBold, color = when { it.startsWith("✓") -> K.Income; it.startsWith("Gagal") -> K.Danger; else -> K.Muted }, modifier = Modifier.padding(top = 10.dp)) }
             Row(Modifier.fillMaxWidth().padding(top = 14.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                CreamButton("Simpan", Modifier.weight(1f)) { save.launch(fileName) }
-                RedButton("Bagikan", Modifier.weight(1f)) {
+                COutlineButton("Simpan", Modifier.weight(1f)) { save.launch(fileName) }
+                CButton("Bagikan", Modifier.weight(1f)) {
                     busy = "Membuat PDF…"
                     scope.launch {
                         val f = File(File(ctx.externalCacheDir ?: ctx.cacheDir, "pdf").apply { mkdirs() }, fileName)

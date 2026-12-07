@@ -9,6 +9,7 @@ import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -29,7 +30,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.ChevronLeft
 import androidx.compose.material.icons.rounded.ContentCopy
-import androidx.compose.material.icons.rounded.NotificationsActive
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -63,31 +63,38 @@ import id.catet.app.data.Prefs
 import id.catet.app.data.TxnListener
 import id.catet.app.data.fmt
 import id.catet.app.data.grouped
-import id.catet.app.data.startOfMonth
 import id.catet.app.ui.Nav
+import id.catet.app.ui.components.CHero
 import id.catet.app.ui.components.CList
+import id.catet.app.ui.components.CListRow
+import id.catet.app.ui.components.CNote
 import id.catet.app.ui.components.CPicker
 import id.catet.app.ui.components.CRoundButton
+import id.catet.app.ui.components.CSection
 import id.catet.app.ui.components.CTitle
 import id.catet.app.ui.components.CatIcon
 import id.catet.app.ui.components.CatetSheet
-import id.catet.app.ui.components.CreamButton
-import id.catet.app.ui.components.MeowToggle
+import id.catet.app.ui.components.COutlineButton
+import id.catet.app.ui.components.HeroBox
+import id.catet.app.ui.components.CToggle
+import id.catet.app.ui.components.NoteTone
 import id.catet.app.ui.components.Overlay
-import id.catet.app.ui.components.PillMenu
-import id.catet.app.ui.components.PillOption
-import id.catet.app.ui.components.RedButton
+import id.catet.app.ui.components.CDropdown
+import id.catet.app.ui.components.DropdownItem
+import id.catet.app.ui.components.CButton
 import id.catet.app.ui.components.SelOpt
 import id.catet.app.ui.components.SheetHeader
 import id.catet.app.ui.components.accountIcon
 import id.catet.app.ui.components.anchor
 import id.catet.app.ui.components.pressable
 import id.catet.app.ui.components.rememberAnchor
+import id.catet.app.ui.components.screenBg
+import id.catet.app.ui.components.soft
 import id.catet.app.ui.theme.K
 import id.catet.app.ui.theme.Tone
 
 /** Pastel badge colours for app initials, picked by position so neighbours differ. */
-private val badgeTones get() = listOf(K.SageCard to K.OnSage, K.Pink to K.OnPink, K.Yellow to K.OnYellow)
+private val badgeTones get() = listOf(K.IncomeSoft to K.OnIncomeSoft, K.DangerSoft to K.OnDangerSoft, K.PrimarySoft to K.OnPrimarySoft)
 
 @Composable
 internal fun AppBadge(app: DetectApp?, label: String, size: Int = 38) {
@@ -130,77 +137,68 @@ fun DetectScreen(d: AppData, vm: AppViewModel, nav: Nav) {
     val monthStart = id.catet.app.data.cycleStart()
     val month = d.detected.filter { it.time >= monthStart }
 
-    Column(Modifier.fillMaxSize().background(K.Bg).verticalScroll(rememberScrollState()).statusBarsPadding().padding(horizontal = 20.dp)) {
+    Column(Modifier.fillMaxSize().screenBg(K.Sheet).verticalScroll(rememberScrollState()).statusBarsPadding().padding(horizontal = 20.dp)) {
         Row(Modifier.fillMaxWidth().padding(vertical = 8.dp)) { CRoundButton(Icons.Rounded.ChevronLeft, "Kembali", { nav.back() }, size = 44.dp) }
         CTitle("Deteksi otomatis", Modifier.padding(top = 8.dp), subtitle = "Dari notifikasi bank & e-wallet")
 
-        // switch card
-        Column(Modifier.padding(top = 16.dp).fillMaxWidth().clip(RoundedCornerShape(28.dp)).background(K.Yellow).padding(16.dp)) {
+        // status and this month's numbers
+        CHero(Modifier.padding(top = 16.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Box(Modifier.size(48.dp).clip(RoundedCornerShape(16.dp)).background(K.Tile), contentAlignment = Alignment.Center) {
-                    Icon(Icons.Rounded.NotificationsActive, null, tint = K.ChartOut, modifier = Modifier.size(26.dp))
+                Box(Modifier.size(46.dp).clip(CircleShape).background(K.HeroBox), contentAlignment = Alignment.Center) {
+                    CatIcon("bell", 28.dp, onBlue = true)
                 }
                 Spacer(Modifier.width(12.dp))
                 Column(Modifier.weight(1f)) {
-                    Text("Baca notifikasi", fontSize = 17.sp, fontWeight = FontWeight.ExtraBold, color = K.Ink)
+                    Text("Status", fontSize = 14.5.sp, fontWeight = FontWeight.Medium, color = Color.White.copy(alpha = .92f))
                     Text(
-                        when { active -> "Aktif · jadi draf catatan"; on -> "Izin akses belum diberikan"; else -> "Bank & e-wallet jadi draf catatan" },
-                        fontSize = 12.5.sp, fontWeight = FontWeight.SemiBold, color = K.OnYellow,
+                        when { active -> "Aktif"; on -> "Butuh izin akses"; else -> "Belum dinyalakan" },
+                        fontSize = 20.sp, fontWeight = FontWeight.ExtraBold, color = Color.White, maxLines = 1, overflow = TextOverflow.Ellipsis,
                     )
                 }
-                MeowToggle(on) { if (it) turnOn() else Prefs.detectOn = false }
             }
-            if (on && !access) {
-                Column(Modifier.padding(top = 12.dp).fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(K.Tile).padding(12.dp)) {
-                    Text("Nyalakan catet di halaman Akses notifikasi Android.", fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = K.Ink)
-                    Text(
-                        "Kalau tombolnya terkunci: Info aplikasi › ⋮ › Izinkan setelan terbatas.",
-                        fontSize = 12.sp, fontWeight = FontWeight.Medium, color = K.Muted, modifier = Modifier.padding(top = 2.dp),
-                    )
-                    RedButton("Buka pengaturan", Modifier.padding(top = 10.dp).fillMaxWidth()) { openAccess() }
-                }
-            } else {
-                Row(Modifier.padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    StatBox("${month.size}", "terdeteksi bulan ini", Modifier.weight(1f))
-                    StatBox("${month.count { it.status == 1 }}", "disimpan", Modifier.weight(1f))
-                }
+            Row(Modifier.padding(top = 14.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                HeroBox("Terdeteksi bulan ini", "${month.size}", Modifier.weight(1f))
+                HeroBox("Disimpan", "${month.count { it.status == 1 }}", Modifier.weight(1f))
             }
         }
 
-        Text("Aplikasi dipantau", fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = K.Muted, modifier = Modifier.padding(start = 2.dp, top = 20.dp, bottom = 8.dp))
-        if (installed.isEmpty()) {
-            Text(
-                "Belum ada aplikasi bank atau e-wallet yang didukung di HP ini.", fontSize = 14.sp, fontWeight = FontWeight.Medium, color = K.Muted,
-                modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp)).background(K.Card).padding(16.dp),
+        // switch
+        CList(Modifier.padding(top = 14.dp)) {
+            CListRow(
+                "bell", "Baca notifikasi",
+                if (active) "Aktif · jadi draf catatan" else "Bank & e-wallet jadi draf catatan",
+                divider = false,
+                trailing = { CToggle(on) { if (it) turnOn() else Prefs.detectOn = false } },
             )
+        }
+        if (on && !access) {
+            CNote(
+                "Kalau tombolnya terkunci: Info aplikasi › ⋮ › Izinkan setelan terbatas.",
+                Modifier.padding(top = 14.dp), title = "Nyalakan catet di halaman Akses notifikasi Android", icon = "bell", tone = NoteTone.WARN,
+            ) {
+                CButton("Buka pengaturan", Modifier.fillMaxWidth()) { openAccess() }
+            }
+        }
+
+        CSection("Aplikasi dipantau", Modifier.padding(top = 26.dp, bottom = 10.dp))
+        if (installed.isEmpty()) {
+            CNote("Belum ada aplikasi bank atau e-wallet yang didukung di HP ini.", icon = "bank")
         } else {
             CList {
                 installed.forEachIndexed { i, app -> DetectAppRow(d, app, divider = i > 0) }
             }
         }
         if (others.isNotEmpty()) Text(
-            "Juga didukung: " + others.joinToString(", "), fontSize = 12.5.sp, fontWeight = FontWeight.Medium, color = K.Muted,
+            "Juga didukung: " + others.joinToString(", "), fontSize = 13.sp, fontWeight = FontWeight.Normal, color = K.Muted,
             modifier = Modifier.padding(start = 4.dp, end = 4.dp, top = 8.dp),
         )
 
         // privacy
-        Row(Modifier.padding(top = 16.dp).fillMaxWidth().clip(RoundedCornerShape(22.dp)).background(K.SageCard).padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
-            CatIcon("shield", 30.dp)
-            Spacer(Modifier.width(12.dp))
-            Text(
-                "Diproses di HP saja, tanpa internet. Kode OTP dan promo dilewati, teks notifikasi tidak disimpan.",
-                fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = K.OnSage, lineHeight = 18.sp,
-            )
-        }
+        CNote(
+            "Diproses di HP saja, tanpa internet. Kode OTP dan promo dilewati, teks notifikasi tidak disimpan.",
+            Modifier.padding(top = 14.dp), title = "Data tetap di HP", icon = "shield", tone = NoteTone.GOOD,
+        )
         Spacer(Modifier.height(120.dp))
-    }
-}
-
-@Composable
-private fun StatBox(value: String, label: String, modifier: Modifier) {
-    Column(modifier.clip(RoundedCornerShape(16.dp)).background(K.Tile).padding(horizontal = 12.dp, vertical = 9.dp)) {
-        Text(value, fontSize = 19.sp, fontWeight = FontWeight.ExtraBold, color = K.Ink)
-        Text(label, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = K.OnYellow)
     }
 }
 
@@ -220,17 +218,17 @@ private fun DetectAppRow(d: AppData, app: DetectApp, divider: Boolean) {
                 Text(app.name, fontSize = 15.5.sp, fontWeight = FontWeight.Bold, color = K.Ink, maxLines = 1)
                 Text(
                     if (!enabled) "Tidak dipantau" else "→ " + (acc?.name ?: "Tebak otomatis") + "  ›",
-                    fontSize = 12.5.sp, fontWeight = FontWeight.SemiBold, color = if (enabled) K.Green else K.Muted, maxLines = 1,
+                    fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = if (enabled) K.Navy else K.Muted, maxLines = 1,
                 )
             }
-            MeowToggle(enabled) { enabled = it; Prefs.setDetectEnabled(app.pkg, it) }
+            CToggle(enabled) { enabled = it; Prefs.setDetectEnabled(app.pkg, it) }
         }
     }
     if (menu) {
-        PillMenu(anchor.rect, onDismiss = { menu = false }, title = "Masuk ke akun") {
-            PillOption("Tebak otomatis", Tone.PEACH, accId == 0L, { accId = 0L; Prefs.setDetectAccount(app.pkg, 0L); menu = false }, icon = "wallet")
+        CDropdown(anchor.rect, onDismiss = { menu = false }, title = "Masuk ke akun") {
+            DropdownItem("Tebak otomatis", Tone.PEACH, accId == 0L, { accId = 0L; Prefs.setDetectAccount(app.pkg, 0L); menu = false }, icon = "wallet")
             d.accounts.forEach { a ->
-                PillOption(a.name, Tone.of(a.tone), accId == a.id, { accId = a.id; Prefs.setDetectAccount(app.pkg, a.id); menu = false }, icon = accountIcon(a))
+                DropdownItem(a.name, Tone.of(a.tone), accId == a.id, { accId = a.id; Prefs.setDetectAccount(app.pkg, a.id); menu = false }, icon = accountIcon(a))
             }
         }
     }
@@ -251,7 +249,7 @@ fun DetectReviewSheet(d: AppData, vm: AppViewModel, onDismiss: () -> Unit) {
     Overlay(onDismiss) {
         CatetSheet {
             SheetHeader("Tinjau deteksi", onDismiss, size = 21)
-            Text("Periksa kategori dan akun, lalu simpan", fontSize = 13.sp, color = K.Muted)
+            Text("Periksa kategori dan akun, lalu simpan.", fontSize = 13.sp, color = K.Muted)
             Column(
                 Modifier.padding(top = 12.dp).heightIn(max = 470.dp).verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(10.dp),
@@ -260,25 +258,30 @@ fun DetectReviewSheet(d: AppData, vm: AppViewModel, onDismiss: () -> Unit) {
                     val expanded = x.id == open
                     val app = DetectApps.of(x.pkg)
                     val twin = d.allTxns.firstOrNull { it.amount == x.amount && it.kind == x.kind && kotlin.math.abs(it.time - x.time) < 2 * 86_400_000L }
-                    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(24.dp)).background(if (expanded) K.Wash else K.Card).pressable { open = x.id }.padding(14.dp)) {
+                    val shape = RoundedCornerShape(14.dp)
+                    Column(
+                        Modifier.fillMaxWidth().soft(shape).clip(shape).background(K.Card)
+                            .border(if (expanded) 1.6.dp else 0.dp, if (expanded) K.Primary else Color.Transparent, shape)
+                            .pressable { open = x.id }.padding(14.dp),
+                    ) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             AppBadge(app, x.app, 34)
                             Spacer(Modifier.width(10.dp))
                             Column(Modifier.weight(1f)) {
                                 Text(x.merchant, fontSize = 15.sp, fontWeight = FontWeight.ExtraBold, color = K.Ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                Text("${x.app} · ${whenText(x.time)}", fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = if (expanded) K.OnYellow else K.Muted, maxLines = 1)
+                                Text("${x.app} · ${whenText(x.time)}", fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = K.Muted, maxLines = 1)
                             }
                             Text(
                                 (if (x.kind == "in") "+" else "−") + x.amount.grouped(), fontSize = 16.sp, fontWeight = FontWeight.ExtraBold,
-                                color = if (x.kind == "in") K.ChartIn else K.Ink, maxLines = 1,
+                                color = if (x.kind == "in") K.Income else K.Ink, maxLines = 1,
                             )
                         }
                         if (twin != null) Row(Modifier.padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                            Icon(Icons.Rounded.ContentCopy, null, tint = K.OnPink, modifier = Modifier.size(14.dp))
+                            Icon(Icons.Rounded.ContentCopy, null, tint = K.Danger, modifier = Modifier.size(14.dp))
                             Spacer(Modifier.width(5.dp))
                             Text(
                                 "Mirip catatan \"${twin.merchant.ifBlank { d.category(twin.categoryId)?.name ?: "tanpa nama" }}\" ${fmt(twin.time, "d MMM")}",
-                                fontSize = 12.sp, fontWeight = FontWeight.Bold, color = K.OnPink, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                                fontSize = 12.sp, fontWeight = FontWeight.Bold, color = K.Danger, maxLines = 1, overflow = TextOverflow.Ellipsis,
                             )
                         }
                         if (expanded) {
@@ -293,16 +296,16 @@ fun DetectReviewSheet(d: AppData, vm: AppViewModel, onDismiss: () -> Unit) {
                                 ) { acc[x.id] = it.toLong() }
                             }
                             Row(Modifier.padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                SmallButton("Lewati", K.Tile, K.OnYellow, Modifier.weight(1f)) { vm.skipDetected(listOf(x.id)) }
-                                SmallButton("Simpan", K.Green, K.OnGreen, Modifier.weight(1.4f)) { vm.saveDetected(x, catOf(x), accOf(x)) }
+                                SmallButton("Lewati", K.Field, K.Navy, Modifier.weight(1f)) { vm.skipDetected(listOf(x.id)) }
+                                SmallButton("Simpan", K.Primary, K.OnPrimary, Modifier.weight(1.4f)) { vm.saveDetected(x, catOf(x), accOf(x)) }
                             }
                         }
                     }
                 }
             }
             Row(Modifier.fillMaxWidth().padding(top = 14.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                CreamButton("Lewati semua", Modifier.weight(1f)) { vm.skipDetected(items.map { it.id }); onDismiss() }
-                RedButton(if (items.size > 1) "Simpan semua (${items.size})" else "Simpan", Modifier.weight(1.3f)) {
+                COutlineButton("Lewati semua", Modifier.weight(1f)) { vm.skipDetected(items.map { it.id }); onDismiss() }
+                CButton(if (items.size > 1) "Simpan semua (${items.size})" else "Simpan", Modifier.weight(1.3f)) {
                     items.forEach { vm.saveDetected(it, catOf(it), accOf(it)) }; onDismiss()
                 }
             }

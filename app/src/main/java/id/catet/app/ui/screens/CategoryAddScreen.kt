@@ -20,7 +20,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.ChevronLeft
@@ -34,9 +33,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.SolidColor
-import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import id.catet.app.data.AppData
@@ -44,15 +42,17 @@ import id.catet.app.data.AppViewModel
 import id.catet.app.data.Category
 import id.catet.app.ui.Nav
 import id.catet.app.ui.components.CCard
+import id.catet.app.ui.components.CField
+import id.catet.app.ui.components.CHero
 import id.catet.app.ui.components.CRoundButton
 import id.catet.app.ui.components.CSection
 import id.catet.app.ui.components.CTitle
 import id.catet.app.ui.components.CatIcon
-import id.catet.app.ui.components.RedButton
+import id.catet.app.ui.components.CButton
 import id.catet.app.ui.components.SmallChip
 import id.catet.app.ui.components.pressable
+import id.catet.app.ui.components.screenBg
 import id.catet.app.ui.theme.K
-import id.catet.app.ui.theme.Outfit
 import id.catet.app.ui.theme.Tone
 
 /** Icon library for categories, grouped into sticker sections. */
@@ -67,9 +67,9 @@ private val ICON_SECTIONS = listOf(
 )
 
 /**
- * Add / edit a category or subcategory (R89):
- * Back button, big title, yellow card with live icon preview & name field,
- * tone color selection, grouped icons in cream cards, and a green save button at the bottom.
+ * Add / edit a category or subcategory (r7):
+ * Back button, big title, blue hero with a live preview, name field in a white card,
+ * tone color selection, grouped icons in white cards, and a blue save button at the bottom.
  */
 @Composable
 fun CategoryAddScreen(d: AppData, vm: AppViewModel, nav: Nav, kind: String, editId: Long, parentId: Long) {
@@ -113,7 +113,7 @@ fun CategoryAddScreen(d: AppData, vm: AppViewModel, nav: Nav, kind: String, edit
         else -> "Kategori pemasukan"
     }
 
-    Column(Modifier.fillMaxSize().background(K.Bg).imePadding()) {
+    Column(Modifier.fillMaxSize().screenBg(K.Sheet).imePadding()) {
         Row(
             Modifier.fillMaxWidth().statusBarsPadding().padding(horizontal = 20.dp, vertical = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
@@ -128,8 +128,8 @@ fun CategoryAddScreen(d: AppData, vm: AppViewModel, nav: Nav, kind: String, edit
             CTitle(pageTitle, subtitle = subtitle)
             Spacer(Modifier.height(16.dp))
 
-            // Yellow preview & name card
-            CCard(K.Yellow, radius = 28.dp, padding = PaddingValues(18.dp)) {
+            // live preview on the blue hero, name field in a white card
+            CHero {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Box(
                         Modifier.size(58.dp).clip(RoundedCornerShape(18.dp)).background(tone.base),
@@ -139,52 +139,51 @@ fun CategoryAddScreen(d: AppData, vm: AppViewModel, nav: Nav, kind: String, edit
                     }
                     Spacer(Modifier.width(14.dp))
                     Column(Modifier.weight(1f)) {
+                        Text("Pratinjau", fontSize = 14.5.sp, fontWeight = FontWeight.Medium, color = Color.White.copy(alpha = .92f), maxLines = 1)
                         if (parent != null) {
-                            SmallChip(parent.name, K.Tile)
+                            SmallChip(parent.name, K.HeroBox, Color.White)
                             Spacer(Modifier.height(4.dp))
                         }
-                        Box(
-                            Modifier.fillMaxWidth().height(48.dp).clip(RoundedCornerShape(14.dp)).background(K.Tile).padding(horizontal = 14.dp),
-                            contentAlignment = Alignment.CenterStart,
-                        ) {
-                            if (name.isEmpty()) {
-                                Text(
-                                    if (parentKey > 0) "Nama subkategori" else "Nama kategori",
-                                    fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = K.Muted, maxLines = 1,
-                                )
-                            }
-                            BasicTextField(
-                                value = name,
-                                onValueChange = { name = it.take(30) },
-                                singleLine = true,
-                                textStyle = TextStyle(fontFamily = Outfit, fontSize = 15.sp, fontWeight = FontWeight.Bold, color = K.Ink),
-                                cursorBrush = SolidColor(K.Green),
-                                modifier = Modifier.fillMaxWidth(),
-                            )
-                        }
+                        Text(
+                            name.ifBlank { if (parentKey > 0) "Nama subkategori" else "Nama kategori" },
+                            fontSize = 22.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                            color = if (name.isBlank()) Color.White.copy(alpha = .7f) else Color.White,
+                        )
                     }
                 }
             }
+            Spacer(Modifier.height(14.dp))
+            CCard(K.Card, padding = PaddingValues(16.dp)) {
+                CField(
+                    name, { name = it.take(30) },
+                    label = if (parentKey > 0) "Nama subkategori" else "Nama kategori",
+                    hint = when {
+                        (existing?.kind ?: kind) == "in" -> if (parentKey > 0) "Contoh: Bonus" else "Contoh: Gaji"
+                        else -> if (parentKey > 0) "Contoh: Kopi" else "Contoh: Makan"
+                    },
+                    sentences = true,
+                )
+            }
 
-            Spacer(Modifier.height(18.dp))
+            Spacer(Modifier.height(26.dp))
 
             // Tone / Color picker
             CSection("Warna")
             Spacer(Modifier.height(8.dp))
-            CCard(K.Card, radius = 22.dp, padding = PaddingValues(horizontal = 16.dp, vertical = 14.dp)) {
+            CCard(K.Card, padding = PaddingValues(horizontal = 16.dp, vertical = 14.dp)) {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                     Tone.entries.forEach { t ->
                         val on = t.name == toneName
                         Box(
                             Modifier.size(34.dp).clip(CircleShape).background(t.strong)
-                                .border(if (on) 2.5.dp else 0.dp, if (on) K.Green else Color.Transparent, CircleShape)
+                                .border(if (on) 2.5.dp else 0.dp, if (on) K.Primary else Color.Transparent, CircleShape)
                                 .pressable { toneName = t.name },
                         )
                     }
                 }
             }
 
-            Spacer(Modifier.height(20.dp))
+            Spacer(Modifier.height(26.dp))
 
             // Icon library sections
             CSection("Ikon")
@@ -195,15 +194,15 @@ fun CategoryAddScreen(d: AppData, vm: AppViewModel, nav: Nav, kind: String, edit
                     sectionTitle, fontSize = 13.5.sp, fontWeight = FontWeight.Bold, color = K.Muted,
                     modifier = Modifier.padding(start = 4.dp, top = 10.dp, bottom = 6.dp),
                 )
-                CCard(K.Card, radius = 22.dp, padding = PaddingValues(12.dp)) {
+                CCard(K.Card, padding = PaddingValues(12.dp)) {
                     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                         keys.chunked(5).forEach { row ->
                             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterHorizontally)) {
                                 row.forEach { key ->
                                     val on = key == icon
                                     Box(
-                                        Modifier.size(54.dp).clip(RoundedCornerShape(16.dp)).background(if (on) K.Sun else K.Tile)
-                                            .border(if (on) 2.dp else 0.dp, if (on) K.Green else Color.Transparent, RoundedCornerShape(16.dp))
+                                        Modifier.size(54.dp).clip(RoundedCornerShape(16.dp)).background(if (on) K.Sun else K.Field)
+                                            .border(if (on) 2.dp else 0.dp, if (on) K.Primary else Color.Transparent, RoundedCornerShape(16.dp))
                                             .pressable("Ikon $key") { icon = key },
                                         contentAlignment = Alignment.Center,
                                     ) { CatIcon(key, 38.dp) }
@@ -220,10 +219,10 @@ fun CategoryAddScreen(d: AppData, vm: AppViewModel, nav: Nav, kind: String, edit
 
         // Bottom action button
         Box(
-            Modifier.fillMaxWidth().background(K.Bg).navigationBarsPadding()
+            Modifier.fillMaxWidth().background(K.Sheet).navigationBarsPadding()
                 .padding(horizontal = 20.dp, vertical = 12.dp),
         ) {
-            RedButton("Simpan", Modifier.fillMaxWidth(), enabled = name.isNotBlank()) { save() }
+            CButton("Simpan", Modifier.fillMaxWidth(), enabled = name.isNotBlank()) { save() }
         }
     }
 }

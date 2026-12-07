@@ -33,8 +33,8 @@ android {
         applicationId = "id.catet.app"
         minSdk = 26
         targetSdk = 35
-        versionCode = 40
-        versionName = "3.10.0"
+        versionCode = 41
+        versionName = "3.11.0"
         buildConfigField("String", "SUPABASE_URL", "\"${localProp("supabase.url")}\"")
         buildConfigField("String", "SUPABASE_ANON_KEY", "\"${localProp("supabase.anonKey")}\"")
     }

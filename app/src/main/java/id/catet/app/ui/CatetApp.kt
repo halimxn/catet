@@ -73,7 +73,6 @@ import androidx.compose.runtime.CompositionLocalProvider
 import id.catet.app.ui.components.LocalOverlayHost
 import id.catet.app.ui.components.OverlayHost
 import id.catet.app.ui.components.OverlayHostView
-import id.catet.app.ui.components.MeowFab
 import id.catet.app.ui.components.pressable
 import id.catet.app.ui.screens.AccountDetailScreen
 import id.catet.app.ui.screens.AccountEditScreen
@@ -93,6 +92,7 @@ import id.catet.app.ui.screens.ReportsScreen
 import id.catet.app.ui.screens.SearchScreen
 import id.catet.app.ui.screens.SettingsScreen
 import id.catet.app.ui.theme.K
+import id.catet.app.ui.components.screenBg
 import id.catet.app.ui.components.WIDE_FROM
 import id.catet.app.ui.components.LocalWide
 import id.catet.app.ui.components.Centered
@@ -171,7 +171,7 @@ fun CatetApp() {
     }
     androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxSize()) {
     val wide = maxWidth >= WIDE_FROM
-    CompositionLocalProvider(LocalOverlayHost provides overlays, LocalWide provides wide) { Box(Modifier.fillMaxSize().background(K.Bg)) {
+    CompositionLocalProvider(LocalOverlayHost provides overlays, LocalWide provides wide) { Box(Modifier.fillMaxSize().screenBg()) {
         // Tabs stay composed once visited, so switching tabs only shows what is already built.
         // Tablets: side rail on the left, Beranda in two columns, the other tabs centred.
         ShowIf(onMain) {
@@ -211,7 +211,7 @@ fun CatetApp() {
             }
             composable(R.DEBTS) { Screen { DebtsScreen(data, vm, nav) } }
             composable(R.DETECT) { Screen { DetectScreen(data, vm, nav) } }
-            composable(R.ACHIEVE) { Screen { AchieveScreen(data, nav) } }
+            composable(R.ACHIEVE) { Screen { AchieveScreen(data, nav) { vm.startAdd("out"); nav.go(R.add()) } } }
             composable(R.ZAKAT) { Screen { ZakatScreen(data, vm, nav) } }
             composable("debt/{id}", listOf(navArgument("id") { type = NavType.LongType })) { e ->
                 Screen { DebtDetailScreen(data, vm, nav, e.arguments?.getLong("id") ?: 0L) }
@@ -237,7 +237,7 @@ fun CatetApp() {
         // Back from another tab returns to Beranda first.
         BackHandler(enabled = onMain && tab != R.HOME) { tab = R.HOME }
         // Opaque strip behind the status bar: scrolled content no longer runs under the clock and icons.
-        Box(Modifier.align(Alignment.TopCenter).fillMaxWidth().windowInsetsTopHeight(WindowInsets.statusBars).background(if (onMain) K.Bg else K.Sheet))
+        Box(Modifier.align(Alignment.TopCenter).fillMaxWidth().windowInsetsTopHeight(WindowInsets.statusBars).background(K.Band))
         OverlayHostView(overlays)
         UndoBar(vm, Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(start = 20.dp, end = 20.dp, bottom = if (onMain && !wide) 92.dp else 18.dp).let { if (wide) it.widthIn(max = 480.dp) else it })
     } }
@@ -268,7 +268,7 @@ private fun UndoBar(vm: AppViewModel, modifier: Modifier) {
 
 /** Opaque full-size surface for pushed sub-screens. */
 @Composable
-private fun Screen(content: @Composable () -> Unit) = Box(Modifier.fillMaxSize().background(K.Sheet)) { Centered { content() } }
+private fun Screen(content: @Composable () -> Unit) = Box(Modifier.fillMaxSize().screenBg(K.Sheet)) { Centered { content() } }
 
 /**
  * Keeps [content] composed, measured and recorded in its own layer; when not [visible] it is parked
@@ -297,12 +297,11 @@ private fun TabsHost(current: Int, content: @Composable (Int) -> Unit) {
     }
 }
 
-/** catet bottom bar (Biru Cerah): full-width white board with a hairline; the active tab gets a yellow tab mark and blue icon + label. */
+/** catet bottom bar (Biru Cerah r7): full-width white board lifted by a soft shadow; the active tab gets a yellow mark, a light blue pill and navy label. */
 @Composable
 private fun BottomBar(tab: String, nav: Nav, modifier: Modifier) {
-    Column(modifier.fillMaxWidth().background(K.Card)) {
-        Box(Modifier.fillMaxWidth().height(1.dp).background(K.Line))
-        Row(Modifier.fillMaxWidth().height(64.dp).padding(horizontal = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+    Column(modifier.fillMaxWidth().shadow(14.dp, androidx.compose.ui.graphics.RectangleShape, clip = false, ambientColor = K.ShadowTint, spotColor = K.ShadowTint).background(K.Card)) {
+        Row(Modifier.fillMaxWidth().height(66.dp).padding(horizontal = 10.dp), verticalAlignment = Alignment.CenterVertically) {
             NavItem("Beranda", 0, tab == R.HOME) { nav.tab(R.HOME) }
             NavItem("Laporan", 1, tab == R.REPORTS) { nav.tab(R.REPORTS) }
             NavItem("Aset", 2, tab == R.ASSETS) { nav.tab(R.ASSETS) }
@@ -317,36 +316,35 @@ private fun BottomBar(tab: String, nav: Nav, modifier: Modifier) {
 private fun SideRail(tab: String, nav: Nav) {
     androidx.compose.foundation.layout.Row(Modifier.fillMaxHeight()) {
         Column(
-            Modifier.fillMaxHeight().width(92.dp).background(K.Card).statusBarsPadding().navigationBarsPadding().padding(vertical = 18.dp),
+            Modifier.fillMaxHeight().width(92.dp).shadow(10.dp, androidx.compose.ui.graphics.RectangleShape, clip = false, ambientColor = K.ShadowTint, spotColor = K.ShadowTint).background(K.Card).statusBarsPadding().navigationBarsPadding().padding(vertical = 18.dp),
             horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp),
         ) {
             CatetLogo(34.dp)
             Spacer(Modifier.height(18.dp))
             listOf(Triple("Beranda", 0, R.HOME), Triple("Laporan", 1, R.REPORTS), Triple("Aset", 2, R.ASSETS), Triple("Saya", 3, R.ME)).forEach { (label, icon, route) ->
                 val on = tab == route
-                Box(Modifier.size(width = 76.dp, height = 66.dp).clip(RoundedCornerShape(16.dp)).pressable { nav.tab(route) }, contentAlignment = Alignment.Center) {
+                Box(Modifier.size(width = 80.dp, height = 68.dp).clip(RoundedCornerShape(16.dp)).pressable(label) { nav.tab(route) }, contentAlignment = Alignment.Center) {
                     if (on) Box(Modifier.align(Alignment.CenterStart).size(width = 4.dp, height = 28.dp).clip(RoundedCornerShape(topEnd = 4.dp, bottomEnd = 4.dp)).background(K.Sun))
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        NavGlyph(icon, on)
-                        Spacer(Modifier.height(4.dp))
-                        Text(label, fontSize = 12.5.sp, fontWeight = if (on) FontWeight.ExtraBold else FontWeight.SemiBold, color = if (on) K.Green else K.Muted, maxLines = 1)
+                        Box(Modifier.size(width = 56.dp, height = 32.dp).clip(RoundedCornerShape(16.dp)).background(if (on) K.NavPill else Color.Transparent), contentAlignment = Alignment.Center) { NavGlyph(icon, on) }
+                        Spacer(Modifier.height(3.dp))
+                        Text(label, fontSize = 12.5.sp, fontWeight = if (on) FontWeight.ExtraBold else FontWeight.SemiBold, color = if (on) K.Navy else K.Muted, maxLines = 1)
                     }
                 }
             }
         }
-        Box(Modifier.fillMaxHeight().width(1.dp).background(K.Line))
     }
 }
 
 @Composable
 private fun RowScope.NavItem(label: String, icon: Int, on: Boolean, onClick: () -> Unit) {
-    // Active tab: short yellow mark on the top edge, blue icon with a yellow fill, blue bold label; others quiet grey.
-    Box(Modifier.weight(1f).fillMaxHeight().pressable(onClick), contentAlignment = Alignment.Center) {
+    // Active tab: short yellow mark on the top edge, light blue pill behind the blue icon (yellow fill), navy bold label.
+    Box(Modifier.weight(1f).fillMaxHeight().pressable(label, onClick), contentAlignment = Alignment.Center) {
         if (on) Box(Modifier.align(Alignment.TopCenter).size(width = 28.dp, height = 4.dp).clip(RoundedCornerShape(bottomStart = 4.dp, bottomEnd = 4.dp)).background(K.Sun))
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            NavGlyph(icon, on)
+            Box(Modifier.size(width = 58.dp, height = 32.dp).clip(RoundedCornerShape(16.dp)).background(if (on) K.NavPill else Color.Transparent), contentAlignment = Alignment.Center) { NavGlyph(icon, on) }
             Spacer(Modifier.height(3.dp))
-            Text(label, fontSize = 12.5.sp, fontWeight = if (on) FontWeight.ExtraBold else FontWeight.SemiBold, color = if (on) K.Green else K.Muted, maxLines = 1)
+            Text(label, fontSize = 12.5.sp, fontWeight = if (on) FontWeight.ExtraBold else FontWeight.SemiBold, color = if (on) K.Navy else K.Muted, maxLines = 1)
         }
     }
 }
@@ -356,14 +354,14 @@ private fun NavGlyph(icon: Int, on: Boolean) {
     androidx.compose.foundation.Canvas(Modifier.size(23.dp)) {
         val u = size.width / 36f
         // outlines a touch heavier and darker so inactive tabs still read clearly
-        val line = if (on) K.Green else K.Muted
+        val line = if (on) K.Primary else K.Muted
         val st = androidx.compose.ui.graphics.drawscope.Stroke(2.7f * u, cap = androidx.compose.ui.graphics.StrokeCap.Round, join = androidx.compose.ui.graphics.StrokeJoin.Round)
         fun p(block: androidx.compose.ui.graphics.Path.() -> Unit) = androidx.compose.ui.graphics.Path().apply(block)
         fun fillStroke(path: androidx.compose.ui.graphics.Path, fill: Color) { if (on) drawPath(path, fill); drawPath(path, line, style = st) }
         when (icon) {
             0 -> {
                 fillStroke(p { moveTo(5 * u, 16 * u); lineTo(18 * u, 5 * u); lineTo(31 * u, 16 * u); lineTo(31 * u, 30.5f * u); quadraticTo(31 * u, 33 * u, 28.5f * u, 33 * u); lineTo(7.5f * u, 33 * u); quadraticTo(5 * u, 33 * u, 5 * u, 30.5f * u); close() }, K.Sun)
-                fillStroke(p { addRoundRect(androidx.compose.ui.geometry.RoundRect(14.5f * u, 21 * u, 21.5f * u, 33 * u, 1.5f * u, 1.5f * u)) }, K.Tile)
+                fillStroke(p { addRoundRect(androidx.compose.ui.geometry.RoundRect(14.5f * u, 21 * u, 21.5f * u, 33 * u, 1.5f * u, 1.5f * u)) }, K.Card)
             }
             1 -> {
                 fillStroke(p { addOval(androidx.compose.ui.geometry.Rect(5 * u, 5 * u, 31 * u, 31 * u)) }, K.Sun)
@@ -371,7 +369,7 @@ private fun NavGlyph(icon: Int, on: Boolean) {
             }
             2 -> {
                 fillStroke(p { addRoundRect(androidx.compose.ui.geometry.RoundRect(4 * u, 9 * u, 32 * u, 30 * u, 4 * u, 4 * u)) }, K.Sun)
-                fillStroke(p { addRoundRect(androidx.compose.ui.geometry.RoundRect(21 * u, 16 * u, 32 * u, 23 * u, 3.5f * u, 3.5f * u)) }, K.Tile)
+                fillStroke(p { addRoundRect(androidx.compose.ui.geometry.RoundRect(21 * u, 16 * u, 32 * u, 23 * u, 3.5f * u, 3.5f * u)) }, K.Card)
             }
             else -> {
                 fillStroke(p { addOval(androidx.compose.ui.geometry.Rect(12 * u, 7 * u, 24 * u, 19 * u)) }, K.Sun)

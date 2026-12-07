@@ -14,6 +14,8 @@ import androidx.compose.ui.unit.Density
 import id.catet.app.data.AppViewModel
 import androidx.lifecycle.DefaultLifecycleObserver
 import androidx.lifecycle.LifecycleOwner
+import androidx.lifecycle.lifecycleScope
+import kotlinx.coroutines.launch
 import id.catet.app.data.AutoBackup
 import id.catet.app.data.Reminder
 import id.catet.app.ui.CatetApp
@@ -33,6 +35,7 @@ class MainActivity : ComponentActivity() {
         id.catet.app.data.Cloud.init(this)
         id.catet.app.data.Sync.init(this)
         id.catet.app.data.LaunchAction.handle(intent)
+        if (savedInstanceState == null) openAuthLink(intent)
         Reminder.restore(this) // re-arms the daily reminder if it is on
         lifecycle.addObserver(object : DefaultLifecycleObserver {
             override fun onStop(owner: LifecycleOwner) { AutoBackup.onAppBackground(this@MainActivity) }
@@ -65,5 +68,22 @@ class MainActivity : ComponentActivity() {
     override fun onNewIntent(intent: android.content.Intent) {
         super.onNewIntent(intent)
         id.catet.app.data.LaunchAction.handle(intent)
+        openAuthLink(intent)
+    }
+
+    /** A confirm / reset-password link from an account email (catet://auth#...). */
+    private fun openAuthLink(intent: android.content.Intent?) {
+        val uri = intent?.data
+        if (!id.catet.app.data.Cloud.enabled || !id.catet.app.data.Cloud.isAuthLink(uri)) return
+        intent?.data = null // handled once
+        lifecycleScope.launch {
+            val cloud = id.catet.app.data.Cloud
+            cloud.openLink(uri!!)
+            // already signed in (e.g. an old link tapped again): the login screen that shows link problems is not on screen
+            if (cloud.signedIn && cloud.linkError.isNotEmpty()) {
+                android.widget.Toast.makeText(this@MainActivity, cloud.linkError, android.widget.Toast.LENGTH_LONG).show()
+                cloud.linkError = ""
+            }
+        }
     }
 }

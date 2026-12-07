@@ -11,6 +11,8 @@ catet bisa menyimpan data di akun Supabase milikmu sendiri. Dengan begitu data y
 - **Data lama aman.** Saat pertama masuk, data yang sudah ada di HP diunggah ke akun. Kalau akun itu sudah berisi data dari perangkat lain, aplikasi menanyakan apakah data digabung atau diganti dengan data akun.
 - **Keluar = HP bersih.** Saat keluar, perubahan yang belum terkirim dikirim dulu, lalu data di HP dihapus. Data tetap ada di akun.
 - **Sesi berakhir ≠ terkunci.** Kalau sesi kedaluwarsa, aplikasi tetap bisa dipakai dengan bar "Masuk lagi", dan perubahan menunggu sampai kamu masuk. Kalau yang masuk akun lain, aplikasi bertanya dulu sebelum data akun sebelumnya dihapus dari HP.
+- **Proyek gratis dijeda** setelah sekitar seminggu tanpa aktivitas. Data tetap aman; aplikasi menampilkan "Server catet sedang dijeda" sampai proyek diaktifkan lagi di dashboard.
+- **Email bawaan Supabase terbatas:** hanya beberapa email per jam. Untuk pemakaian pribadi cukup; kalau banyak orang mendaftar, pasang SMTP sendiri di **Authentication › Emails › SMTP Settings**.
 - **Tidak ikut sinkron:** deteksi notifikasi (hanya ada di HP itu), PIN, tema, dan pengaturan tampilan. Tanggal gajian, zakat, target sedekah, broker, dan sakelar investasi ikut sinkron.
 
 ## Langkah pemasangan (sekali saja)
@@ -18,7 +20,7 @@ catet bisa menyimpan data di akun Supabase milikmu sendiri. Dengan begitu data y
 1. Buat akun dan proyek baru di [supabase.com](https://supabase.com). Pilih region terdekat, misalnya Singapore.
 2. Buka **SQL Editor**, tempel isi [`migrations/20261206000000_catet_init.sql`](migrations/20261206000000_catet_init.sql), lalu jalankan. Atau pakai Supabase CLI: `supabase db push`.
 3. Buka **Authentication › Providers › Email** dan pastikan Email aktif. Sebaiknya "Confirm email" tetap menyala.
-4. Buka **Authentication › URL Configuration**, lalu isi Site URL dengan alamat versi web catet. Link reset kata sandi akan mengarah ke sana.
+4. Buka **Authentication › URL Configuration**. Di **Redirect URLs**, tambahkan `catet://auth`. Dengan begitu link di email (konfirmasi akun dan lupa kata sandi) langsung membuka catet di HP: akun langsung masuk, dan link lupa kata sandi membuka layar "Buat kata sandi baru". Kalau `catet://auth` belum ditambahkan, link mengarah ke Site URL dan berhenti di halaman kosong. Site URL nanti diisi alamat versi web catet.
 5. Buka **Project Settings › API** (atau **API Keys**), lalu salin **Project URL** dan kunci **anon public** atau **publishable** (`sb_publishable_…`).
 6. Tambahkan dua baris ini ke `local.properties` di akar proyek. File ini tidak ikut git.
 

@@ -75,12 +75,12 @@ import id.catet.app.ui.components.CRoundButton
 import id.catet.app.ui.components.DailyLine
 import id.catet.app.ui.components.Donut
 import id.catet.app.ui.components.GroupedBars
-import id.catet.app.ui.components.MeowSegmented
+import id.catet.app.ui.components.CSegmented
 import id.catet.app.ui.components.Money
 import id.catet.app.ui.components.MonthHeatmap
 import id.catet.app.ui.components.PeriodCard
-import id.catet.app.ui.components.PillMenu
-import id.catet.app.ui.components.PillOption
+import id.catet.app.ui.components.CDropdown
+import id.catet.app.ui.components.DropdownItem
 import id.catet.app.ui.components.XLabel
 import id.catet.app.ui.components.anchor
 import id.catet.app.ui.components.pressable
@@ -157,7 +157,7 @@ fun ReportsScreen(d: AppData, vm: AppViewModel, nav: Nav) {
             listOf("week" to "Minggu", "month" to "Bulan", "year" to "Tahun", "range" to "Rentang").forEach { (k, label) ->
                 val on = mode == k
                 Text(
-                    label, fontSize = 13.5.sp, fontWeight = FontWeight.ExtraBold, color = if (on) K.OnGreen else K.Ink2, maxLines = 1,
+                    label, fontSize = 13.5.sp, fontWeight = FontWeight.ExtraBold, color = if (on) K.OnPrimary else K.Ink2, maxLines = 1,
                     modifier = Modifier.let { if (on) it else it.soft(RoundedCornerShape(12.dp), 2.dp) }.clip(RoundedCornerShape(12.dp))
                         .background(if (on) K.Navy else K.Card)
                         .pressable { if (k == "range") periodOpen = true else { if (mode == "range" || k != mode) anchor = System.currentTimeMillis(); mode = k } }
@@ -257,7 +257,7 @@ fun ReportsScreen(d: AppData, vm: AppViewModel, nav: Nav) {
         if (tab == 0) {
             Row(Modifier.fillMaxWidth().padding(top = 18.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text("GRAFIK", fontSize = 17.sp, fontWeight = FontWeight.ExtraBold, color = K.Ink, letterSpacing = 0.5.sp, modifier = Modifier.weight(1f))
-                MeowSegmented(listOf("Pemasukan", "Pengeluaran"), if (summaryKind == "in") 0 else 1, { summaryKind = if (it == 0) "in" else "out" }, fontSize = 14.sp)
+                CSegmented(listOf("Pemasukan", "Pengeluaran"), if (summaryKind == "in") 0 else 1, { summaryKind = if (it == 0) "in" else "out" }, fontSize = 14.sp)
             }
         }
 
@@ -322,12 +322,12 @@ fun ReportsScreen(d: AppData, vm: AppViewModel, nav: Nav) {
     }
 
     if (ledgerMenu) {
-        PillMenu(ledgerAnchor.rect, { ledgerMenu = false }) {
-            PillOption("Semua buku", Tone.PEACH, Prefs.ledger == 0L, { Prefs.ledger = 0L; ledgerMenu = false }, icon = "ledger")
+        CDropdown(ledgerAnchor.rect, { ledgerMenu = false }) {
+            DropdownItem("Semua buku", Tone.PEACH, Prefs.ledger == 0L, { Prefs.ledger = 0L; ledgerMenu = false }, icon = "ledger")
             d.activeLedgers.forEach { l ->
-                PillOption(l.name, Tone.of(l.tone), Prefs.ledger == l.id, { Prefs.ledger = l.id; ledgerMenu = false }, icon = l.icon)
+                DropdownItem(l.name, Tone.of(l.tone), Prefs.ledger == l.id, { Prefs.ledger = l.id; ledgerMenu = false }, icon = l.icon)
             }
-            PillOption("Kelola buku kas", Tone.PEACH, false, { ledgerMenu = false; nav.go(R.LEDGERS) }, glyph = Icons.Rounded.Settings)
+            DropdownItem("Kelola buku kas", Tone.PEACH, false, { ledgerMenu = false; nav.go(R.LEDGERS) }, glyph = Icons.Rounded.Settings)
         }
     }
     if (pdfOpen) PdfExportSheet(d, from) { pdfOpen = false }

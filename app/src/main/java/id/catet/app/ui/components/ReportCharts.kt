@@ -43,7 +43,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import id.catet.app.data.ID
 import id.catet.app.ui.theme.K
-import id.catet.app.ui.theme.Outfit
+import id.catet.app.ui.theme.Nunito
 import java.util.Calendar
 import kotlin.math.floor
 import kotlin.math.log10
@@ -88,7 +88,7 @@ private fun niceAxis(maxValue: Long): Axis {
     return Axis(max(m * 1.1, ticks.last().toDouble()).toFloat(), ticks, div, unit)
 }
 
-private fun style(size: Float, weight: FontWeight, color: Color) = TextStyle(fontFamily = Outfit, fontSize = size.sp, fontWeight = weight, color = color)
+private fun style(size: Float, weight: FontWeight, color: Color) = TextStyle(fontFamily = Nunito, fontSize = size.sp, fontWeight = weight, color = color)
 
 /** Draws [s] with its anchor point at ([x], [y]); [h]/[v] = 0 start/top, .5 center, 1 end/bottom. */
 private fun DrawScope.label(m: TextMeasurer, s: String, x: Float, y: Float, st: TextStyle, h: Float = .5f, v: Float = .5f) {
@@ -280,7 +280,7 @@ private fun HeatCell(day: Int, level: Int, future: Boolean, today: Boolean, modi
     ) {
         Text(
             "$day", fontSize = 12.sp, fontWeight = if (future) FontWeight.Bold else FontWeight.ExtraBold,
-            color = when { future -> FutureText; level >= 3 -> K.OnGreen; else -> K.Ink },
+            color = when { future -> FutureText; level >= 3 -> K.OnPrimary; else -> K.Ink },
         )
     }
 }

@@ -18,14 +18,8 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.BasicTextField
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Visibility
-import androidx.compose.material.icons.rounded.VisibilityOff
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -40,25 +34,23 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.input.PasswordVisualTransformation
-import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import id.catet.app.data.Cloud
 import id.catet.app.data.Sync
 import id.catet.app.data.fmt
 import id.catet.app.ui.components.CCard
+import id.catet.app.ui.components.CField
 import id.catet.app.ui.components.CHero
 import id.catet.app.ui.components.CatIcon
 import id.catet.app.ui.components.CatetLogo
-import id.catet.app.ui.components.CreamButton
-import id.catet.app.ui.components.RedButton
+import id.catet.app.ui.components.COutlineButton
+import id.catet.app.ui.components.CButton
 import id.catet.app.ui.components.pressable
+import id.catet.app.ui.components.screenBg
 import id.catet.app.ui.theme.K
 import kotlinx.coroutines.launch
 
@@ -71,6 +63,7 @@ fun CloudGate(content: @Composable () -> Unit) {
     when {
         !Cloud.enabled -> content()
         Sync.signingOut || !Sync.loaded -> Box(Modifier.fillMaxSize().background(K.Bg))
+        Cloud.signedIn && Cloud.recovering -> NewPasswordScreen() // opened from a reset-password email
         Cloud.signedIn && !Sync.ready -> JoinScreen()
         Cloud.signedIn -> content()
         Sync.expired -> Expired(content) // session ended: data stays usable, sync waits
@@ -111,14 +104,34 @@ private fun LoginScreen(onBack: (() -> Unit)? = null) {
     var busy by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf("") }
     var info by remember { mutableStateOf("") }
+    var unconfirmed by remember { mutableStateOf(false) } // sign-in refused: email not confirmed yet -> offer a new link
+    LaunchedEffect(Cloud.linkError) { // an email link that could not be used (expired, already used)
+        if (Cloud.linkError.isNotEmpty()) { error = Cloud.linkError; info = ""; Cloud.linkError = "" }
+    }
+
+    fun resend() {
+        val e = email.trim()
+        busy = true
+        scope.launch {
+            try {
+                Cloud.resendConfirm(e)
+                error = ""; unconfirmed = false
+                info = "Link konfirmasi baru sudah dikirim ke $e. Buka dari HP ini, catet langsung masuk."
+            } catch (x: Cloud.CloudError) {
+                error = x.message.orEmpty()
+            } finally {
+                busy = false
+            }
+        }
+    }
 
     fun submit() {
-        error = ""; info = ""
+        error = ""; info = ""; unconfirmed = false
         val e = email.trim()
         when {
             !e.contains('@') || !e.contains('.') -> { error = "Isi email yang benar dulu."; return }
             mode != Mode.RESET && password.length < 6 -> { error = "Kata sandi minimal 6 karakter."; return }
-            mode == Mode.SIGN_UP && password != again -> { error = "Ulangi kata sandi belum sama."; return }
+            mode == Mode.SIGN_UP && password != again -> { error = "Kedua kata sandi belum sama."; return }
         }
         busy = true
         scope.launch {
@@ -126,17 +139,18 @@ private fun LoginScreen(onBack: (() -> Unit)? = null) {
                 when (mode) {
                     Mode.SIGN_IN -> Cloud.signIn(e, password)
                     Mode.SIGN_UP -> if (!Cloud.signUp(e, password)) {
-                        info = "Akun dibuat. Buka link konfirmasi di email $e, lalu masuk di sini."
+                        info = "Akun dibuat. Buka link konfirmasi di email $e dari HP ini, catet langsung masuk."
                         mode = Mode.SIGN_IN; password = ""; again = ""
                     }
                     Mode.RESET -> {
                         Cloud.sendReset(e)
-                        info = "Link untuk membuat kata sandi baru sudah dikirim ke $e."
+                        info = "Link sudah dikirim ke $e. Buka dari HP ini, lalu buat kata sandi baru di catet."
                         mode = Mode.SIGN_IN
                     }
                 }
             } catch (x: Cloud.CloudError) {
                 error = x.message.orEmpty()
+                unconfirmed = mode == Mode.SIGN_IN && x.key == "email_not_confirmed"
             } finally {
                 busy = false
             }
@@ -152,7 +166,7 @@ private fun LoginScreen(onBack: (() -> Unit)? = null) {
             Text(
                 when (mode) {
                     Mode.RESET -> "Kami kirim link ke emailmu untuk membuat kata sandi baru."
-                    else -> "Catatanmu tersimpan di akun, jadi sama di HP, tablet, dan web. Tetap bisa mencatat tanpa internet."
+                    else -> "Catatanmu tersimpan di akun, jadi sama di semua perangkatmu. Tetap bisa mencatat tanpa internet."
                 },
                 fontSize = 14.sp, fontWeight = FontWeight.Medium, color = Color.White.copy(alpha = .92f), modifier = Modifier.padding(top = 6.dp, end = 40.dp),
             )
@@ -169,14 +183,18 @@ private fun LoginScreen(onBack: (() -> Unit)? = null) {
                 Field("Ulangi kata sandi", again, { again = it }, KeyboardType.Password, secret = true)
             }
             if (error.isNotEmpty()) Text(error, fontSize = 13.5.sp, fontWeight = FontWeight.SemiBold, color = K.Danger, modifier = Modifier.padding(top = 12.dp))
+            if (unconfirmed && !busy) Text(
+                "Kirim ulang link konfirmasi", fontSize = 14.5.sp, fontWeight = FontWeight.Bold, color = K.Navy,
+                modifier = Modifier.padding(top = 6.dp).pressable { resend() }.padding(vertical = 6.dp),
+            )
             if (info.isNotEmpty()) Note(info, Modifier.padding(top = 12.dp))
             Spacer(Modifier.height(16.dp))
-            if (busy) Box(Modifier.fillMaxWidth().height(50.dp), contentAlignment = Alignment.Center) { CircularProgressIndicator(color = K.Green, strokeWidth = 3.dp, modifier = Modifier.size(28.dp)) }
-            else RedButton(when (mode) { Mode.SIGN_IN -> "Masuk"; Mode.SIGN_UP -> "Buat akun"; Mode.RESET -> "Kirim link" }, Modifier.fillMaxWidth()) { submit() }
+            if (busy) Box(Modifier.fillMaxWidth().height(50.dp), contentAlignment = Alignment.Center) { CircularProgressIndicator(color = K.Primary, strokeWidth = 3.dp, modifier = Modifier.size(28.dp)) }
+            else CButton(when (mode) { Mode.SIGN_IN -> "Masuk"; Mode.SIGN_UP -> "Buat akun"; Mode.RESET -> "Kirim link" }, Modifier.fillMaxWidth()) { submit() }
             if (mode == Mode.SIGN_IN) {
                 Text(
                     "Lupa kata sandi?", fontSize = 14.5.sp, fontWeight = FontWeight.SemiBold, color = K.Navy,
-                    modifier = Modifier.align(Alignment.End).padding(top = 14.dp).pressable { mode = Mode.RESET; error = ""; info = "" },
+                    modifier = Modifier.align(Alignment.End).padding(top = 14.dp).pressable { mode = Mode.RESET; error = ""; info = ""; unconfirmed = false },
                 )
             }
         }
@@ -186,13 +204,59 @@ private fun LoginScreen(onBack: (() -> Unit)? = null) {
             fontSize = 13.sp, color = K.Muted, modifier = Modifier.align(Alignment.CenterHorizontally),
         )
         Spacer(Modifier.height(8.dp))
-        CreamButton(if (mode == Mode.SIGN_IN) "Daftar akun baru" else "Masuk", Modifier.fillMaxWidth()) {
+        COutlineButton(if (mode == Mode.SIGN_IN) "Daftar akun baru" else "Masuk", Modifier.fillMaxWidth()) {
             mode = if (mode == Mode.SIGN_IN) Mode.SIGN_UP else Mode.SIGN_IN
-            error = ""; info = ""
+            error = ""; info = ""; unconfirmed = false
         }
         if (onBack != null) Text(
             "Nanti saja", fontSize = 14.5.sp, fontWeight = FontWeight.SemiBold, color = K.Navy,
             modifier = Modifier.align(Alignment.CenterHorizontally).padding(top = 14.dp).pressable { onBack() }.padding(8.dp),
+        )
+    }
+}
+
+/** After a reset-password link: the user is signed in already and sets a new password (or keeps the old one). */
+@Composable
+private fun NewPasswordScreen() {
+    val scope = rememberCoroutineScope()
+    var password by remember { mutableStateOf("") }
+    var again by remember { mutableStateOf("") }
+    var busy by remember { mutableStateOf(false) }
+    var error by remember { mutableStateOf("") }
+
+    fun save() {
+        error = ""
+        when {
+            password.length < 6 -> { error = "Kata sandi minimal 6 karakter."; return }
+            password != again -> { error = "Kedua kata sandi belum sama."; return }
+        }
+        busy = true
+        scope.launch {
+            try { Cloud.setPassword(password) } catch (x: Cloud.CloudError) { error = x.message.orEmpty() } finally { busy = false }
+        }
+    }
+
+    GateColumn {
+        CHero(dot = true) {
+            Text("Buat kata sandi baru", fontSize = 22.sp, fontWeight = FontWeight.ExtraBold, color = Color.White)
+            Text(
+                "Untuk akun ${Cloud.email}. Setelah disimpan, pakai kata sandi ini untuk masuk di perangkat lain.",
+                fontSize = 14.sp, fontWeight = FontWeight.Medium, color = Color.White.copy(alpha = .92f), modifier = Modifier.padding(top = 6.dp, end = 40.dp),
+            )
+        }
+        Spacer(Modifier.height(14.dp))
+        CCard(K.Card) {
+            Field("Kata sandi baru", password, { password = it }, KeyboardType.Password, secret = true, hint = "Minimal 6 karakter")
+            Spacer(Modifier.height(12.dp))
+            Field("Ulangi kata sandi", again, { again = it }, KeyboardType.Password, secret = true)
+            if (error.isNotEmpty()) Text(error, fontSize = 13.5.sp, fontWeight = FontWeight.SemiBold, color = K.Danger, modifier = Modifier.padding(top = 12.dp))
+            Spacer(Modifier.height(16.dp))
+            if (busy) Box(Modifier.fillMaxWidth().height(50.dp), contentAlignment = Alignment.Center) { CircularProgressIndicator(color = K.Primary, strokeWidth = 3.dp, modifier = Modifier.size(28.dp)) }
+            else CButton("Simpan kata sandi", Modifier.fillMaxWidth()) { save() }
+        }
+        Text(
+            "Nanti saja", fontSize = 14.5.sp, fontWeight = FontWeight.SemiBold, color = K.Navy,
+            modifier = Modifier.align(Alignment.CenterHorizontally).padding(top = 14.dp).pressable { Cloud.skipNewPassword() }.padding(8.dp),
         )
     }
 }
@@ -244,7 +308,7 @@ private fun JoinScreen() {
         when (step) {
             "work" -> CCard(K.Card) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    CircularProgressIndicator(color = K.Green, strokeWidth = 3.dp, modifier = Modifier.size(26.dp))
+                    CircularProgressIndicator(color = K.Primary, strokeWidth = 3.dp, modifier = Modifier.size(26.dp))
                     Spacer(Modifier.width(14.dp))
                     Text("Sebentar, sedang mengirim dan mengambil data…", fontSize = 15.sp, fontWeight = FontWeight.Bold, color = K.Ink)
                 }
@@ -265,13 +329,13 @@ private fun JoinScreen() {
                     fontSize = 14.sp, color = K.Ink2,
                 )
                 Spacer(Modifier.height(14.dp))
-                RedButton("Lanjut", Modifier.fillMaxWidth()) { run { if (Sync.begin(ctx, dropOther = true) == Sync.Start.ASK) step = "ask" } }
+                CButton("Lanjut", Modifier.fillMaxWidth()) { run { if (Sync.begin(ctx, dropOther = true) == Sync.Start.ASK) step = "ask" } }
             }
             else -> CCard(K.Card) {
                 Text("Belum berhasil", fontSize = 16.sp, fontWeight = FontWeight.Bold, color = K.Ink)
                 Text(error, fontSize = 13.5.sp, color = K.Danger, modifier = Modifier.padding(top = 4.dp))
                 Spacer(Modifier.height(14.dp))
-                RedButton("Coba lagi", Modifier.fillMaxWidth()) { attempt++ }
+                CButton("Coba lagi", Modifier.fillMaxWidth()) { attempt++ }
             }
         }
         Spacer(Modifier.height(18.dp))
@@ -295,7 +359,7 @@ fun syncStatus(): String = when {
 
 @Composable
 private fun GateColumn(content: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit) {
-    Box(Modifier.fillMaxSize().background(K.Bg), contentAlignment = Alignment.TopCenter) {
+    Box(Modifier.fillMaxSize().screenBg(), contentAlignment = Alignment.TopCenter) {
         Column(
             Modifier.widthIn(max = 480.dp).fillMaxSize().verticalScroll(rememberScrollState()).statusBarsPadding().navigationBarsPadding().imePadding()
                 .padding(horizontal = 20.dp, vertical = 12.dp),
@@ -315,29 +379,8 @@ private fun GateColumn(content: @Composable androidx.compose.foundation.layout.C
 }
 
 @Composable
-private fun Field(label: String, value: String, onChange: (String) -> Unit, keyboard: KeyboardType, secret: Boolean = false, hint: String = "") {
-    var show by remember { mutableStateOf(false) }
-    Text(label, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = K.Ink2)
-    Row(
-        Modifier.padding(top = 6.dp).fillMaxWidth().height(50.dp).clip(RoundedCornerShape(14.dp)).background(K.Field).padding(horizontal = 14.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Box(Modifier.weight(1f)) {
-            if (value.isEmpty() && hint.isNotEmpty()) Text(hint, fontSize = 15.sp, color = K.Muted, maxLines = 1)
-            BasicTextField(
-                value = value, onValueChange = onChange, singleLine = true,
-                textStyle = TextStyle(fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = K.Ink),
-                keyboardOptions = KeyboardOptions(keyboardType = keyboard),
-                visualTransformation = if (secret && !show) PasswordVisualTransformation() else VisualTransformation.None,
-                cursorBrush = SolidColor(K.Green), modifier = Modifier.fillMaxWidth(),
-            )
-        }
-        if (secret) Icon(
-            if (show) Icons.Rounded.VisibilityOff else Icons.Rounded.Visibility, null, tint = K.Navy,
-            modifier = Modifier.size(22.dp).pressable(if (show) "Sembunyikan kata sandi" else "Tampilkan kata sandi") { show = !show },
-        )
-    }
-}
+private fun Field(label: String, value: String, onChange: (String) -> Unit, keyboard: KeyboardType, secret: Boolean = false, hint: String = "") =
+    CField(value, onChange, label = label, hint = hint, keyboard = keyboard, secret = secret)
 
 @Composable
 private fun Note(text: String, modifier: Modifier = Modifier) {
