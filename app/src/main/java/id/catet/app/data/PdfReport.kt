@@ -184,7 +184,7 @@ object PdfReport {
         listOf(
             "Rata-rata/hari" to rp(if (r.elapsed > 0) r.spent / r.elapsed else 0),
             "Hari terboros" to (peakDay?.takeIf { r.daily[it] > 0 }?.let { "${fmt(from + it * 86_400_000L + 43_200_000L, "d MMM")} · ${r.daily[it].short().replace(" ", "")}" } ?: "-"),
-            "Transaksi" to "${r.tx.size} · ${r.tx.count { it.kind == "in" }} masuk",
+            "Catatan" to "${r.tx.size} · ${r.tx.count { it.kind == "in" }} masuk",
         ).forEachIndexed { i, (l, v2) ->
             val x = M + i * (bw + 8f)
             rect(x, y, bw, 36f, CARD, 10f)
@@ -302,10 +302,10 @@ object PdfReport {
 
         // ---------- transactions ----------
         if (withList && r.tx.isNotEmpty()) {
-            val cols = listOf("Tanggal" to tw * 0.13f, "Catatan" to tw * 0.37f, "Kategori" to tw * 0.2f, "Akun" to tw * 0.13f, "Jumlah" to tw * 0.17f)
+            val cols = listOf("Tanggal" to tw * 0.13f, "Keterangan" to tw * 0.37f, "Kategori" to tw * 0.2f, "Akun" to tw * 0.13f, "Jumlah" to tw * 0.17f)
             r.tx.chunked(38).forEachIndexed { i, chunk ->
                 newPage(if (i == 0) "" else "")
-                text("Transaksi · $month" + if (i > 0) " (lanjutan)" else "", M, y + 14f, 15f, INK, fBlack); y += 26f
+                text("Catatan · $month" + if (i > 0) " (lanjutan)" else "", M, y + 14f, 15f, INK, fBlack); y += 26f
                 var x = M
                 cols.forEachIndexed { ci, (h, w) -> text(h, if (ci == cols.lastIndex) x + w else x, y + 12f, 8.5f, MUTED, fBold, if (ci == cols.lastIndex) Paint.Align.RIGHT else Paint.Align.LEFT); x += w }
                 y += 16f; line(y)

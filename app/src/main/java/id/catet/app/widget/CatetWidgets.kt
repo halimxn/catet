@@ -369,7 +369,7 @@ class StreakWidget : GlanceAppWidget() {
                 K.Card, openApp(context, "achieve"),
                 { Head("flame", "Streak", K.Yellow, K.ChartOut, K.Muted) },
                 "${d.streak} hari", K.Ink,
-                if (d.recordedToday) "Hari ini sudah tercatat" else "Belum catat hari ini", if (d.recordedToday) K.Muted else K.ChartOut,
+                if (d.recordedToday) "Hari ini sudah tercatat" else "Belum mencatat hari ini", if (d.recordedToday) K.Muted else K.ChartOut,
             ) {
                 d.recentDays.forEachIndexed { i, done ->
                     val today = i == d.recentDays.lastIndex
@@ -417,7 +417,7 @@ class WaitWidget : GlanceAppWidget() {
             Half(
                 K.Pink, openApp(context, if (d.waitingDetected > 0) "review" else "home"), K.Well,
                 { Text(if (d.waiting > 9) "9+" else "${d.waiting}", style = TextStyle(fontSize = 17.sp, fontWeight = FontWeight.Bold, color = K.OnPink)) },
-                if (d.waiting > 0) "Menunggu" else "Semua beres", K.Ink, if (d.waiting > 0) "dicatat" else "tidak ada tunggakan", K.OnPink,
+                if (d.waiting > 0) "Menunggu" else "Semua beres", K.Ink, if (d.waiting > 0) "dicatat" else "tidak ada yang menunggu", K.OnPink,
             )
         }
     }

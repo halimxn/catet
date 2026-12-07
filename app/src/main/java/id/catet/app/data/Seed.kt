@@ -4,6 +4,13 @@ import java.util.Calendar
 
 /** First-run sample data so every screen has something real to show. Matches the design canvas numbers roughly. */
 object Seed {
+    /** What the app needs to work with no data of its own: the ledger "Harian" (id 1, default of new records), the default categories and an empty cash account. */
+    suspend fun defaults(dao: CatetDao) {
+        dao.insertLedgers(listOf(Ledger(1, "Harian", "ledger", "PEACH", sortOrder = 1)))
+        dao.insertCategories(categories())
+        dao.insertAccounts(listOf(Account(name = "Dompet", type = "cash", openingBalance = 0, tone = "BUTTER")))
+    }
+
     fun accounts() = listOf(
         Account(1, "BCA", "bank", 9_240_000, "SKY"),
         Account(2, "Bank Jago", "bank", 3_960_000, "LAV"),

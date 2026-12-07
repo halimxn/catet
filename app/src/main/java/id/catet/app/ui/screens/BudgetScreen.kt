@@ -1,39 +1,24 @@
 package id.catet.app.ui.screens
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.imePadding
-import androidx.compose.foundation.layout.navigationBars
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.BasicTextField
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Autorenew
 import androidx.compose.material.icons.rounded.Check
-import androidx.compose.material.icons.rounded.ChevronRight
-import androidx.compose.material.icons.rounded.GridView
-import androidx.compose.material.icons.rounded.Tag
-import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -46,46 +31,43 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.SolidColor
-import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.text.TextRange
-import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.input.TextFieldValue
+import androidx.compose.ui.text.input.OffsetMapping
+import androidx.compose.ui.text.input.TransformedText
+import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import id.catet.app.data.AppData
 import id.catet.app.data.AppViewModel
 import id.catet.app.data.Budget
-import id.catet.app.data.dayOfMonth
-import id.catet.app.data.daysInMonth
 import id.catet.app.data.fmt
-import id.catet.app.data.grouped
 import id.catet.app.data.periodName
 import id.catet.app.data.rupiah
 import id.catet.app.data.short
 import id.catet.app.data.startOfDay
 import id.catet.app.ui.components.BudgetRing
 import id.catet.app.ui.components.CCard
+import id.catet.app.ui.components.CField
+import id.catet.app.ui.components.CHero
+import id.catet.app.ui.components.CPicker
+import id.catet.app.ui.components.CSection
 import id.catet.app.ui.components.CalendarCard
 import id.catet.app.ui.components.CatIcon
 import id.catet.app.ui.components.CatetSheet
-import id.catet.app.ui.components.CheckButton
-import id.catet.app.ui.components.CreamButton
-import id.catet.app.ui.components.DangerOutlineButton
-import id.catet.app.ui.components.GroupCard
+import id.catet.app.ui.components.COutlineButton
+import id.catet.app.ui.components.CDangerButton
 import id.catet.app.ui.components.Money
-import id.catet.app.ui.components.Notch
 import id.catet.app.ui.components.Overlay
-import id.catet.app.ui.components.PillMenu
-import id.catet.app.ui.components.PillOption
+import id.catet.app.ui.components.CDropdown
+import id.catet.app.ui.components.DropdownItem
 import id.catet.app.ui.components.ProgressBar
-import id.catet.app.ui.components.RedButton
-import id.catet.app.ui.components.MeowToggle
+import id.catet.app.ui.components.CButton
+import id.catet.app.ui.components.CToggle
+import id.catet.app.ui.components.SelOpt
 import id.catet.app.ui.components.SheetHeader
 import id.catet.app.ui.components.SmallChip
 import id.catet.app.ui.components.anchor
@@ -98,7 +80,30 @@ import kotlin.math.roundToInt
 private val BUDGET_PERIODS = listOf("day", "week", "month", "year", "custom")
 
 /**
- * Budget sheet opened from Beranda: a yellow summary (ring, spent, total, what is left), then one card per
+ * Shows a digits-only amount with dots every three digits ("1250000" → "1.250.000"); the value stays plain digits.
+ * A leading minus (opening balance of a debt) is kept in front.
+ */
+internal object MoneyDigits : VisualTransformation {
+    override fun filter(text: AnnotatedString): TransformedText {
+        val s = text.text
+        val n = s.length
+        val lead = if (s.startsWith("-")) 1 else 0
+        val out = StringBuilder()
+        val map = IntArray(n + 1) // original offset → transformed offset (right after that digit, before a dot)
+        for (i in 0 until n) {
+            out.append(s[i])
+            map[i + 1] = out.length
+            if (i >= lead && i < n - 1 && (n - 1 - i) % 3 == 0) out.append('.')
+        }
+        return TransformedText(AnnotatedString(out.toString()), object : OffsetMapping {
+            override fun originalToTransformed(offset: Int): Int = map[offset.coerceIn(0, n)]
+            override fun transformedToOriginal(offset: Int): Int = (0..n).last { map[it] <= offset }
+        })
+    }
+}
+
+/**
+ * Budget sheet opened from Beranda: a blue summary (ring, spent, total, what is left), then one card per
  * budget with its progress ("Hampir habis" from 75%, "Lebih RpX" when over). Tapping a card edits it,
  * "Atur anggaran" adds one. The add/edit form replaces the list inside the same overlay; back or the scrim
  * closes the form first.
@@ -121,7 +126,7 @@ fun BudgetSheet(d: AppData, vm: AppViewModel, onDismiss: () -> Unit) {
                             Text("Belum ada anggaran", fontSize = 17.sp, fontWeight = FontWeight.Bold, color = K.Ink)
                             Spacer(Modifier.height(4.dp))
                             Text(
-                                "Batasi belanja per kategori agar lebih terkendali", fontSize = 14.sp, fontWeight = FontWeight.Medium,
+                                "Batasi belanja per kategori supaya lebih terkendali.", fontSize = 14.sp, fontWeight = FontWeight.Medium,
                                 color = K.Muted, textAlign = TextAlign.Center,
                             )
                         }
@@ -130,15 +135,15 @@ fun BudgetSheet(d: AppData, vm: AppViewModel, onDismiss: () -> Unit) {
                         val spent = d.budgets.sumOf { d.spentFor(it) }
                         Spacer(Modifier.height(16.dp))
                         BudgetSummary(total, spent)
-                        Spacer(Modifier.height(20.dp))
-                        Text("Per kategori", fontSize = 18.sp, fontWeight = FontWeight.ExtraBold, color = K.Ink, modifier = Modifier.padding(start = 2.dp))
+                        Spacer(Modifier.height(24.dp))
+                        CSection("Per kategori", Modifier.padding(bottom = 3.dp))
                         d.budgets.forEach { b ->
                             key(b.id) { BudgetBlock(d, b) { editing = b; formOpen = true } }
                         }
                     }
                     Spacer(Modifier.height(16.dp))
                 }
-                RedButton("Atur anggaran", Modifier.fillMaxWidth()) { editing = null; formOpen = true }
+                CButton("Atur anggaran", Modifier.fillMaxWidth()) { editing = null; formOpen = true }
             }
         }
     }
@@ -147,30 +152,30 @@ fun BudgetSheet(d: AppData, vm: AppViewModel, onDismiss: () -> Unit) {
 /** Rounded share in percent of [part] over [whole] (0 when there is no whole). */
 private fun budPct(part: Long, whole: Long): Int = if (whole > 0) (part * 100.0 / whole).roundToInt() else 0
 
-/** Yellow summary card: ring with the used share, spent amount, total and a "Sisa … · N hari" chip. */
+/** Blue summary card at the top of the sheet: ring with the used share, spent amount, total and a "Sisa … · N hari" chip. */
 @Composable
 private fun BudgetSummary(total: Long, spent: Long) {
     val left = total - spent
     val now = System.currentTimeMillis()
     val daysLeft = id.catet.app.data.cycleDaysLeft(now)
-    CCard(K.Yellow, radius = 26.dp) {
+    CHero {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            BudgetRing(if (total > 0) spent.toFloat() / total else 0f, 92.dp, 12.dp) {
+            BudgetRing(if (total > 0) spent.toFloat() / total else 0f, 92.dp, 12.dp, track = Color.White.copy(alpha = .3f), fill = K.Sun) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text("${budPct(spent, total)}%", fontSize = 21.sp, fontWeight = FontWeight.ExtraBold, color = K.Green, maxLines = 1)
-                    Text("terpakai", fontSize = 12.sp, fontWeight = FontWeight.Medium, color = K.Muted, maxLines = 1)
+                    Text("${budPct(spent, total)}%", fontSize = 21.sp, fontWeight = FontWeight.ExtraBold, color = Color.White, maxLines = 1)
+                    Text("terpakai", fontSize = 12.sp, fontWeight = FontWeight.Medium, color = Color.White.copy(alpha = .92f), maxLines = 1)
                 }
             }
             Spacer(Modifier.width(18.dp))
             Column(Modifier.weight(1f)) {
-                Text("Terpakai", fontSize = 13.5.sp, fontWeight = FontWeight.Medium, color = K.Muted)
-                Money(spent, 24.sp)
-                Text("dari ${total.rupiah()}", fontSize = 13.5.sp, fontWeight = FontWeight.Medium, color = K.Muted, maxLines = 1)
+                Text("Terpakai", fontSize = 14.5.sp, fontWeight = FontWeight.Medium, color = Color.White.copy(alpha = .92f))
+                Money(spent, 30.sp, color = Color.White)
+                Text("dari ${total.rupiah()}", fontSize = 13.5.sp, fontWeight = FontWeight.Medium, color = Color.White.copy(alpha = .92f), maxLines = 1)
                 Spacer(Modifier.height(8.dp))
                 Text(
                     (if (left >= 0) "Sisa Rp${left.short()}" else "Lebih Rp${(-left).short()}") + " · $daysLeft hari",
-                    fontSize = 12.5.sp, fontWeight = FontWeight.Bold, color = if (left >= 0) K.Ink else K.Danger, maxLines = 1,
-                    modifier = Modifier.clip(RoundedCornerShape(13.dp)).background(K.Tile).padding(horizontal = 12.dp, vertical = 4.dp),
+                    fontSize = 12.5.sp, fontWeight = FontWeight.Bold, color = Color.White, maxLines = 1,
+                    modifier = Modifier.clip(RoundedCornerShape(13.dp)).background(K.HeroBox).padding(horizontal = 12.dp, vertical = 4.dp),
                 )
             }
         }
@@ -187,13 +192,15 @@ private fun BudgetBlock(d: AppData, b: Budget, onClick: () -> Unit) {
     val pct = budPct(spent, limit)
     val over = spent > limit
     val warn = !over && pct >= 75
-    val barColor = when { over -> K.CoralStrong; warn -> K.Gold; else -> K.Green }
-    Column(
-        Modifier.padding(top = 9.dp).fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(K.Card).pressable(onClick)
-            .padding(start = 15.dp, end = 15.dp, top = 13.dp, bottom = 14.dp),
+    val barColor = when { over -> K.CoralStrong; warn -> K.Sun; else -> K.Primary }
+    CCard(
+        K.Card, Modifier.padding(top = 12.dp).pressable(onClick),
+        padding = PaddingValues(start = 15.dp, end = 15.dp, top = 13.dp, bottom = 14.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            CatIcon(cats.firstOrNull()?.icon ?: "other", 30.dp)
+            Box(Modifier.size(42.dp).clip(CircleShape).background(K.Wash), contentAlignment = Alignment.Center) {
+                CatIcon(cats.firstOrNull()?.icon ?: "other", 27.dp)
+            }
             Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -205,7 +212,7 @@ private fun BudgetBlock(d: AppData, b: Budget, onClick: () -> Unit) {
                         Spacer(Modifier.width(8.dp))
                         SmallChip(
                             if (over) "Lebih Rp${(spent - limit).short()}" else "Hampir habis",
-                            if (over) K.Pink else K.Yellow, if (over) K.Danger else K.Ink,
+                            if (over) K.DangerSoft else K.SunSoft, if (over) K.Danger else K.OnSun,
                         )
                     }
                 }
@@ -224,7 +231,7 @@ private fun BudgetBlock(d: AppData, b: Budget, onClick: () -> Unit) {
             Text("$pct%", fontSize = 15.5.sp, fontWeight = FontWeight.ExtraBold, color = if (over) K.Danger else K.Ink, maxLines = 1)
         }
         Spacer(Modifier.height(10.dp))
-        ProgressBar(if (limit > 0) spent.toFloat() / limit else 0f, barColor, track = K.c(0xFFEFE6D1, 0xFF313732), height = 8.dp)
+        ProgressBar(if (limit > 0) spent.toFloat() / limit else 0f, barColor, track = K.Field, height = 8.dp)
     }
 }
 
@@ -239,13 +246,11 @@ private fun BudgetForm(d: AppData, vm: AppViewModel, editing: Budget?, onClose: 
     var name by remember { mutableStateOf(editing?.name ?: "") }
     var rollover by remember { mutableStateOf(editing?.rollover == 1) }
     var rolloverOver by remember { mutableStateOf(editing?.rolloverOver == 1) }
-    var periodMenu by remember { mutableStateOf(false) }
     var catMenu by remember { mutableStateOf(false) }
     var pickStart by remember { mutableStateOf(false) }
     var pickEnd by remember { mutableStateOf(false) }
     var pendingStart by remember { mutableLongStateOf(0L) }
     var confirmDelete by remember { mutableStateOf(false) }
-    val periodAnchor = rememberAnchor()
     val catAnchor = rememberAnchor()
 
     val outCats = d.topCategories("out")
@@ -253,120 +258,87 @@ private fun BudgetForm(d: AppData, vm: AppViewModel, editing: Budget?, onClose: 
     val firstName = chosen.firstOrNull()?.name
     val amount = digits.toLongOrNull() ?: 0L
     val canSave = period != null && chosen.isNotEmpty() && amount > 0
-    val periodLabel = when (val p = period) {
-        null -> "Pilih"
-        "custom" -> "${fmt(start, "d MMM")} – ${fmt(end, "d MMM yyyy")}"
-        else -> periodName(p)
-    }
+    val customLabel = "${fmt(start, "d MMM")} – ${fmt(end, "d MMM yyyy")}"
 
     CatetSheet {
-        SheetHeader(if (editing != null) "Ubah Anggaran" else "Atur Anggaran", onClose)
+        SheetHeader(if (editing != null) "Ubah anggaran" else "Atur anggaran", onClose)
         Spacer(Modifier.height(12.dp))
 
         if (confirmDelete && editing != null) {
-            Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 8.dp)) {
+            Column(Modifier.fillMaxWidth().padding(vertical = 8.dp)) {
                 Text("Hapus anggaran \"${editing.name}\"?", fontSize = 17.sp, fontWeight = FontWeight.Bold, color = K.Ink)
                 Spacer(Modifier.height(6.dp))
                 Text("Anggaran ini akan dihapus dari daftar.", fontSize = 13.5.sp, color = K.Muted)
                 Spacer(Modifier.height(20.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    CreamButton("Batal", Modifier.weight(1f)) { confirmDelete = false }
-                    RedButton("Hapus", Modifier.weight(1f)) { vm.deleteBudget(editing); onClose() }
+                    COutlineButton("Batal", Modifier.weight(1f)) { confirmDelete = false }
+                    CButton("Hapus", Modifier.weight(1f)) { vm.deleteBudget(editing); onClose() }
                 }
             }
         } else {
-            Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                // Periode Row
-                Row(
-                    Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(K.Field)
-                        .anchor(periodAnchor).pressable { periodMenu = true }.padding(horizontal = 14.dp, vertical = 12.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Column(Modifier.weight(1f)) {
-                        Text("Periode Anggaran", fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = K.Muted)
-                        Spacer(Modifier.height(2.dp))
-                        Text(periodLabel, fontSize = 15.sp, fontWeight = FontWeight.Bold, color = K.Ink)
-                    }
-                    Text("Pilih ›", fontSize = 13.5.sp, fontWeight = FontWeight.Bold, color = K.Green)
-                }
-
-                // Kategori Selector Row
-                Row(
-                    Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(K.Field)
-                        .anchor(catAnchor).pressable { catMenu = true }.padding(horizontal = 14.dp, vertical = 12.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Column(Modifier.weight(1f)) {
-                        Text("Kategori", fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = K.Muted)
-                        Spacer(Modifier.height(2.dp))
-                        Text(
-                            if (chosen.isEmpty()) "Pilih kategori" else chosen.joinToString(", ") { it.name },
-                            fontSize = 15.sp, fontWeight = FontWeight.Bold, color = if (chosen.isEmpty()) K.Muted else K.Ink,
-                            maxLines = 1, overflow = TextOverflow.Ellipsis,
-                        )
-                    }
-                    Text("Pilih ›", fontSize = 13.5.sp, fontWeight = FontWeight.Bold, color = K.Green)
-                }
-
-                // Nominal Field
-                Column {
-                    Text("Batas Anggaran", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = K.Muted, modifier = Modifier.padding(start = 4.dp, bottom = 4.dp))
-                    Box(
-                        Modifier.fillMaxWidth().height(48.dp).clip(RoundedCornerShape(16.dp)).background(K.Field).padding(horizontal = 14.dp),
-                        contentAlignment = Alignment.CenterStart,
-                    ) {
-                        val display = if (digits.isNotEmpty()) digits.toLongOrNull()?.grouped() ?: digits else ""
-                        if (display.isEmpty()) Text("0", fontSize = 16.sp, fontWeight = FontWeight.SemiBold, color = K.Muted)
-                        BasicTextField(
-                            value = TextFieldValue(display, TextRange(display.length)),
-                            onValueChange = { v -> digits = v.text.filter { it.isDigit() }.trimStart('0').take(12) },
-                            singleLine = true,
-                            textStyle = TextStyle(fontSize = 16.sp, fontWeight = FontWeight.Bold, color = K.Ink),
-                            cursorBrush = SolidColor(K.Green),
-                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                            modifier = Modifier.fillMaxWidth(),
-                        )
-                    }
-                }
-
-                // Rollover
-                if (period != "custom") Column(
-                    Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(K.Card).padding(horizontal = 14.dp, vertical = 12.dp),
-                    verticalArrangement = Arrangement.spacedBy(10.dp),
-                ) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Column(Modifier.weight(1f)) {
-                            Text("Bawa sisa ke periode berikutnya", fontSize = 15.sp, fontWeight = FontWeight.Bold, color = K.Ink)
-                            Text("Sisa yang tidak terpakai ditambahkan ke periode berikutnya", fontSize = 12.5.sp, color = K.Muted)
+            Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                CCard(K.Card, padding = PaddingValues(14.dp)) {
+                    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                        CPicker(
+                            "Periode anggaran",
+                            BUDGET_PERIODS.map { p -> SelOpt(p, periodName(p), sub = if (p == "custom" && period == "custom") customLabel else null) },
+                            period ?: "", title = "Periode anggaran",
+                        ) { p ->
+                            if (p == "custom") {
+                                pendingStart = if (start > 0) start else startOfDay()
+                                pickStart = true
+                            } else period = p
                         }
-                        Spacer(Modifier.width(10.dp))
-                        MeowToggle(rollover) { rollover = it; if (!it) rolloverOver = false }
-                    }
-                    if (rollover) Row(verticalAlignment = Alignment.CenterVertically) {
-                        Column(Modifier.weight(1f)) {
-                            Text("Bawa juga kelebihan", fontSize = 15.sp, fontWeight = FontWeight.Bold, color = K.Ink)
-                            Text("Kalau lewat, periode berikutnya berkurang", fontSize = 12.5.sp, color = K.Muted)
-                        }
-                        Spacer(Modifier.width(10.dp))
-                        MeowToggle(rolloverOver) { rolloverOver = it }
-                    }
-                }
 
-                // Nama Anggaran Field
-                Column {
-                    Text("Nama Anggaran (opsional)", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = K.Muted, modifier = Modifier.padding(start = 4.dp, bottom = 4.dp))
-                    Box(
-                        Modifier.fillMaxWidth().height(48.dp).clip(RoundedCornerShape(16.dp)).background(K.Field).padding(horizontal = 14.dp),
-                        contentAlignment = Alignment.CenterStart,
-                    ) {
-                        if (name.isEmpty()) Text(firstName ?: "Contoh: Makan Bulanan", fontSize = 15.sp, fontWeight = FontWeight.Medium, color = K.Muted)
-                        BasicTextField(
-                            value = name,
-                            onValueChange = { name = it.take(40) },
-                            singleLine = true,
-                            textStyle = TextStyle(fontSize = 15.sp, fontWeight = FontWeight.Bold, color = K.Ink),
-                            cursorBrush = SolidColor(K.Green),
-                            modifier = Modifier.fillMaxWidth(),
+                        // Kategori: several can be chosen, so the menu stays open until "Selesai"
+                        Row(
+                            Modifier.fillMaxWidth().anchor(catAnchor).clip(RoundedCornerShape(15.dp)).background(K.Field)
+                                .border(1.dp, K.FieldLine, RoundedCornerShape(15.dp))
+                                .pressable { catMenu = true }.padding(horizontal = 14.dp, vertical = 10.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Column(Modifier.weight(1f)) {
+                                Text("Kategori", fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = K.Muted, maxLines = 1)
+                                Text(
+                                    if (chosen.isEmpty()) "Pilih kategori" else chosen.joinToString(", ") { it.name },
+                                    fontSize = 15.sp, fontWeight = FontWeight.ExtraBold, color = if (chosen.isEmpty()) K.Muted else K.Ink,
+                                    maxLines = 1, overflow = TextOverflow.Ellipsis,
+                                )
+                            }
+                            Text("Pilih ›", fontSize = 13.sp, fontWeight = FontWeight.ExtraBold, color = K.Navy)
+                        }
+
+                        CField(
+                            digits, { v -> digits = v.filter { it.isDigit() }.trimStart('0').take(12) },
+                            label = "Batas anggaran", hint = "0", keyboard = KeyboardType.Number, prefix = "Rp", big = true, visual = MoneyDigits,
+                        )
+
+                        // Rollover
+                        if (period != "custom") Column(
+                            Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(K.Field).padding(horizontal = 14.dp, vertical = 12.dp),
+                            verticalArrangement = Arrangement.spacedBy(10.dp),
+                        ) {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Column(Modifier.weight(1f)) {
+                                    Text("Bawa sisa ke periode berikutnya", fontSize = 15.sp, fontWeight = FontWeight.Bold, color = K.Ink)
+                                    Text("Sisa yang tidak terpakai ditambahkan ke periode berikutnya.", fontSize = 12.5.sp, color = K.Muted)
+                                }
+                                Spacer(Modifier.width(10.dp))
+                                CToggle(rollover) { rollover = it; if (!it) rolloverOver = false }
+                            }
+                            if (rollover) Row(verticalAlignment = Alignment.CenterVertically) {
+                                Column(Modifier.weight(1f)) {
+                                    Text("Bawa juga kelebihan", fontSize = 15.sp, fontWeight = FontWeight.Bold, color = K.Ink)
+                                    Text("Kalau lewat, batas periode berikutnya berkurang.", fontSize = 12.5.sp, color = K.Muted)
+                                }
+                                Spacer(Modifier.width(10.dp))
+                                CToggle(rolloverOver) { rolloverOver = it }
+                            }
+                        }
+
+                        CField(
+                            name, { name = it.take(40) }, label = "Nama anggaran (opsional)",
+                            hint = firstName ?: "Contoh: Makan bulanan", sentences = true,
                         )
                     }
                 }
@@ -375,9 +347,9 @@ private fun BudgetForm(d: AppData, vm: AppViewModel, editing: Budget?, onClose: 
 
                 // Actions
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    CreamButton("Batal", Modifier.weight(1f), onClick = onClose)
-                    RedButton("Simpan", Modifier.weight(1f), enabled = canSave) {
-                        val p = period ?: return@RedButton
+                    COutlineButton("Batal", Modifier.weight(1f), onClick = onClose)
+                    CButton("Simpan", Modifier.weight(1f), enabled = canSave) {
+                        val p = period ?: return@CButton
                         vm.saveBudget(
                             Budget(
                                 id = editing?.id ?: 0L,
@@ -396,33 +368,20 @@ private fun BudgetForm(d: AppData, vm: AppViewModel, editing: Budget?, onClose: 
                 }
 
                 if (editing != null) {
-                    DangerOutlineButton("Hapus Anggaran", Modifier.fillMaxWidth()) { confirmDelete = true }
+                    CDangerButton("Hapus anggaran", Modifier.fillMaxWidth()) { confirmDelete = true }
                 }
             }
         }
         Spacer(Modifier.height(16.dp))
     }
 
-    if (periodMenu) {
-        PillMenu(periodAnchor.rect, { periodMenu = false }) {
-            BUDGET_PERIODS.forEach { p ->
-                PillOption(periodName(p), Tone.PEACH, p == period, {
-                    periodMenu = false
-                    if (p == "custom") {
-                        pendingStart = if (start > 0) start else startOfDay()
-                        pickStart = true
-                    } else period = p
-                })
-            }
-        }
-    }
     if (catMenu) {
-        PillMenu(catAnchor.rect, { catMenu = false }, title = "Kategori") {
+        CDropdown(catAnchor.rect, { catMenu = false }, title = "Kategori") {
             outCats.forEach { c ->
                 val on = c.id in ids
-                PillOption(c.name, Tone.of(c.tone), on, { ids = if (on) ids - c.id else ids + c.id }, icon = c.icon)
+                DropdownItem(c.name, Tone.of(c.tone), on, { ids = if (on) ids - c.id else ids + c.id }, icon = c.icon)
             }
-            PillOption("Selesai", Tone.PEACH, false, { catMenu = false }, glyph = Icons.Rounded.Check)
+            DropdownItem("Selesai", Tone.PEACH, false, { catMenu = false }, glyph = Icons.Rounded.Check)
         }
     }
     if (pickStart) {
@@ -440,95 +399,5 @@ private fun BudgetForm(d: AppData, vm: AppViewModel, editing: Budget?, onClose: 
             period = "custom"
             pickEnd = false
         }
-    }
-}
-
-/** Bottom sheet holding separate cream blocks on the sand backdrop (like the reference form). */
-@Composable
-private fun BudFormSheet(content: @Composable ColumnScope.() -> Unit) {
-    val navBottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
-    Box(
-        Modifier.imePadding().fillMaxWidth().heightIn(max = 720.dp).clip(RoundedCornerShape(topStart = 40.dp, topEnd = 40.dp)).background(K.Bg)
-            .clickable(remember { MutableInteractionSource() }, null) {}
-            .padding(start = 12.dp, end = 12.dp, top = 12.dp, bottom = 12.dp + navBottom),
-    ) {
-        Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp), content = content)
-        Notch(Modifier.align(Alignment.TopCenter).offset(y = (-12).dp))
-    }
-}
-
-/**
- * Form row like the reference: 44dp glyph tile, 17sp label, value + chevron on the right, 64dp high.
- * With [input] the label is followed by that content (e.g. an amount pill) instead of value and chevron.
- * Also used by the recurring form.
- */
-@Composable
-internal fun BudFormRow(
-    icon: ImageVector, label: String, value: String = "", onClick: (() -> Unit)? = null, divider: Boolean = true,
-    valueColor: Color = K.Ink, leading: (@Composable () -> Unit)? = null, input: (@Composable RowScope.() -> Unit)? = null,
-) {
-    Column(Modifier.fillMaxWidth().let { if (onClick != null) it.clickable(onClick = onClick) else it }) {
-        Row(Modifier.fillMaxWidth().height(64.dp), verticalAlignment = Alignment.CenterVertically) {
-            if (leading != null) leading() else Box(Modifier.size(44.dp).clip(RoundedCornerShape(14.dp)).background(K.Field), contentAlignment = Alignment.Center) {
-                Icon(icon, null, tint = K.Ink, modifier = Modifier.size(24.dp))
-            }
-            Spacer(Modifier.width(12.dp))
-            if (input != null) {
-                Text(label, fontSize = 17.sp, fontWeight = FontWeight.SemiBold, color = K.Ink, maxLines = 1)
-                Spacer(Modifier.width(12.dp))
-                input()
-            } else {
-                Text(
-                    label, fontSize = 17.sp, fontWeight = FontWeight.SemiBold, color = K.Ink, maxLines = 1, overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f),
-                )
-                Spacer(Modifier.width(8.dp))
-                Text(
-                    value, fontSize = 17.sp, fontWeight = FontWeight.SemiBold, color = valueColor, maxLines = 1, overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.widthIn(max = 180.dp),
-                )
-                Spacer(Modifier.width(4.dp))
-                Icon(Icons.Rounded.ChevronRight, null, tint = K.Ink, modifier = Modifier.size(24.dp))
-            }
-        }
-        if (divider) Box(Modifier.padding(start = 56.dp).fillMaxWidth().height(1.dp).background(K.Line))
-    }
-}
-
-/** Sand pill input. With [number] it keeps digits only and shows them grouped ("1.250.000"). */
-@Composable
-private fun BudInput(value: String, onChange: (String) -> Unit, hint: String, modifier: Modifier = Modifier, number: Boolean = false, height: Dp = 52.dp) {
-    val shown = if (number) (value.toLongOrNull()?.grouped() ?: "") else value
-    val style = TextStyle(fontSize = 17.sp, fontWeight = FontWeight.SemiBold, color = K.Ink)
-    val deco: @Composable (@Composable () -> Unit) -> Unit = { inner ->
-        Box(
-            Modifier.fillMaxWidth().height(height).clip(RoundedCornerShape(height / 2)).background(K.Field).padding(horizontal = 16.dp),
-            contentAlignment = Alignment.CenterStart,
-        ) {
-            if (shown.isEmpty()) Text(hint, fontSize = 17.sp, fontWeight = FontWeight.SemiBold, color = K.Muted.copy(alpha = .6f), maxLines = 1)
-            inner()
-        }
-    }
-    if (number) {
-        BasicTextField(
-            value = TextFieldValue(shown, TextRange(shown.length)),
-            onValueChange = { v -> onChange(v.text.filter { it.isDigit() }.trimStart('0').take(13)) },
-            modifier = modifier,
-            singleLine = true,
-            textStyle = style,
-            cursorBrush = SolidColor(K.Ink2),
-            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-            decorationBox = deco,
-        )
-    } else {
-        BasicTextField(
-            value = value,
-            onValueChange = onChange,
-            modifier = modifier,
-            singleLine = true,
-            textStyle = style,
-            cursorBrush = SolidColor(K.Ink2),
-            decorationBox = deco,
-        )
     }
 }

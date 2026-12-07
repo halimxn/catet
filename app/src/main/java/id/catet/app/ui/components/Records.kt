@@ -57,13 +57,9 @@ import id.catet.app.data.fmt
 import id.catet.app.data.grouped
 import id.catet.app.data.startOfDay
 import id.catet.app.ui.theme.K
-import id.catet.app.ui.theme.Tone
 
 /** Sticker key for an account (its own icon, else one picked from its type). */
 fun accountIcon(a: Account?): String = a?.icon?.ifEmpty { null } ?: when (a?.type) { "bank" -> "bank"; "ewallet" -> "ewallet"; "cash" -> "cash"; else -> "wallet" }
-
-/** Pastel family of a record: its category's tone, peach for transfers. */
-fun toneOf(d: AppData, t: Txn): Tone = if (t.kind == "transfer") Tone.PEACH else Tone.of(d.category(t.categoryId)?.tone ?: "SAGE")
 
 /** Signed amount text and color: −Rp18.000 in ink, +Rp1.250.000 in green, transfers unsigned and neutral. */
 fun amountText(t: Txn): Pair<String, Color> = when (t.kind) {
@@ -72,22 +68,11 @@ fun amountText(t: Txn): Pair<String, Color> = when (t.kind) {
     else -> "Rp${t.amount.grouped()}" to K.Ink2
 }
 
-/** Title (category, or "Transfer") and remark (merchant/note, or "BCA → GoPay"). */
-fun recordTitle(d: AppData, t: Txn): Pair<String, String> = if (t.kind == "transfer") {
-    t.merchant.ifBlank { "Transfer" } to when {
-        d.account(t.accountId) == null -> "${otherSide(t)} → ${d.account(t.toAccountId)?.name ?: "-"}"
-        d.account(t.toAccountId) == null -> "${d.account(t.accountId)?.name ?: "-"} → ${otherSide(t)}"
-        else -> "${d.account(t.accountId)?.name} → ${d.account(t.toAccountId)?.name}"
-    }
-} else {
-    (d.category(t.categoryId)?.name ?: "Tanpa kategori") to t.merchant.ifBlank { t.note }
-}
-
 private const val DAY_MS = 86_400_000L
 
 /**
  * Records grouped by day: a small grey day label ("Hari ini", "Kemarin", "Kamis, 19 Nov") with the day's
- * net total on the right, then a cream card holding that day's rows (no dividers).
+ * net total on the right, then a white card holding that day's rows (no dividers).
  */
 @Composable
 fun RecordTimeline(d: AppData, txns: List<Txn>, onOpen: (Txn) -> Unit, withYear: Boolean = false) {
@@ -95,8 +80,11 @@ fun RecordTimeline(d: AppData, txns: List<Txn>, onOpen: (Txn) -> Unit, withYear:
     Column {
         days.forEach { (day, list) ->
             DayHeader(day, list.filter { it.kind == "in" }.sumOf { it.amount }, list.filter { it.kind == "out" }.sumOf { it.amount }, withYear)
-            Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(21.dp)).background(K.Card).padding(vertical = 4.dp)) {
-                list.forEach { t -> CleanRow(d, t) { onOpen(t) } }
+            Column(Modifier.fillMaxWidth().soft(RoundedCornerShape(14.dp)).clip(RoundedCornerShape(14.dp)).background(K.Card).padding(vertical = 2.dp)) {
+                list.forEachIndexed { i, t ->
+                    if (i > 0) Box(Modifier.padding(start = 70.dp, end = 16.dp).fillMaxWidth().height(1.dp).background(K.Line))
+                    CleanRow(d, t) { onOpen(t) }
+                }
             }
             Spacer(Modifier.height(14.dp))
         }
@@ -121,24 +109,23 @@ fun CleanRow(d: AppData, t: Txn, onClick: () -> Unit) {
         else -> cat?.name ?: "Tanpa kategori"
     }
     Row(
-        Modifier.fillMaxWidth().pressable(onClick).padding(horizontal = 16.dp, vertical = 13.dp),
+        Modifier.fillMaxWidth().pressable(onClick).padding(horizontal = 16.dp, vertical = 11.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        if (transfer) {
-            Box(Modifier.size(30.dp), contentAlignment = Alignment.Center) {
-                Icon(Icons.AutoMirrored.Rounded.CompareArrows, null, tint = K.Ink, modifier = Modifier.size(26.dp))
-            }
-        } else CatIcon(cat?.icon ?: "other", 30.dp)
+        Box(Modifier.size(42.dp).clip(CircleShape).background(K.Wash), contentAlignment = Alignment.Center) {
+            if (transfer) Icon(Icons.AutoMirrored.Rounded.CompareArrows, null, tint = K.Navy, modifier = Modifier.size(24.dp))
+            else CatIcon(cat?.icon ?: "other", 27.dp)
+        }
         Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
-                    title, fontSize = 16.sp, fontWeight = FontWeight.Bold, color = K.Ink, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                    title, fontSize = 15.sp, fontWeight = FontWeight.Bold, color = K.Ink, maxLines = 1, overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.weight(1f, fill = false),
                 )
                 if (Prefs.showReimburseIcon && t.reimburse > 0) {
                     Spacer(Modifier.width(7.dp))
-                    SmallChip(if (t.reimburse == 2) "Diganti" else "Reimburse", if (t.reimburse == 2) K.SageCard else K.Yellow)
+                    SmallChip(if (t.reimburse == 2) "Diganti" else "Reimburse", if (t.reimburse == 2) K.IncomeSoft else K.SunSoft)
                 }
                 if (t.starred) {
                     Spacer(Modifier.width(6.dp))
@@ -154,7 +141,7 @@ fun CleanRow(d: AppData, t: Txn, onClick: () -> Unit) {
                         d.account(t.toAccountId)?.let { AccountMark(it) } ?: SubText(otherSide(t))
                     }
                     useRemark -> {
-                        Dot(K.Gold)
+                        Dot(K.Sun)
                         SubText(cat?.name ?: "Tanpa kategori", Modifier.weight(1f, fill = false))
                         Sep()
                         AccountMark(account)
@@ -168,7 +155,7 @@ fun CleanRow(d: AppData, t: Txn, onClick: () -> Unit) {
             }
         }
         Spacer(Modifier.width(10.dp))
-        Text(amount.replace("Rp", ""), fontSize = 16.sp, fontWeight = FontWeight.ExtraBold, color = color, maxLines = 1)
+        Text(amount.replace("Rp", ""), fontSize = 15.sp, fontWeight = FontWeight.ExtraBold, color = color, maxLines = 1)
     }
 }
 
@@ -191,7 +178,7 @@ private fun AccountMark(a: Account?) {
     if (Prefs.showAccountIcon && a != null) {
         CatIcon(accountIcon(a), 14.dp)
         Spacer(Modifier.width(4.dp))
-    } else Dot(K.Green)
+    } else Dot(K.Primary)
     SubText(a?.name ?: "-", Modifier.widthIn(max = 130.dp))
 }
 
@@ -214,8 +201,8 @@ fun StarMark(size: Dp, filled: Boolean = true) {
             pts.forEachIndexed { i, (x, y) -> if (i == 0) moveTo(x * u, y * u) else lineTo(x * u, y * u) }
             close()
         }
-        if (filled) drawPath(p, K.Gold)
-        drawPath(p, K.Ink, style = Stroke(1.5f * u))
+        if (filled) drawPath(p, K.Sun)
+        drawPath(p, K.Navy, style = Stroke(1.5f * u))
     }
 }
 
@@ -237,21 +224,15 @@ fun DayHeader(day: Long, income: Long, expense: Long, withYear: Boolean = false)
     }
     // Day label in ink, the day's net total in a soft pill: readable, but never competing with row amounts.
     Row(Modifier.fillMaxWidth().padding(start = 4.dp, end = 2.dp, top = 4.dp, bottom = 9.dp), verticalAlignment = Alignment.CenterVertically) {
-        Text(label, fontSize = 15.sp, fontWeight = FontWeight.Bold, color = K.Ink2, modifier = Modifier.weight(1f), maxLines = 1)
+        Text(label, fontSize = 14.5.sp, fontWeight = FontWeight.ExtraBold, color = K.Ink2, modifier = Modifier.weight(1f), maxLines = 1)
         if (right != null) Text(
             right.replace("Rp", ""), fontSize = 13.sp, fontWeight = FontWeight.Bold, color = if (net >= 0) K.Income else K.Ink2, maxLines = 1,
-            modifier = Modifier.clip(RoundedCornerShape(10.dp)).background(if (net >= 0) K.SageCard else K.Field).padding(horizontal = 10.dp, vertical = 3.dp),
+            modifier = Modifier.clip(RoundedCornerShape(10.dp)).background(if (net >= 0) K.Wash else K.Field).padding(horizontal = 10.dp, vertical = 3.dp),
         )
     }
 }
 
-/** One record as a standalone row (kept for callers that list records one by one). */
-@Composable
-fun RecordRow(d: AppData, t: Txn, hourLabel: String?, last: Boolean, onClick: () -> Unit) {
-    RecordTile(d, t, Modifier.padding(bottom = if (last) 0.dp else 8.dp), onClick)
-}
-
-/** A single record on its own cream card (e.g. the preview in display settings). */
+/** A single record on its own white card (e.g. the preview in display settings). */
 @Composable
 fun RecordTile(d: AppData, t: Txn, modifier: Modifier = Modifier, onClick: () -> Unit) {
     Column(modifier.fillMaxWidth().clip(RoundedCornerShape(21.dp)).background(K.Card).padding(vertical = 4.dp)) {
@@ -259,7 +240,7 @@ fun RecordTile(d: AppData, t: Txn, modifier: Modifier = Modifier, onClick: () ->
     }
 }
 
-/** Bottom sheet used by the record, budget and period sheets: rounded top, handle, cream background. */
+/** Bottom sheet used by the record, budget and period sheets: rounded top, handle, light background. */
 @Composable
 internal fun CatetSheet(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
     val navBottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
@@ -282,20 +263,10 @@ internal fun SheetHeader(title: String, onClose: () -> Unit, size: Int = 22) {
     }
 }
 
-/** Outlined button with danger text (delete). */
-@Composable
-internal fun DangerOutlineButton(label: String, modifier: Modifier = Modifier, filled: Boolean = false, onClick: () -> Unit) {
-    val shape = RoundedCornerShape(15.dp)
-    Box(
-        modifier.height(50.dp).clip(shape).background(if (filled) K.Danger else K.c(0xFFFDFBF6, 0xFF252A25))
-            .let { if (filled) it else it.border(1.5.dp, K.c(0xFFC9A49E, 0xFF7A4A44), shape) }.pressable(onClick),
-        contentAlignment = Alignment.Center,
-    ) { Text(label, fontSize = 16.sp, fontWeight = FontWeight.Bold, color = if (filled) K.OnGreen else K.Danger, maxLines = 1) }
-}
 
 /**
- * Detail sheet for a record: icon in a cream circle, title, date and time, the amount, Reimburse and
- * Bookmark toggle chips, the facts in a cream card, then Hapus (with a confirm step) and Ubah.
+ * Detail sheet for a record: icon in a light blue circle, title, date and time, the amount, Reimburse and
+ * Bookmark toggle chips, the facts in a white card, then Hapus (with a confirm step) and Ubah.
  */
 @Composable
 fun RecordDetailCard(
@@ -335,14 +306,14 @@ fun RecordDetailCard(
                 Spacer(Modifier.height(10.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     if (!transfer) {
-                        ToggleChip(if (t.reimburse == 2) "Sudah diganti" else "Reimburse", t.reimburse > 0, if (t.reimburse == 2) K.SageCard else K.Yellow, {
+                        ToggleChip(if (t.reimburse == 2) "Sudah diganti" else "Reimburse", t.reimburse > 0, if (t.reimburse == 2) K.IncomeSoft else K.SunSoft, {
                             CatIcon("reimburse", 18.dp)
                         }) { onReimburse(if (t.reimburse > 0) 0 else 1) }
                     }
-                    ToggleChip("Bookmark", t.starred, K.Yellow, { StarMark(16.dp, filled = t.starred) }, onStar)
+                    ToggleChip("Bookmark", t.starred, K.SunSoft, { StarMark(16.dp, filled = t.starred) }, onStar)
                 }
                 Spacer(Modifier.height(16.dp))
-                Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(K.Card).padding(horizontal = 16.dp, vertical = 2.dp)) {
+                Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(K.Card).padding(horizontal = 16.dp, vertical = 2.dp)) {
                     if (transfer) {
                         InfoRow("Dari akun", d.account(t.accountId)?.name ?: "-", first = true)
                         InfoRow("Ke akun", d.account(t.toAccountId)?.name ?: "-")
@@ -355,13 +326,13 @@ fun RecordDetailCard(
                         InfoRow("Akun", d.account(t.accountId)?.name ?: "-")
                     }
                     InfoRow("Buku kas", d.ledger(t.ledgerId)?.name ?: "-")
-                    if (note != null) InfoRow("Catatan", note)
+                    if (note != null) InfoRow("Keterangan", note)
                     if (t.reimburse > 0) {
                         Column {
                             Box(Modifier.fillMaxWidth().height(1.dp).background(K.Line))
                             Row(Modifier.fillMaxWidth().height(48.dp), verticalAlignment = Alignment.CenterVertically) {
                                 Text("Sudah diganti", fontSize = 14.5.sp, fontWeight = FontWeight.Medium, color = K.Muted, modifier = Modifier.weight(1f))
-                                MeowToggle(t.reimburse == 2) { onReimburse(if (it) 2 else 1) }
+                                CToggle(t.reimburse == 2) { onReimburse(if (it) 2 else 1) }
                             }
                         }
                     }
@@ -369,26 +340,26 @@ fun RecordDetailCard(
                 Spacer(Modifier.height(18.dp))
             }
             if (confirm) {
-                Text("Hapus catatan ini? Tindakan ini tidak bisa dibatalkan.", fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = K.Ink)
+                Text("Hapus catatan ini?", fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = K.Ink)
                 Spacer(Modifier.height(10.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(9.dp)) {
-                    CreamButton("Batal", Modifier.weight(1f)) { confirm = false }
-                    DangerOutlineButton("Hapus", Modifier.weight(1f), filled = true, onClick = onDelete)
+                    COutlineButton("Batal", Modifier.weight(1f)) { confirm = false }
+                    CDangerButton("Hapus", Modifier.weight(1f), filled = true, onClick = onDelete)
                 }
             } else {
                 if (onSplit != null && t.kind == "out") Box(
                     Modifier.padding(bottom = 9.dp).fillMaxWidth().height(46.dp).clip(RoundedCornerShape(15.dp)).background(K.Field).pressable(onSplit),
                     contentAlignment = Alignment.Center,
-                ) { Text("Patungan dengan teman", fontSize = 15.sp, fontWeight = FontWeight.ExtraBold, color = K.Green) }
+                ) { Text("Patungan dengan teman", fontSize = 15.sp, fontWeight = FontWeight.ExtraBold, color = K.Navy) }
                 Row(horizontalArrangement = Arrangement.spacedBy(9.dp)) {
-                    DangerOutlineButton("Hapus", Modifier.weight(1f)) { confirm = true }
+                    CDangerButton("Hapus", Modifier.weight(1f)) { confirm = true }
                     Row(
-                        Modifier.weight(1f).height(50.dp).clip(RoundedCornerShape(15.dp)).background(K.Green).pressable(onEdit),
+                        Modifier.weight(1f).height(50.dp).clip(RoundedCornerShape(15.dp)).background(K.Primary).pressable(onEdit),
                         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center,
                     ) {
-                        Icon(Icons.Rounded.Edit, null, tint = K.OnGreen, modifier = Modifier.size(18.dp))
+                        Icon(Icons.Rounded.Edit, null, tint = K.OnPrimary, modifier = Modifier.size(18.dp))
                         Spacer(Modifier.width(8.dp))
-                        Text("Ubah", fontSize = 16.sp, fontWeight = FontWeight.Bold, color = K.OnGreen, maxLines = 1)
+                        Text("Ubah", fontSize = 16.sp, fontWeight = FontWeight.Bold, color = K.OnPrimary, maxLines = 1)
                     }
                 }
             }
@@ -402,7 +373,7 @@ private fun ToggleChip(label: String, on: Boolean, onBg: Color, leading: @Compos
     val shape = RoundedCornerShape(16.dp)
     Row(
         Modifier.height(32.dp).clip(shape).background(if (on) onBg else K.Tile)
-            .let { if (on) it else it.border(1.4.dp, K.c(0xFFE0D7C4, 0xFF3A3F3B), shape) }.pressable(onClick).padding(horizontal = 12.dp),
+            .let { if (on) it else it.border(1.4.dp, K.Notch, shape) }.pressable(onClick).padding(horizontal = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         leading()

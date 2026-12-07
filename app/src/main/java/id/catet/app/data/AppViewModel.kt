@@ -10,6 +10,8 @@ import android.net.Uri
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.room.Room
+import androidx.room.RoomDatabase
+import androidx.sqlite.db.SupportSQLiteDatabase
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -17,13 +19,15 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import org.json.JSONArray
-import org.json.JSONObject
 
 object Db {
     @Volatile private var db: CatetDb? = null
     fun get(ctx: Context): CatetDb = db ?: synchronized(this) {
-        db ?: Room.databaseBuilder(ctx.applicationContext, CatetDb::class.java, "catet.db").addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8).build().also { db = it }
+        db ?: Room.databaseBuilder(ctx.applicationContext, CatetDb::class.java, "catet.db").addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8)
+            .addCallback(object : RoomDatabase.Callback() {
+                override fun onOpen(db: SupportSQLiteDatabase) = Sync.install(db) // sync bookkeeping next to Room's tables
+            })
+            .build().also { db = it }
     }
 }
 
@@ -95,10 +99,6 @@ data class AppData(
         val ids = b.categoryIdList.toSet()
         return allTxns.filter { it.kind == "out" && it.time in from until to && (rootOf(it.categoryId)?.id in ids || it.categoryId in ids) }.sumOf { it.amount }
     }
-    fun spentForCategory(b: Budget, categoryId: Long): Long {
-        val (from, to) = periodOf(b)
-        return allTxns.filter { it.kind == "out" && it.time in from until to && (it.categoryId == categoryId || rootOf(it.categoryId)?.id == categoryId) }.sumOf { it.amount }
-    }
 
     // ----- reimburse & bookmarks -----
     val toReimburse: List<Txn> get() = allTxns.filter { it.reimburse == 1 }
@@ -168,6 +168,9 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     fun openHistoryFor(categoryId: Long?) { pendingHistoryCat = categoryId }
     fun takeHistoryCat(): Long? = pendingHistoryCat.also { pendingHistoryCat = null }
 
+    /** Period Laporan is showing (from, until, label), so "Semua kategori" shows the same numbers. */
+    var reportPeriod: Triple<Long, Long, String>? = null
+
     /** One-shot kind ("out" | "in" | "transfer") for the next Catat screen, e.g. the Transfer chip on Aset. */
     private var pendingAddKind: String? = null
     fun startAdd(kind: String) { pendingAddKind = kind }
@@ -181,10 +184,16 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         viewModelScope.launch {
             data.collectLatest { d -> if (d.loaded) { kotlinx.coroutines.delay(800); id.catet.app.widget.CatetWidgets.refresh(getApplication()) } }
         }
+        // Send changes to the account a few seconds after they happen (no-op without an account).
+        viewModelScope.launch { data.collect { d -> if (d.loaded) Sync.request(getApplication()) } }
         // Receipt photos were removed as a feature: clear any files left from testing (records keep an unused name).
         viewModelScope.launch(Dispatchers.IO) { runCatching { java.io.File(app.filesDir, "receipts").deleteRecursively() } }
         viewModelScope.launch(Dispatchers.IO) {
-            if (dao.categoryCount() == 0) {
+            val empty = dao.categoryCount() == 0 && dao.allLedgers().isEmpty() && dao.allAccounts().isEmpty()
+            if (empty && Cloud.enabled) {
+                Seed.defaults(dao) // with an account, no sample data: it would be sent to the server
+            } else if (empty) {
+                // offline build: sample data so every screen has something to show
                 dao.insertAccounts(Seed.accounts()); dao.insertCategories(Seed.categories())
                 dao.insertLedgers(Seed.ledgers()); dao.insertBudgets(Seed.budgets())
                 dao.insertGoals(Seed.goals())

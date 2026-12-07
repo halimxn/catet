@@ -43,7 +43,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import id.catet.app.data.ID
 import id.catet.app.ui.theme.K
-import id.catet.app.ui.theme.Outfit
+import id.catet.app.ui.theme.Nunito
 import java.util.Calendar
 import kotlin.math.floor
 import kotlin.math.log10
@@ -57,9 +57,9 @@ import kotlin.math.sqrt
  * Laporan charts (Canvas): thin marks, faint gridlines, text always in ink/muted (never series colors).
  */
 
-private val Grid get() = K.c(0xFFE9E0CC, 0xFF313732)
-private val FutureLine get() = K.c(0xFFDCD2BE, 0xFF3A3F3B)
-private val FutureText get() = K.c(0xFFB9B09E, 0xFF6E6A62)
+private val Grid get() = K.Line
+private val FutureLine get() = K.Notch
+private val FutureText get() = K.Muted
 
 /** One x-axis group of [GroupedBars]: label plus one value per series. */
 class BarGroup(val label: String, val values: List<Long>)
@@ -88,7 +88,7 @@ private fun niceAxis(maxValue: Long): Axis {
     return Axis(max(m * 1.1, ticks.last().toDouble()).toFloat(), ticks, div, unit)
 }
 
-private fun style(size: Float, weight: FontWeight, color: Color) = TextStyle(fontFamily = Outfit, fontSize = size.sp, fontWeight = weight, color = color)
+private fun style(size: Float, weight: FontWeight, color: Color) = TextStyle(fontFamily = Nunito, fontSize = size.sp, fontWeight = weight, color = color)
 
 /** Draws [s] with its anchor point at ([x], [y]); [h]/[v] = 0 start/top, .5 center, 1 end/bottom. */
 private fun DrawScope.label(m: TextMeasurer, s: String, x: Float, y: Float, st: TextStyle, h: Float = .5f, v: Float = .5f) {
@@ -280,7 +280,7 @@ private fun HeatCell(day: Int, level: Int, future: Boolean, today: Boolean, modi
     ) {
         Text(
             "$day", fontSize = 12.sp, fontWeight = if (future) FontWeight.Bold else FontWeight.ExtraBold,
-            color = when { future -> FutureText; level >= 3 -> K.OnGreen; else -> K.Ink },
+            color = when { future -> FutureText; level >= 3 -> K.OnPrimary; else -> K.Ink },
         )
     }
 }

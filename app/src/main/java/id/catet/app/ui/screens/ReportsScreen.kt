@@ -1,5 +1,11 @@
 package id.catet.app.ui.screens
 
+import id.catet.app.ui.components.*
+import androidx.compose.material3.Icon
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.ui.graphics.Color
+import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowLeft
+import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import id.catet.app.data.startOfWeek
 
 import androidx.compose.foundation.background
@@ -10,7 +16,6 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -28,7 +33,6 @@ import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -37,7 +41,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -50,7 +53,6 @@ import id.catet.app.data.ID
 import id.catet.app.data.Prefs
 import id.catet.app.data.Txn
 import id.catet.app.data.ViewPeriod
-import id.catet.app.data.daysInMonth
 import id.catet.app.data.fmt
 import id.catet.app.data.grouped
 import id.catet.app.data.reportRange
@@ -67,19 +69,18 @@ import id.catet.app.ui.Nav
 import id.catet.app.ui.R
 import id.catet.app.ui.components.BarGroup
 import id.catet.app.ui.components.CCard
-import id.catet.app.ui.components.CChip
 import id.catet.app.ui.components.CList
 import id.catet.app.ui.components.CListRow
 import id.catet.app.ui.components.CRoundButton
 import id.catet.app.ui.components.DailyLine
 import id.catet.app.ui.components.Donut
 import id.catet.app.ui.components.GroupedBars
-import id.catet.app.ui.components.MeowSegmented
+import id.catet.app.ui.components.CSegmented
 import id.catet.app.ui.components.Money
 import id.catet.app.ui.components.MonthHeatmap
 import id.catet.app.ui.components.PeriodCard
-import id.catet.app.ui.components.PillMenu
-import id.catet.app.ui.components.PillOption
+import id.catet.app.ui.components.CDropdown
+import id.catet.app.ui.components.DropdownItem
 import id.catet.app.ui.components.XLabel
 import id.catet.app.ui.components.anchor
 import id.catet.app.ui.components.pressable
@@ -91,7 +92,6 @@ import kotlin.math.abs
 import kotlin.math.roundToLong
 
 private const val DAY = 86_400_000L
-private val FlowTrack get() = K.c(0xFFF3E3B5, 0xFF5A4C28)
 
 /**
  * Laporan tab: period chip (week / month / year; months follow [ViewPeriod]), Ringkasan / Pengeluaran /
@@ -132,13 +132,14 @@ fun ReportsScreen(d: AppData, vm: AppViewModel, nav: Nav) {
     val word = when (mode) { "week" -> "mingguan"; "year" -> fmt(from, "yyyy"); "range" -> ""; else -> fmt(cycleNameMonth(from), "MMMM") }
     val range = rangeText(mode, from, to, elapsed)
     val openCat: (Category) -> Unit = { vm.openHistoryFor(it.id); nav.go(R.SEARCH) }
+    val openTypes = { vm.reportPeriod = Triple(from, to, range); nav.go(R.types(focus)) }
     val setMonth: (Long) -> Unit = { t -> ViewPeriod.show(t) }
 
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).statusBarsPadding().padding(horizontal = 20.dp)) {
         // Title, ledger, search and period.
         Row(Modifier.fillMaxWidth().padding(top = 10.dp), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
-                Text("Laporan", fontSize = 30.sp, fontWeight = FontWeight.ExtraBold, color = K.Ink, letterSpacing = (-0.3).sp, maxLines = 1)
+                Text("Laporan", fontSize = 28.sp, fontWeight = FontWeight.ExtraBold, color = K.Ink, letterSpacing = (-0.3).sp, maxLines = 1)
                 if (d.activeLedgers.size > 1 || Prefs.ledger != 0L) {
                     Text(
                         "${ledger?.name ?: "Semua buku"} ▾", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = K.Muted, maxLines = 1,
@@ -149,33 +150,65 @@ fun ReportsScreen(d: AppData, vm: AppViewModel, nav: Nav) {
             CRoundButton(Icons.Rounded.Description, "Ekspor PDF", { pdfOpen = true }, size = 38.dp)
             Spacer(Modifier.width(8.dp))
             CRoundButton(Icons.Rounded.Search, "Cari", { nav.go(R.SEARCH) }, size = 38.dp)
-            Spacer(Modifier.width(8.dp))
-            CChip(periodLabel(mode, from, to) + " ▾", bg = K.Tile, border = true, height = 38.dp) { periodOpen = true }
+        }
+
+        // Period: kind tabs, then the viewed period with ‹ › (tap the label for the full picker).
+        Row(Modifier.fillMaxWidth().padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            listOf("week" to "Minggu", "month" to "Bulan", "year" to "Tahun", "range" to "Rentang").forEach { (k, label) ->
+                val on = mode == k
+                Text(
+                    label, fontSize = 13.5.sp, fontWeight = FontWeight.ExtraBold, color = if (on) K.OnPrimary else K.Ink2, maxLines = 1,
+                    modifier = Modifier.let { if (on) it else it.soft(RoundedCornerShape(12.dp), 2.dp) }.clip(RoundedCornerShape(12.dp))
+                        .background(if (on) K.Navy else K.Card)
+                        .pressable { if (k == "range") periodOpen = true else { if (mode == "range" || k != mode) anchor = System.currentTimeMillis(); mode = k } }
+                        .padding(horizontal = 13.dp, vertical = 7.dp),
+                )
+            }
+        }
+        val shift: (Int) -> Unit = { dir ->
+            when (mode) {
+                "month" -> setMonth(if (dir < 0) from - 1 else to)
+                "range" -> { val len = to - from; anchor += dir * len; rangeTo += dir * len }
+                else -> anchor = if (dir < 0) from - 1 else to
+            }
+        }
+        Row(
+            Modifier.fillMaxWidth().padding(top = 10.dp).soft(RoundedCornerShape(16.dp), 2.dp).clip(RoundedCornerShape(16.dp)).background(K.Card).padding(6.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Box(Modifier.size(36.dp).clip(CircleShape).background(K.Field).pressable("Periode sebelumnya") { shift(-1) }, contentAlignment = Alignment.Center) {
+                Icon(Icons.AutoMirrored.Rounded.KeyboardArrowLeft, null, tint = K.Navy, modifier = Modifier.size(22.dp))
+            }
+            Column(Modifier.weight(1f).pressable { periodOpen = true }, horizontalAlignment = Alignment.CenterHorizontally) {
+                Text(periodLabel(mode, from, to) + " ▾", fontSize = 16.sp, fontWeight = FontWeight.ExtraBold, color = K.Ink, maxLines = 1)
+                Text(range, fontSize = 12.5.sp, fontWeight = FontWeight.Bold, color = K.Muted, maxLines = 1)
+            }
+            Box(Modifier.size(36.dp).clip(CircleShape).background(K.Field).pressable("Periode berikutnya") { shift(1) }, contentAlignment = Alignment.Center) {
+                Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, null, tint = K.Navy, modifier = Modifier.size(22.dp))
+            }
         }
 
         // 1) Cash flow (Ringkasan) or the total of the focused kind.
         Spacer(Modifier.height(12.dp))
-        CCard(K.Yellow, radius = 26.dp, padding = CardPad) {
+        CHero(blob = false, dot = true) {
             if (tab == 0) {
-                CardHead("Arus kas $word".trim(), range)
-                Money(income - spent, 36.sp, Modifier.padding(top = 4.dp), color = if (income - spent < 0) K.Danger else K.Green)
-                Text("sisa = masuk − keluar", fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = K.Muted)
-                val top = maxOf(income, spent)
-                FlowBar("Masuk", income.rupiah(), K.ChartIn, frac(income, top), Modifier.padding(top = 10.dp))
-                FlowBar(
-                    "Keluar", spent.rupiah() + if (income > 0) " · " + percent(spent, income) else "", K.ChartOut,
-                    frac(spent, top), Modifier.padding(top = 9.dp),
-                )
+                Text("Arus kas $word".trim(), fontSize = 17.sp, fontWeight = FontWeight.ExtraBold, color = Color.White)
+                Text("Sisa = masuk − keluar", fontSize = 13.5.sp, fontWeight = FontWeight.Bold, color = Color.White)
+                Money(income - spent, 36.sp, Modifier.padding(top = 10.dp), color = Color.White)
+                Row(Modifier.padding(top = 14.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    HeroBox("↓ Masuk", income.grouped(), Modifier.weight(1f))
+                    HeroBox("↑ Keluar" + if (income > 0) " · " + percent(spent, income) else "", spent.grouped(), Modifier.weight(1f))
+                }
                 CompareLine(v.txns, mode, from, to, elapsed, spent, Modifier.padding(top = 10.dp))
             } else {
-                CardHead(((if (focus == "out") "Pengeluaran " else "Pemasukan ") + word).trim(), range)
-                Money(focusTotal, 36.sp, Modifier.padding(top = 4.dp), color = if (focus == "out") K.Ink else K.Green)
+                Text(((if (focus == "out") "Pengeluaran " else "Pemasukan ") + word).trim(), fontSize = 17.sp, fontWeight = FontWeight.ExtraBold, color = Color.White)
+                Money(focusTotal, 36.sp, Modifier.padding(top = 10.dp), color = Color.White)
                 val sub = when {
-                    focus == "in" -> "sisa ${(income - spent).rupiah()} setelah pengeluaran"
+                    focus == "in" -> "Sisa ${(income - spent).rupiah()} setelah pengeluaran"
                     income > 0 -> "${percent(spent, income)} dari pemasukan"
-                    else -> "belum ada pemasukan di periode ini"
+                    else -> "Belum ada pemasukan di periode ini"
                 }
-                Text(sub, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = K.Muted)
+                Text(sub, fontSize = 13.5.sp, fontWeight = FontWeight.Bold, color = Color.White, modifier = Modifier.padding(top = 6.dp))
             }
         }
 
@@ -187,8 +220,8 @@ fun ReportsScreen(d: AppData, vm: AppViewModel, nav: Nav) {
         val colors = series.map { if (it == "in") K.ChartIn else K.ChartOut }
         val groups = buckets.map { b -> BarGroup(b.label, series.map { k -> v.txns.filter { it.kind == k && it.time in b.from until b.to }.sumOf { it.amount } }) }
         val selected = if (mode == "year") (if (today >= 0) Calendar.getInstance().get(Calendar.MONTH) else 11) else buckets.indexOfFirst { (if (mode == "range") to - 1 else from) in it.from until it.to }.takeIf { it >= 0 } ?: buckets.lastIndex
-        Spacer(Modifier.height(12.dp))
-        CCard(K.Card, radius = 26.dp, padding = CardPad) {
+        Spacer(Modifier.height(14.dp))
+        CCard(K.Card, radius = 20.dp, padding = CardPad) {
             CardHead(
                 when (tab) { 0 -> "Masuk vs keluar"; 1 -> "Pengeluaran"; else -> "Pemasukan" },
                 when (mode) { "week" -> "6 minggu"; "year" -> "12 bulan"; else -> "6 bulan" },
@@ -209,7 +242,7 @@ fun ReportsScreen(d: AppData, vm: AppViewModel, nav: Nav) {
             val filled = groups.count { g -> g.values.any { it != 0L } }
             val selFilled = groups.getOrNull(selected)?.values?.any { it != 0L } == true
             val note = when {
-                filled == 0 -> "Belum ada catatan · ketuk bulan lain untuk melihatnya"
+                filled == 0 -> "Belum ada catatan di rentang grafik ini"
                 !selFilled && mode != "year" -> "Belum ada catatan di periode ini · ketuk batang lain"
                 filled == 1 && (mode == "month" || mode == "range") -> "Bulan-bulan sebelumnya belum ada catatan"
                 else -> null
@@ -223,21 +256,21 @@ fun ReportsScreen(d: AppData, vm: AppViewModel, nav: Nav) {
         // Ringkasan: choose whether the charts below show spending or income.
         if (tab == 0) {
             Row(Modifier.fillMaxWidth().padding(top = 18.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text("Grafik", fontSize = 18.sp, fontWeight = FontWeight.ExtraBold, color = K.Ink, modifier = Modifier.weight(1f))
-                MeowSegmented(listOf("Pemasukan", "Pengeluaran"), if (summaryKind == "in") 0 else 1, { summaryKind = if (it == 0) "in" else "out" }, fontSize = 14.sp)
+                Text("GRAFIK", fontSize = 17.sp, fontWeight = FontWeight.ExtraBold, color = K.Ink, letterSpacing = 0.5.sp, modifier = Modifier.weight(1f))
+                CSegmented(listOf("Pemasukan", "Pengeluaran"), if (summaryKind == "in") 0 else 1, { summaryKind = if (it == 0) "in" else "out" }, fontSize = 14.sp)
             }
         }
 
         // 3) Stat tiles.
         Row(Modifier.fillMaxWidth().padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(9.dp)) {
-            StatTile("Rata-rata/hari", compactRp(perDay))
-            StatTile(if (focus == "out") "Hari terboros" else "Hari teramai", busiestWeekday(focusRecs))
-            StatTile("Transaksi", (if (tab == 0) records.size else focusRecs.size).toLong().grouped())
+            StatTile("history", "Per hari", compactRp(perDay))
+            StatTile("bolt", if (focus == "out") "Hari terboros" else "Hari teramai", busiestWeekday(focusRecs))
+            StatTile("pencil", "Catatan", (if (tab == 0) records.size else focusRecs.size).toLong().grouped())
         }
 
         // 4) Daily line.
         Spacer(Modifier.height(12.dp))
-        CCard(K.SageCard, radius = 26.dp, padding = CardPad) {
+        CCard(K.Card, radius = 20.dp, padding = CardPad) {
             CardHead(if (focus == "out") "Pengeluaran harian" else "Pemasukan harian", "rata-rata ${compactRp(perDay)}")
             if (focusTotal == 0L) {
                 EmptyText(if (focus == "out") "Belum ada pengeluaran di periode ini." else "Belum ada pemasukan di periode ini.")
@@ -245,7 +278,7 @@ fun ReportsScreen(d: AppData, vm: AppViewModel, nav: Nav) {
                 val monthBudget = if (focus == "out") v.budgetTotal else 0L
                 val limit = if (monthBudget > 0) monthBudget / cycleDays(from) else 0L
                 DailyLine(
-                    daily.take(elapsed), slots, if (focus == "out") K.ChartOut else K.ChartIn, K.SageCard, xLabels(mode, from, slots, today),
+                    daily.take(elapsed), slots, if (focus == "out") K.ChartOut else K.ChartIn, K.Card, xLabels(mode, from, slots, today),
                     peakText = { i, amount -> "${fmt(from + i * DAY + DAY / 2, "d MMM")} · ${compactRp(amount)}" },
                     modifier = Modifier.padding(top = 6.dp), limit = limit,
                     limitText = if (limit > 0) "batas ${compactRp(limit)}" else "", today = today,
@@ -256,12 +289,12 @@ fun ReportsScreen(d: AppData, vm: AppViewModel, nav: Nav) {
         // 5) Per category.
         val slices = reportSlices(v, records, focus)
         Spacer(Modifier.height(12.dp))
-        CCard(K.Card, radius = 26.dp, padding = CardPad) {
-            CardHead("Per kategori", action = "Semua ›") { nav.go(R.types(focus)) }
+        CCard(K.Card, radius = 20.dp, padding = CardPad) {
+            CardHead("Per kategori", action = "Semua ›") { openTypes() }
             if (focusTotal == 0L) {
                 EmptyText(if (focus == "out") "Belum ada pengeluaran untuk dibagi per kategori." else "Belum ada pemasukan untuk dibagi per kategori.", icon = "category")
             } else {
-                CategoryDonut(slices, focusTotal, focus, openCat) { nav.go(R.types(focus)) }
+                CategoryDonut(slices, focusTotal, focus, openCat) { openTypes() }
             }
         }
         if (slices.size > 5) {
@@ -269,7 +302,7 @@ fun ReportsScreen(d: AppData, vm: AppViewModel, nav: Nav) {
             CList {
                 slices.forEachIndexed { i, s ->
                     CListRow(
-                        s.icon, s.name, "${percent(s.amount, focusTotal)} · ${s.count} transaksi", divider = i > 0,
+                        s.icon, s.name, "${percent(s.amount, focusTotal)} · ${s.count} catatan", divider = i > 0,
                         onClick = s.cat?.let { c -> { openCat(c) } },
                         trailing = { Text(s.amount.grouped(), fontSize = 15.sp, fontWeight = FontWeight.Bold, color = K.Ink, maxLines = 1) },
                     )
@@ -280,7 +313,7 @@ fun ReportsScreen(d: AppData, vm: AppViewModel, nav: Nav) {
         // 6) Month heatmap (month view only).
         if (mode == "month") {
             Spacer(Modifier.height(12.dp))
-            CCard(K.Card, radius = 26.dp, padding = CardPad) {
+            CCard(K.Card, radius = 20.dp, padding = CardPad) {
                 CardHead(if (focus == "out") "Kalender pengeluaran" else "Kalender pemasukan", fmt(cycleNameMonth(from), "MMMM"))
                 MonthHeatmap(from, daily, elapsed, today)
             }
@@ -289,12 +322,12 @@ fun ReportsScreen(d: AppData, vm: AppViewModel, nav: Nav) {
     }
 
     if (ledgerMenu) {
-        PillMenu(ledgerAnchor.rect, { ledgerMenu = false }) {
-            PillOption("Semua buku", Tone.PEACH, Prefs.ledger == 0L, { Prefs.ledger = 0L; ledgerMenu = false }, icon = "ledger")
+        CDropdown(ledgerAnchor.rect, { ledgerMenu = false }) {
+            DropdownItem("Semua buku", Tone.PEACH, Prefs.ledger == 0L, { Prefs.ledger = 0L; ledgerMenu = false }, icon = "ledger")
             d.activeLedgers.forEach { l ->
-                PillOption(l.name, Tone.of(l.tone), Prefs.ledger == l.id, { Prefs.ledger = l.id; ledgerMenu = false }, icon = l.icon)
+                DropdownItem(l.name, Tone.of(l.tone), Prefs.ledger == l.id, { Prefs.ledger = l.id; ledgerMenu = false }, icon = l.icon)
             }
-            PillOption("Kelola buku kas", Tone.PEACH, false, { ledgerMenu = false; nav.go(R.LEDGERS) }, glyph = Icons.Rounded.Settings)
+            DropdownItem("Kelola buku kas", Tone.PEACH, false, { ledgerMenu = false; nav.go(R.LEDGERS) }, glyph = Icons.Rounded.Settings)
         }
     }
     if (pdfOpen) PdfExportSheet(d, from) { pdfOpen = false }
@@ -358,8 +391,8 @@ private fun CompareLine(txns: List<Txn>, mode: String, from: Long, to: Long, ela
         else -> "Keluar ${if (up) "▲" else "▼"}${abs(change)}% vs $name"
     } + if (elapsed < days) ", pada $elapsed hari pertama" else ""
     Text(
-        text, fontSize = 13.sp, fontWeight = FontWeight.Bold, color = if (up) K.Danger else K.Green, maxLines = 2,
-        modifier = modifier.clip(RoundedCornerShape(50)).background(K.veil(0.6f)).padding(horizontal = 10.dp, vertical = 4.dp),
+        text, fontSize = 13.sp, fontWeight = FontWeight.ExtraBold, color = Color.White, maxLines = 2,
+        modifier = modifier.clip(RoundedCornerShape(12.dp)).background(K.HeroBox).padding(horizontal = 10.dp, vertical = 5.dp),
     )
 }
 
@@ -436,9 +469,9 @@ private fun compactRp(v: Long): String = (if (v < 0) "−" else "") + "Rp" + com
 @Composable
 private fun CardHead(title: String, note: String? = null, action: String? = null, onAction: (() -> Unit)? = null) {
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        Text(title, fontSize = 16.5.sp, fontWeight = FontWeight.ExtraBold, color = K.Ink, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+        Text(title, fontSize = 16.sp, fontWeight = FontWeight.ExtraBold, color = K.Ink, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
         if (note != null) Text(note, fontSize = 12.5.sp, fontWeight = FontWeight.Bold, color = K.Muted, maxLines = 1)
-        if (action != null) Text(action, fontSize = 12.5.sp, fontWeight = FontWeight.ExtraBold, color = K.Green, maxLines = 1, modifier = Modifier.pressable { onAction?.invoke() })
+        if (action != null) Text(action, fontSize = 13.5.sp, fontWeight = FontWeight.ExtraBold, color = K.Navy, maxLines = 1, modifier = Modifier.pressable { onAction?.invoke() })
     }
 }
 
@@ -457,27 +490,12 @@ private fun LegendKey(color: Color, label: String) {
     }
 }
 
-/** Labelled bar on the cash flow card. */
 @Composable
-private fun FlowBar(label: String, value: String, color: Color, fraction: Float, modifier: Modifier) {
-    Column(modifier.fillMaxWidth()) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.size(10.dp).clip(RoundedCornerShape(3.dp)).background(color))
-            Spacer(Modifier.width(6.dp))
-            Text(label, fontSize = 13.sp, fontWeight = FontWeight.Bold, color = K.Ink, modifier = Modifier.weight(1f))
-            Text(value, fontSize = 13.sp, fontWeight = FontWeight.Bold, color = K.Ink, maxLines = 1)
-        }
-        Box(Modifier.padding(top = 5.dp).fillMaxWidth().height(10.dp).clip(RoundedCornerShape(5.dp)).background(FlowTrack)) {
-            if (fraction > 0f) Box(Modifier.fillMaxWidth(fraction).fillMaxHeight().clip(RoundedCornerShape(5.dp)).background(color))
-        }
-    }
-}
-
-@Composable
-private fun RowScope.StatTile(label: String, value: String) {
-    Column(Modifier.weight(1f).clip(RoundedCornerShape(20.dp)).background(K.Card).padding(horizontal = 12.dp, vertical = 12.dp)) {
-        Text(label, fontSize = 12.sp, fontWeight = FontWeight.Bold, color = K.Muted, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
-        Text(value, fontSize = 17.sp, fontWeight = FontWeight.ExtraBold, color = K.Ink, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 2.dp))
+private fun RowScope.StatTile(icon: String, label: String, value: String) {
+    Column(Modifier.weight(1f).soft(RoundedCornerShape(18.dp), 2.dp).clip(RoundedCornerShape(18.dp)).background(K.Card).padding(horizontal = 11.dp, vertical = 12.dp)) {
+        Box(Modifier.padding(bottom = 8.dp).size(34.dp).clip(CircleShape).background(K.Wash), contentAlignment = Alignment.Center) { CatIcon(icon, 22.dp) }
+        Text(label, fontSize = 12.5.sp, fontWeight = FontWeight.Bold, color = K.Muted, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
+        Text(value, fontSize = 16.sp, fontWeight = FontWeight.ExtraBold, color = K.Navy, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 2.dp))
     }
 }
 

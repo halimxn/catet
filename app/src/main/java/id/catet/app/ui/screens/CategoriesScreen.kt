@@ -1,10 +1,10 @@
 package id.catet.app.ui.screens
 
+import id.catet.app.ui.components.*
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -17,7 +17,6 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
@@ -44,25 +43,23 @@ import id.catet.app.data.AppViewModel
 import id.catet.app.data.Category
 import id.catet.app.ui.Nav
 import id.catet.app.ui.R
-import id.catet.app.ui.components.CCard
 import id.catet.app.ui.components.CGroupLabel
 import id.catet.app.ui.components.CList
 import id.catet.app.ui.components.CListRow
 import id.catet.app.ui.components.CRoundButton
-import id.catet.app.ui.components.CTitle
 import id.catet.app.ui.components.CatIcon
 import id.catet.app.ui.components.CatetSheet
-import id.catet.app.ui.components.CreamButton
-import id.catet.app.ui.components.DangerOutlineButton
-import id.catet.app.ui.components.MeowSegmented
+import id.catet.app.ui.components.COutlineButton
+import id.catet.app.ui.components.CDangerButton
+import id.catet.app.ui.components.CSegmented
 import id.catet.app.ui.components.Overlay
-import id.catet.app.ui.components.RedButton
+import id.catet.app.ui.components.CButton
 import id.catet.app.ui.components.pressable
 import id.catet.app.ui.theme.K
 
 /**
- * Category management (R89): back + round "+", big title, Pengeluaran / Pemasukan segmented,
- * a yellow count card, then the main categories in a cream list. Tapping one opens a sheet with
+ * Category management (r7): back + round "+", big title, Pemasukan / Pengeluaran segmented,
+ * "Sering dipakai" grid, then the main categories in a white list. Tapping one opens a sheet with
  * its subcategories, "Tambah subkategori", Hapus and Ubah.
  */
 @Composable
@@ -74,47 +71,48 @@ fun CategoriesScreen(d: AppData, vm: AppViewModel, nav: Nav) {
     val subCount = mains.sumOf { d.subsOf(it.id).size }
     val kindLabel = if (kind == "out") "pengeluaran" else "pemasukan"
 
-    Column(Modifier.fillMaxSize()) {
+    Column(Modifier.fillMaxSize().screenBg(K.Sheet)) {
         Row(Modifier.fillMaxWidth().statusBarsPadding().padding(horizontal = 20.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
             CRoundButton(Icons.Rounded.ChevronLeft, "Kembali", { nav.back() }, size = 44.dp)
-            Spacer(Modifier.weight(1f))
-            CRoundButton(Icons.Rounded.Add, "Tambah kategori", { nav.go(R.categoryAdd(kind)) }, size = 44.dp, outlined = true)
+            Spacer(Modifier.width(12.dp))
+            Text("Kategori", fontSize = 28.sp, fontWeight = FontWeight.ExtraBold, color = K.Ink, modifier = Modifier.weight(1f))
+            Box(
+                Modifier.size(44.dp).clip(CircleShape).background(K.Primary).pressable("Tambah kategori") { nav.go(R.categoryAdd(kind)) },
+                contentAlignment = Alignment.Center,
+            ) { Icon(Icons.Rounded.Add, null, tint = K.OnPrimary, modifier = Modifier.size(24.dp)) }
         }
         Column(
             Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).navigationBarsPadding()
                 .padding(start = 20.dp, end = 20.dp, top = 8.dp, bottom = 32.dp),
         ) {
-            CTitle("Kategori", subtitle = "Atur kategori dan subkategori")
-            Spacer(Modifier.height(16.dp))
-            MeowSegmented(listOf("Pengeluaran", "Pemasukan"), tab, { tab = it }, Modifier.fillMaxWidth(), fill = true)
-            Spacer(Modifier.height(14.dp))
+            // Masuk first, as on every screen; tab 0 is still "out"
+            CSegmented(listOf("Pemasukan", "Pengeluaran"), if (tab == 0) 1 else 0, { tab = if (it == 0) 1 else 0 }, Modifier.fillMaxWidth(), fill = true)
 
-            CCard(K.Yellow, radius = 28.dp, padding = PaddingValues(horizontal = 20.dp, vertical = 18.dp)) {
-                Text("Kategori $kindLabel", fontSize = 16.sp, fontWeight = FontWeight.SemiBold, color = K.Ink2)
-                Spacer(Modifier.height(10.dp))
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    CountStat("Kategori utama", mains.size, Modifier.weight(1f))
-                    Box(Modifier.padding(horizontal = 16.dp).width(1.5.dp).height(46.dp).background(K.YellowLine))
-                    CountStat("Subkategori", subCount, Modifier.weight(1f))
-                }
+            // most used main categories (by number of records), as a quick grid
+            val used = remember(d.allTxns, kind) {
+                d.allTxns.filter { it.kind == kind }.groupingBy { d.rootOf(it.categoryId)?.id }.eachCount()
+            }
+            val top = mains.filter { (used[it.id] ?: 0) > 0 }.sortedByDescending { used[it.id] ?: 0 }.take(4)
+            if (top.isNotEmpty()) {
+                CSection("Sering dipakai", Modifier.padding(top = 26.dp, bottom = 10.dp))
+                CMenuGrid(top.map { c -> GridItem(c.icon, c.name) { openId = c.id } })
             }
 
-            Spacer(Modifier.height(20.dp))
-            CGroupLabel("Kategori utama", right = if (mains.isNotEmpty()) "Ketuk untuk detail" else null)
-            Spacer(Modifier.height(8.dp))
+            Row(Modifier.fillMaxWidth().padding(top = 26.dp, bottom = 10.dp, end = 2.dp), verticalAlignment = Alignment.CenterVertically) {
+                CSection("Semua kategori", Modifier.weight(1f))
+                Text("${mains.size} utama · $subCount sub", fontSize = 13.sp, fontWeight = FontWeight.ExtraBold, color = K.Muted)
+            }
             if (mains.isEmpty()) {
-                Text(
-                    "Belum ada kategori $kindLabel. Ketuk tombol + untuk menambah.",
-                    fontSize = 14.sp, lineHeight = 20.sp, fontWeight = FontWeight.SemiBold, color = K.Muted,
-                    modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp)).background(K.Card)
-                        .pressable { nav.go(R.categoryAdd(kind)) }.padding(16.dp),
+                CNote(
+                    "Belum ada kategori $kindLabel. Ketuk tombol + untuk menambah.", icon = "category",
+                    action = "Tambah kategori", onAction = { nav.go(R.categoryAdd(kind)) },
                 )
             } else {
                 CList {
                     mains.forEachIndexed { i, c ->
-                        val subs = d.subsOf(c.id).size
+                        val subs = d.subsOf(c.id)
                         CListRow(
-                            c.icon, c.name, if (subs > 0) "$subs subkategori" else "Belum ada subkategori",
+                            c.icon, c.name, if (subs.isNotEmpty()) subs.joinToString(", ") { it.name } else "Belum ada subkategori",
                             divider = i > 0, onClick = { openId = c.id },
                         )
                     }
@@ -135,15 +133,6 @@ fun CategoriesScreen(d: AppData, vm: AppViewModel, nav: Nav) {
     }
 }
 
-/** Label over a big green count in the yellow card. */
-@Composable
-private fun CountStat(label: String, value: Int, modifier: Modifier) {
-    Column(modifier) {
-        Text(label, fontSize = 13.sp, fontWeight = FontWeight.Medium, color = K.Muted, maxLines = 1)
-        Text(value.toString(), fontSize = 30.sp, fontWeight = FontWeight.ExtraBold, color = K.Green, maxLines = 1)
-    }
-}
-
 /** Bottom sheet: the main category, its subcategories, "Tambah subkategori", then Hapus (with confirm) / Ubah. */
 @Composable
 private fun CategorySheet(
@@ -155,7 +144,7 @@ private fun CategorySheet(
     Overlay(onDismiss) {
         CatetSheet {
             Row(Modifier.fillMaxWidth().padding(top = 14.dp), verticalAlignment = Alignment.CenterVertically) {
-                Box(Modifier.size(52.dp).clip(CircleShape).background(K.Card), contentAlignment = Alignment.Center) { CatIcon(main.icon, 36.dp) }
+                Box(Modifier.size(52.dp).clip(CircleShape).background(K.Sun), contentAlignment = Alignment.Center) { CatIcon(main.icon, 34.dp) }
                 Spacer(Modifier.width(14.dp))
                 Column(Modifier.weight(1f)) {
                     Text(main.name, fontSize = 22.sp, fontWeight = FontWeight.ExtraBold, color = K.Ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -169,16 +158,14 @@ private fun CategorySheet(
             }
             Spacer(Modifier.height(18.dp))
             if (confirm) {
-                CCard(K.Pink, radius = 22.dp, padding = PaddingValues(16.dp)) {
-                    Text(
-                        "Hapus \"${main.name}\" beserta subkategorinya? Catatan lama tetap ada sebagai Tanpa kategori.",
-                        fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = K.Ink, lineHeight = 21.sp,
-                    )
-                }
+                CNote(
+                    "Catatan lama tetap ada sebagai Tanpa kategori.",
+                    title = "Hapus \"${main.name}\" beserta subkategorinya?", icon = "category", tone = NoteTone.WARN,
+                )
                 Spacer(Modifier.height(18.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    CreamButton("Batal", Modifier.weight(1f)) { confirm = false }
-                    DangerOutlineButton("Hapus", Modifier.weight(1f), filled = true, onClick = onDelete)
+                    COutlineButton("Batal", Modifier.weight(1f)) { confirm = false }
+                    CDangerButton("Hapus", Modifier.weight(1f), filled = true, onClick = onDelete)
                 }
             } else {
                 Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState())) {
@@ -193,8 +180,8 @@ private fun CategorySheet(
                     Spacer(Modifier.height(18.dp))
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    DangerOutlineButton("Hapus", Modifier.weight(1f)) { confirm = true }
-                    RedButton("Ubah", Modifier.weight(1f), onClick = onEdit)
+                    CDangerButton("Hapus", Modifier.weight(1f)) { confirm = true }
+                    CButton("Ubah", Modifier.weight(1f), onClick = onEdit)
                 }
             }
         }
@@ -210,10 +197,10 @@ private fun AddSubRow(divider: Boolean, onClick: () -> Unit) {
             Modifier.fillMaxWidth().height(62.dp).pressable(onClick),
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(13.dp),
         ) {
-            Box(Modifier.size(32.dp).clip(CircleShape).background(K.Tile), contentAlignment = Alignment.Center) {
-                Icon(Icons.Rounded.Add, null, tint = K.Green, modifier = Modifier.size(20.dp))
+            Box(Modifier.size(42.dp).clip(CircleShape).background(K.Wash), contentAlignment = Alignment.Center) {
+                Icon(Icons.Rounded.Add, null, tint = K.Navy, modifier = Modifier.size(22.dp))
             }
-            Text("Tambah subkategori", fontSize = 16.sp, fontWeight = FontWeight.Bold, color = K.Green, maxLines = 1)
+            Text("Tambah subkategori", fontSize = 15.5.sp, fontWeight = FontWeight.ExtraBold, color = K.Navy, maxLines = 1)
         }
     }
 }

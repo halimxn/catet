@@ -104,8 +104,8 @@ object Detector {
         val nm = ctx.getSystemService(NotificationManager::class.java) ?: return
         if (nm.getNotificationChannel(CHANNEL) == null) {
             nm.createNotificationChannel(
-                NotificationChannel(CHANNEL, "Transaksi terdeteksi", NotificationManager.IMPORTANCE_DEFAULT).apply {
-                    description = "Transaksi dari notifikasi bank dan e-wallet, siap dicatat"
+                NotificationChannel(CHANNEL, "Deteksi dari notifikasi", NotificationManager.IMPORTANCE_DEFAULT).apply {
+                    description = "Uang masuk dan keluar dari notifikasi bank dan e-wallet, siap dicatat"
                 },
             )
         }

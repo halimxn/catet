@@ -1,8 +1,8 @@
 package id.catet.app.ui.screens
 
+import id.catet.app.ui.components.*
 import androidx.compose.foundation.layout.Arrangement
 
-import androidx.compose.foundation.shape.CircleShape
 
 import androidx.compose.foundation.layout.fillMaxHeight
 
@@ -13,7 +13,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -26,6 +25,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -79,7 +79,6 @@ import id.catet.app.data.short
 import id.catet.app.data.startOfDay
 import id.catet.app.ui.Nav
 import id.catet.app.ui.R
-import id.catet.app.ui.components.CCard
 import id.catet.app.ui.components.CChip
 import id.catet.app.ui.components.CGroupLabel
 import id.catet.app.ui.components.CList
@@ -89,9 +88,9 @@ import id.catet.app.ui.components.CSection
 import id.catet.app.ui.components.CTitle
 import id.catet.app.ui.components.CatIcon
 import id.catet.app.ui.components.Money
-import id.catet.app.ui.components.MeowSegmented
-import id.catet.app.ui.components.PillMenu
-import id.catet.app.ui.components.PillOption
+import id.catet.app.ui.components.CSegmented
+import id.catet.app.ui.components.CDropdown
+import id.catet.app.ui.components.DropdownItem
 import id.catet.app.ui.components.ProgressBar
 import id.catet.app.ui.components.accountIcon
 import id.catet.app.ui.components.anchor
@@ -201,7 +200,8 @@ internal fun AssetChartCard(
         chipColor = chipBg
     }
 
-    Column(modifier.fillMaxWidth().clip(RoundedCornerShape(24.dp)).background(bg).padding(padding)) {
+    val shape = RoundedCornerShape(if (bg == K.Card) 14.dp else 24.dp)
+    Column(modifier.fillMaxWidth().let { if (bg == K.Card) it.soft(shape) else it }.clip(shape).background(bg).padding(padding)) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             if (leading != null) {
                 leading()
@@ -233,14 +233,14 @@ internal fun AssetChartCard(
             )
         }
         Spacer(Modifier.height(12.dp))
-        MeowSegmented(listOf("Bersih", "Keluar", "Masuk"), mode, onMode, Modifier.fillMaxWidth(), fill = true)
+        CSegmented(listOf("Bersih", "Keluar", "Masuk"), mode, onMode, Modifier.fillMaxWidth(), fill = true)
         Spacer(Modifier.height(16.dp))
         AssetChart(series, mode, chartHeight)
     }
     if (menu) {
-        PillMenu(rangeAnchor.rect, { menu = false }, title = "Rentang waktu") {
+        CDropdown(rangeAnchor.rect, { menu = false }, title = "Rentang waktu") {
             ASSET_RANGE_LABELS.forEachIndexed { i, label ->
-                PillOption(label, Tone.PEACH, i == range, { onRange(i); menu = false })
+                DropdownItem(label, Tone.PEACH, i == range, { onRange(i); menu = false })
             }
         }
     }
@@ -379,7 +379,7 @@ private fun AssetChart(series: AssetSeries, mode: Int, height: Dp) {
                         drawPath(area, Brush.verticalGradient(listOf(color.copy(alpha = .35f), color.copy(alpha = 0f)), startY = g.top, endY = zero))
                         drawPath(line, color, style = Stroke(3.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round))
                         val p = pts[if (sel in 0 until n) sel else n - 1]
-                        drawCircle(K.OnGreen, 5.dp.toPx(), p)
+                        drawCircle(K.OnPrimary, 5.dp.toPx(), p)
                         drawCircle(color, 5.dp.toPx(), p, style = Stroke(3.dp.toPx()))
                     }
                 }
@@ -389,14 +389,14 @@ private fun AssetChart(series: AssetSeries, mode: Int, height: Dp) {
                     val date = if (span > DAY_MS) "${fmt(start, "d MMM")} – ${fmt(start + span - 1, "d MMM")}" else fmt(start, "d MMM yyyy")
                     PinAt({ w, h -> val g = chartGeo(w, h, n, bars, lo, hi); Offset(g.x(i), g.y(if (bars) maxOf(values[i], 0L) else values[i])) }) {
                         Column(Modifier.clip(RoundedCornerShape(12.dp)).background(K.Ink).padding(horizontal = 10.dp, vertical = 6.dp)) {
-                            Text(date, fontSize = 12.sp, lineHeight = 16.sp, fontWeight = FontWeight.SemiBold, color = K.OnGreen.copy(alpha = .75f), maxLines = 1, softWrap = false)
-                            Text(assetAmount(values[i]), fontSize = 15.sp, lineHeight = 20.sp, fontWeight = FontWeight.Bold, color = K.OnGreen, maxLines = 1, softWrap = false)
+                            Text(date, fontSize = 12.sp, lineHeight = 16.sp, fontWeight = FontWeight.SemiBold, color = K.OnPrimary.copy(alpha = .75f), maxLines = 1, softWrap = false)
+                            Text(assetAmount(values[i]), fontSize = 15.sp, lineHeight = 20.sp, fontWeight = FontWeight.Bold, color = K.OnPrimary, maxLines = 1, softWrap = false)
                         }
                     }
                 } else if (!bars) {
                     PinAt({ w, h -> val g = chartGeo(w, h, n, false, lo, hi); Offset(g.x(n - 1), g.y(values[n - 1])) }) {
                         Text(
-                            values[n - 1].short(), fontSize = 12.sp, lineHeight = 16.sp, fontWeight = FontWeight.Bold, color = K.OnGreen,
+                            values[n - 1].short(), fontSize = 12.sp, lineHeight = 16.sp, fontWeight = FontWeight.Bold, color = K.OnPrimary,
                             maxLines = 1, softWrap = false,
                             modifier = Modifier.clip(RoundedCornerShape(10.dp)).background(K.Ink).padding(horizontal = 8.dp, vertical = 2.dp),
                         )
@@ -467,8 +467,8 @@ private fun accountTypeLabel(a: Account): String = when (a.type) {
 private fun money(v: Long, hidden: Boolean): String = if (hidden) (if (v < 0) "−" else "") + "Rp•••••" else v.rupiah()
 
 /**
- * Aset tab: title with transfer + add account, the yellow net-worth card (eye hides amounts),
- * accounts grouped by type in cream lists, then the net-worth / spending / income chart and the savings goals.
+ * Aset tab: title with transfer + add account, the blue net-worth hero card (eye hides amounts),
+ * accounts grouped by type in white lists, then the net-worth / spending / income chart and the savings goals.
  */
 @Composable
 fun AssetsScreen(d: AppData, vm: AppViewModel, nav: Nav) {
@@ -498,50 +498,45 @@ fun AssetsScreen(d: AppData, vm: AppViewModel, nav: Nav) {
         Spacer(Modifier.height(14.dp))
 
         // net worth
-        CCard(K.Yellow, radius = 28.dp, padding = PaddingValues(horizontal = 20.dp, vertical = 18.dp)) {
+        CHero(blob = false, dot = true) {
             Row(
                 Modifier.clip(RoundedCornerShape(10.dp)).pressable { Prefs.hideAmounts = !hidden },
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Text("Kekayaan bersih", fontSize = 16.sp, fontWeight = FontWeight.SemiBold, color = K.Ink2)
+                Text("Kekayaan bersih", fontSize = 14.5.sp, fontWeight = FontWeight.Medium, color = Color.White.copy(alpha = .92f))
                 Spacer(Modifier.width(7.dp))
                 Icon(
                     if (hidden) Icons.Rounded.VisibilityOff else Icons.Rounded.Visibility,
                     contentDescription = if (hidden) "Tampilkan nominal" else "Sembunyikan nominal",
-                    tint = K.Ink2, modifier = Modifier.size(18.dp),
+                    tint = Color.White, modifier = Modifier.size(19.dp),
                 )
             }
-            Spacer(Modifier.height(4.dp))
-            Money(net, 44.sp, color = if (net < 0) K.Danger else K.Green, hidden = hidden)
-            if (net > 0 && invest > 0) Row(Modifier.padding(top = 12.dp).fillMaxWidth().height(10.dp), horizontalArrangement = Arrangement.spacedBy(3.dp)) {
-                if (cash > 0) Box(Modifier.weight(cash.toFloat()).fillMaxHeight().clip(RoundedCornerShape(5.dp)).background(K.Gold))
-                Box(Modifier.weight(invest.toFloat()).fillMaxHeight().clip(RoundedCornerShape(5.dp)).background(K.SageMid))
+            Money(net, 40.sp, Modifier.padding(top = 10.dp), color = Color.White, hidden = hidden)
+            if (net > 0 && invest > 0) Row(Modifier.padding(top = 12.dp).fillMaxWidth().height(8.dp), horizontalArrangement = Arrangement.spacedBy(3.dp)) {
+                if (cash > 0) Box(Modifier.weight(cash.toFloat()).fillMaxHeight().clip(RoundedCornerShape(5.dp)).background(K.Sun))
+                Box(Modifier.weight(invest.toFloat()).fillMaxHeight().clip(RoundedCornerShape(5.dp)).background(Color.White))
             }
-            Spacer(Modifier.height(10.dp))
+            Spacer(Modifier.height(12.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                NetBox("Uang", K.Gold, money(cash, hidden), Modifier.weight(1f))
-                NetBox("Investasi", K.SageMid, if (Prefs.showInvest) money(d.investValue, hidden) else "disembunyikan", Modifier.weight(1f), dim = !Prefs.showInvest)
+                HeroBox("● Uang", money(cash, hidden), Modifier.weight(1f))
+                HeroBox("○ Investasi", if (Prefs.showInvest) money(d.investValue, hidden) else "disembunyikan", Modifier.weight(1f))
             }
             if (d.liabilitiesTotal < 0) Text(
-                "Termasuk utang ${money(abs(d.liabilitiesTotal), hidden)}", fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = K.OnYellow,
-                modifier = Modifier.padding(top = 8.dp, start = 2.dp),
+                "Termasuk utang ${money(abs(d.liabilitiesTotal), hidden)}", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = Color.White,
+                modifier = Modifier.padding(top = 10.dp, start = 2.dp),
             )
         }
 
         // money
-        Row(Modifier.fillMaxWidth().padding(top = 24.dp, start = 2.dp, end = 2.dp), verticalAlignment = Alignment.CenterVertically) {
-            CatIcon("wallet", 26.dp)
-            Spacer(Modifier.width(8.dp))
-            Text("Uang", fontSize = 20.sp, fontWeight = FontWeight.ExtraBold, color = K.Ink, modifier = Modifier.weight(1f))
+        Row(Modifier.fillMaxWidth().padding(top = 24.dp, end = 2.dp), verticalAlignment = Alignment.CenterVertically) {
+            CSection("Uang", Modifier.weight(1f))
             Text(money(cash, hidden), fontSize = 15.sp, fontWeight = FontWeight.ExtraBold, color = K.Ink2)
         }
         if (d.accounts.isEmpty()) {
-            Spacer(Modifier.height(16.dp))
-            Text(
-                "Belum ada akun. Ketuk tombol + untuk menambah dompet, rekening atau e-wallet.",
-                fontSize = 14.sp, lineHeight = 20.sp, fontWeight = FontWeight.SemiBold, color = K.Muted,
-                modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp)).background(K.Card)
-                    .pressable { nav.go(R.accountEdit()) }.padding(16.dp),
+            Spacer(Modifier.height(12.dp))
+            CNote(
+                "Belum ada akun. Ketuk tombol + untuk menambah dompet, rekening, atau e-wallet.", icon = "wallet",
+                action = "Tambah akun", onAction = { nav.go(R.accountEdit()) },
             )
         }
         groups.forEachIndexed { gi, g ->
@@ -564,21 +559,24 @@ fun AssetsScreen(d: AppData, vm: AppViewModel, nav: Nav) {
         }
 
         // debts summary
-        Row(
-            Modifier.padding(top = 12.dp).fillMaxWidth().clip(RoundedCornerShape(22.dp)).background(K.Card).pressable { nav.go(R.DEBTS) }.padding(horizontal = 16.dp, vertical = 13.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            CatIcon("card", 30.dp)
-            Spacer(Modifier.width(12.dp))
-            Column(Modifier.weight(1f)) {
-                Text("Utang & piutang", fontSize = 15.sp, fontWeight = FontWeight.ExtraBold, color = K.Ink)
-                val overdue = d.debtStates.count { it.overdueDays > 0 }
-                Text(
-                    if (d.receivable == 0L && d.payable == 0L) "Catat pinjaman atau patungan" else "Piutang ${money(d.receivable, hidden)} · utang ${money(d.payable, hidden)}" + if (overdue > 0) " · $overdue lewat" else "",
-                    fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = if (overdue > 0) K.Danger else K.Muted, maxLines = 1,
-                )
+        val overdue = d.debtStates.count { it.overdueDays > 0 }
+        CList(Modifier.padding(top = 14.dp)) {
+            CListRow(
+                "card", "Utang & piutang",
+                if (d.receivable == 0L && d.payable == 0L) "Catat pinjaman atau patungan" else "Piutang ${money(d.receivable, hidden)} · utang ${money(d.payable, hidden)}",
+                divider = false, onClick = { nav.go(R.DEBTS) },
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    if (overdue > 0) {
+                        Text(
+                            "$overdue lewat", fontSize = 12.sp, fontWeight = FontWeight.ExtraBold, color = K.Danger, maxLines = 1,
+                            modifier = Modifier.clip(RoundedCornerShape(50)).background(K.DangerSoft).padding(horizontal = 9.dp, vertical = 3.dp),
+                        )
+                        Spacer(Modifier.width(8.dp))
+                    }
+                    Text("›", fontSize = 22.sp, fontWeight = FontWeight.Bold, color = K.Muted)
+                }
             }
-            Text("›", fontSize = 20.sp, fontWeight = FontWeight.Bold, color = K.Muted)
         }
 
         // investments
@@ -586,8 +584,8 @@ fun AssetsScreen(d: AppData, vm: AppViewModel, nav: Nav) {
 
         // chart
         Spacer(Modifier.height(26.dp))
-        Row(Modifier.fillMaxWidth().padding(horizontal = 2.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text("Grafik", fontSize = 20.sp, fontWeight = FontWeight.ExtraBold, color = K.Ink, modifier = Modifier.weight(1f))
+        Row(Modifier.fillMaxWidth().padding(end = 2.dp), verticalAlignment = Alignment.CenterVertically) {
+            CSection("Grafik", Modifier.weight(1f))
             Spacer(Modifier.width(10.dp))
             val current = d.ledger(ledgerId)
             CChip(
@@ -596,17 +594,16 @@ fun AssetsScreen(d: AppData, vm: AppViewModel, nav: Nav) {
             ) { ledgerMenu = true }
         }
         Spacer(Modifier.height(10.dp))
-        AssetChartCard(series, net, mode, { mode = it }, range, { range = it }, bg = K.Card, chipBg = K.Sheet, padding = 18.dp)
+        AssetChartCard(series, net, mode, { mode = it }, range, { range = it }, bg = K.Card, chipBg = K.Field, padding = 18.dp)
 
         // savings goals
         Spacer(Modifier.height(26.dp))
         CSection("Target tabungan", action = "Lihat semua", onAction = { nav.go(R.GOALS) })
         Spacer(Modifier.height(10.dp))
         if (d.goals.isEmpty()) {
-            Text(
-                "Belum ada target. Ketuk di sini untuk membuat target tabungan pertama.",
-                fontSize = 14.sp, lineHeight = 20.sp, fontWeight = FontWeight.SemiBold, color = K.Muted,
-                modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp)).background(K.Card).pressable { nav.go(R.GOALS) }.padding(16.dp),
+            CNote(
+                "Belum ada target. Buat target tabungan pertamamu.", icon = "jar",
+                action = "Buat target", onAction = { nav.go(R.GOALS) },
             )
         } else {
             CList {
@@ -618,26 +615,17 @@ fun AssetsScreen(d: AppData, vm: AppViewModel, nav: Nav) {
     }
 
     if (ledgerMenu) {
-        PillMenu(ledgerAnchor.rect, { ledgerMenu = false }) {
-            PillOption("Semua buku", Tone.PEACH, ledgerId == 0L, { Prefs.ledger = 0L; ledgerMenu = false }, icon = "ledger")
+        CDropdown(ledgerAnchor.rect, { ledgerMenu = false }) {
+            DropdownItem("Semua buku", Tone.PEACH, ledgerId == 0L, { Prefs.ledger = 0L; ledgerMenu = false }, icon = "ledger")
             d.activeLedgers.forEach { l ->
-                PillOption(l.name, Tone.of(l.tone), ledgerId == l.id, { Prefs.ledger = l.id; ledgerMenu = false }, icon = l.icon)
+                DropdownItem(l.name, Tone.of(l.tone), ledgerId == l.id, { Prefs.ledger = l.id; ledgerMenu = false }, icon = l.icon)
             }
-            PillOption("Kelola buku kas", Tone.PEACH, false, { ledgerMenu = false; nav.go(R.LEDGERS) }, glyph = Icons.Rounded.Settings)
+            DropdownItem("Kelola buku kas", Tone.PEACH, false, { ledgerMenu = false; nav.go(R.LEDGERS) }, glyph = Icons.Rounded.Settings)
         }
     }
 }
 
-/** "Aset / Rp25.300.000" column of the net-worth card. */
-@Composable
-private fun HeroStat(label: String, value: String, color: Color, modifier: Modifier) {
-    Column(modifier) {
-        Text(label, fontSize = 13.5.sp, fontWeight = FontWeight.SemiBold, color = K.Muted, maxLines = 1)
-        Text(value, fontSize = 17.sp, fontWeight = FontWeight.ExtraBold, color = color, maxLines = 1, overflow = TextOverflow.Ellipsis)
-    }
-}
-
-/** Savings goal row in a cream list: icon, name, "Rp6.000.000 dari Rp7.000.000", progress bar, percent. */
+/** Savings goal row in a white list: icon, name, "Rp6.000.000 dari Rp7.000.000", progress bar, percent. */
 @Composable
 private fun GoalRow(g: Goal, divider: Boolean, hidden: Boolean, onClick: () -> Unit) {
     val frac = if (g.target > 0) (g.saved.toFloat() / g.target).coerceIn(0f, 1f) else 0f
@@ -645,7 +633,7 @@ private fun GoalRow(g: Goal, divider: Boolean, hidden: Boolean, onClick: () -> U
     Column {
         if (divider) Box(Modifier.fillMaxWidth().height(1.dp).background(K.Line))
         Row(Modifier.fillMaxWidth().pressable(onClick).padding(vertical = 14.dp), verticalAlignment = Alignment.CenterVertically) {
-            CatIcon(g.icon, 32.dp)
+            Box(Modifier.size(42.dp).clip(CircleShape).background(K.Wash), contentAlignment = Alignment.Center) { CatIcon(g.icon, 27.dp) }
             Spacer(Modifier.width(13.dp))
             Column(Modifier.weight(1f)) {
                 Text(g.name, fontSize = 16.sp, fontWeight = FontWeight.Bold, color = K.Ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -654,23 +642,10 @@ private fun GoalRow(g: Goal, divider: Boolean, hidden: Boolean, onClick: () -> U
                     color = K.Muted, maxLines = 1, overflow = TextOverflow.Ellipsis,
                 )
                 Spacer(Modifier.height(8.dp))
-                ProgressBar(frac, K.Green, track = K.SageMid.copy(alpha = .45f), height = 6.dp)
+                ProgressBar(frac, K.Primary, track = K.PrimaryMid.copy(alpha = .45f), height = 6.dp)
             }
             Spacer(Modifier.width(13.dp))
             Text("$pct%", fontSize = 16.sp, fontWeight = FontWeight.ExtraBold, color = K.Ink, maxLines = 1, softWrap = false)
         }
-    }
-}
-
-/** Uang / Investasi box on the net worth card. */
-@Composable
-private fun NetBox(label: String, dot: Color, value: String, modifier: Modifier, dim: Boolean = false) {
-    Column(modifier.clip(RoundedCornerShape(16.dp)).background(K.veil(0.60f)).padding(horizontal = 12.dp, vertical = 8.dp).let { if (dim) it.alpha(0.5f) else it }) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.size(8.dp).clip(CircleShape).background(dot))
-            Spacer(Modifier.width(6.dp))
-            Text(label, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = K.OnYellow)
-        }
-        Text(value, fontSize = 15.5.sp, fontWeight = FontWeight.ExtraBold, color = K.Ink, maxLines = 1)
     }
 }

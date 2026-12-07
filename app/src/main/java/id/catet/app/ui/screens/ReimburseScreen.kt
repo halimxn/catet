@@ -1,6 +1,7 @@
 package id.catet.app.ui.screens
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -9,9 +10,11 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -27,6 +30,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -34,20 +38,23 @@ import androidx.compose.ui.unit.sp
 import id.catet.app.data.AppData
 import id.catet.app.data.AppViewModel
 import id.catet.app.data.Txn
+import id.catet.app.data.grouped
 import id.catet.app.ui.Nav
 import id.catet.app.ui.R
-import id.catet.app.ui.components.CCard
+import id.catet.app.ui.components.CHero
 import id.catet.app.ui.components.CRoundButton
 import id.catet.app.ui.components.CTitle
 import id.catet.app.ui.components.CatIcon
-import id.catet.app.ui.components.MeowSegmented
+import id.catet.app.ui.components.HeroBox
+import id.catet.app.ui.components.CSegmented
 import id.catet.app.ui.components.Money
 import id.catet.app.ui.components.RecordDetailCard
 import id.catet.app.ui.components.RecordTimeline
+import id.catet.app.ui.components.screenBg
 import id.catet.app.ui.theme.K
 
 /**
- * Reimburse: yellow summary (still waiting vs already paid back), a Menunggu / Sudah diganti segment,
+ * Reimburse: blue hero summary (still waiting vs already paid back), a Menunggu / Sudah diganti segment,
  * then the records as a timeline. Opening a record shows the detail sheet where it can be marked as paid back.
  */
 @Composable
@@ -58,7 +65,7 @@ fun ReimburseScreen(d: AppData, vm: AppViewModel, nav: Nav) {
     val done = d.reimbursed
     val list = if (tab == 0) waiting else done
 
-    Column(Modifier.fillMaxSize().background(K.Bg)) {
+    Column(Modifier.fillMaxSize().screenBg(K.Sheet)) {
         Row(Modifier.fillMaxWidth().statusBarsPadding().padding(horizontal = 20.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
             CRoundButton(Icons.Rounded.ChevronLeft, "Kembali", { nav.back() }, size = 46.dp)
         }
@@ -66,36 +73,30 @@ fun ReimburseScreen(d: AppData, vm: AppViewModel, nav: Nav) {
             CTitle("Reimburse", Modifier.padding(start = 20.dp, end = 20.dp, top = 8.dp), subtitle = "Pengeluaran yang akan diganti")
             Spacer(Modifier.height(14.dp))
 
-            CCard(K.Yellow, Modifier.padding(horizontal = 20.dp), radius = 28.dp) {
+            CHero(Modifier.padding(horizontal = 20.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
-                        Text("Belum kembali", fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = K.Ink2)
+                        Text("Belum diganti", fontSize = 14.5.sp, fontWeight = FontWeight.Medium, color = Color.White.copy(alpha = .92f))
                         Spacer(Modifier.height(2.dp))
-                        Money(waiting.sumOf { it.amount }, 38.sp)
-                        Text("${waiting.size} catatan menunggu", fontSize = 13.sp, fontWeight = FontWeight.Medium, color = K.Muted, maxLines = 1)
+                        Money(waiting.sumOf { it.amount }, 38.sp, color = Color.White)
+                        Text("${waiting.size} catatan menunggu", fontSize = 13.sp, fontWeight = FontWeight.Medium, color = Color.White.copy(alpha = .92f), maxLines = 1)
                     }
                     Spacer(Modifier.width(12.dp))
-                    CatIcon("reimburse", 52.dp)
+                    Box(Modifier.size(52.dp).clip(CircleShape).background(K.HeroBox), contentAlignment = Alignment.Center) {
+                        CatIcon("reimburse", 34.dp, onBlue = true)
+                    }
                 }
                 Spacer(Modifier.height(14.dp))
-                Spacer(Modifier.fillMaxWidth().height(1.5.dp).background(K.YellowLine))
-                Spacer(Modifier.height(12.dp))
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Column(Modifier.weight(1f)) {
-                        Text("Sudah kembali", fontSize = 13.5.sp, fontWeight = FontWeight.SemiBold, color = K.Muted, maxLines = 1)
-                        Text("${done.size} catatan", fontSize = 13.sp, fontWeight = FontWeight.Medium, color = K.Muted, maxLines = 1)
-                    }
-                    Money(done.sumOf { it.amount }, 20.sp, color = K.Ink)
-                }
+                HeroBox("Sudah diganti · ${done.size} catatan", "Rp" + done.sumOf { it.amount }.grouped(), Modifier.fillMaxWidth())
             }
 
-            Spacer(Modifier.height(16.dp))
-            MeowSegmented(listOf("Menunggu", "Sudah diganti"), tab, { tab = it }, Modifier.padding(horizontal = 20.dp).fillMaxWidth(), fill = true)
+            Spacer(Modifier.height(14.dp))
+            CSegmented(listOf("Menunggu", "Sudah diganti"), tab, { tab = it }, Modifier.padding(horizontal = 20.dp).fillMaxWidth(), fill = true)
             Spacer(Modifier.height(16.dp))
 
             if (list.isEmpty()) {
-                if (tab == 0) ReimburseEmpty("Belum ada reimburse", "Aktifkan Reimburse saat mencatat pengeluaran yang akan diganti kantor atau teman.")
-                else ReimburseEmpty("Belum ada yang diganti", "Catatan yang sudah dibayar kembali akan pindah ke sini.")
+                if (tab == 0) ReimburseEmpty("Belum ada reimburse", "Pilih Reimburse di menu ⋯ saat mencatat pengeluaran yang akan diganti kantor atau teman.")
+                else ReimburseEmpty("Belum ada yang diganti", "Catatan yang sudah diganti akan pindah ke sini.")
             } else {
                 if (tab == 0) {
                     Text(
@@ -107,7 +108,7 @@ fun ReimburseScreen(d: AppData, vm: AppViewModel, nav: Nav) {
                     RecordTimeline(d, list, onOpen = { open = it }, withYear = true)
                 }
             }
-            Spacer(Modifier.navigationBarsPadding().height(24.dp))
+            Spacer(Modifier.navigationBarsPadding().height(100.dp))
         }
     }
 
@@ -120,7 +121,7 @@ fun ReimburseScreen(d: AppData, vm: AppViewModel, nav: Nav) {
     }
 }
 
-/** Empty state on a cream card: two-tone sticker, bold title, muted hint (no mascot). */
+/** Empty state on a white card: two-tone sticker, bold title, muted hint (no mascot). */
 @Composable
 private fun ReimburseEmpty(title: String, text: String) {
     Column(

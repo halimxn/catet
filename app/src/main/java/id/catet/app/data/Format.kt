@@ -65,13 +65,6 @@ fun dayLabel(time: Long): String {
     }
 }
 
-fun greeting(): String = when (Calendar.getInstance().get(Calendar.HOUR_OF_DAY)) {
-    in 4..10 -> "Selamat pagi"
-    in 11..14 -> "Selamat siang"
-    in 15..17 -> "Selamat sore"
-    else -> "Selamat malam"
-}
-
 /** Monday-first weeks (common in Indonesia). */
 fun startOfWeek(time: Long = System.currentTimeMillis()): Long = Calendar.getInstance().apply {
     timeInMillis = startOfDay(time)

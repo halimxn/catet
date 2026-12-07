@@ -127,7 +127,7 @@ object AutoBackup {
         fun row(vararg cells: String) {
             sb.append(cells.joinToString(",") { "\"" + it.replace("\"", "\"\"") + "\"" }).append("\r\n")
         }
-        row("Tanggal", "Jam", "Jenis", "Kategori", "Subkategori", "Akun", "Ke akun", "Buku kas", "Nominal", "Biaya", "Catatan", "Reimburse", "Bookmark")
+        row("Tanggal", "Jam", "Jenis", "Kategori", "Subkategori", "Akun", "Ke akun", "Buku kas", "Nominal", "Biaya", "Keterangan", "Reimburse", "Bookmark")
         dao.allTransactions().sortedBy { it.time }.forEach { t ->
             val c = t.categoryId?.let { cats[it] }
             val main = if (c != null && c.parentId != 0L) cats[c.parentId] else c
@@ -164,9 +164,7 @@ object AutoBackup {
         dao.clearTxns(); dao.clearBills(); dao.clearGoals(); dao.clearBudgets()
         dao.clearCategories(); dao.clearAccounts(); dao.clearLedgers()
         dao.clearHoldings(); dao.clearInvTxns(); dao.clearDebts(); dao.clearDebtPays(); dao.clearDetected()
-        dao.insertLedgers(listOf(Ledger(1, "Harian", "ledger", "PEACH", sortOrder = 1)))
-        dao.insertCategories(Seed.categories())
-        dao.insertAccounts(listOf(Account(name = "Dompet", type = "cash", openingBalance = 0, tone = "BUTTER")))
+        Seed.defaults(dao)
         withContext(Dispatchers.Main) {
             Prefs.ledger = 0L
             Prefs.autoBackup = false

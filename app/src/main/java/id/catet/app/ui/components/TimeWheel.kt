@@ -42,7 +42,7 @@ private fun LazyListState.centered(rowPx: Float): Int =
     firstVisibleItemIndex + if (firstVisibleItemScrollOffset > rowPx / 2) 1 else 0
 
 /**
- * "Pilih jam" (R89): hour and minute scroll wheels in a sage card with a white middle band,
+ * "Pilih jam" (r7): hour and minute scroll wheels in a white card with a light blue middle band,
  * quick-minute chips (:00 :15 :30 :45), Sekarang / −1 jam / +1 jam, then Batal / "Pilih HH.mm".
  */
 @Composable
@@ -66,32 +66,32 @@ fun TimePickerCard(
     Overlay(onDismiss) {
         CatetSheet {
             SheetHeader("Pilih jam", onDismiss, size = 21)
-            Text("Gulir angka, atau pakai pilihan cepat", fontSize = 13.sp, color = K.Muted)
+            Text("Gulir angka atau pakai pilihan cepat.", fontSize = 13.sp, color = K.Muted)
 
             androidx.compose.foundation.layout.Column(
-                Modifier.fillMaxWidth().padding(top = 14.dp).clip(RoundedCornerShape(26.dp)).background(K.SageCard).padding(12.dp),
+                Modifier.fillMaxWidth().padding(top = 14.dp).soft(RoundedCornerShape(14.dp)).clip(RoundedCornerShape(14.dp)).background(K.Card).padding(12.dp),
             ) {
                 Row(Modifier.fillMaxWidth()) {
                     WheelLabel("Jam", Modifier.weight(1f)); Spacer(Modifier.width(18.dp)); WheelLabel("Menit", Modifier.weight(1f))
                 }
                 Box(Modifier.fillMaxWidth().padding(top = 4.dp).height(ROW * 3)) {
-                    Box(Modifier.fillMaxWidth().padding(top = ROW).height(ROW).clip(RoundedCornerShape(18.dp)).background(K.Tile))
+                    Box(Modifier.fillMaxWidth().padding(top = ROW).height(ROW).clip(RoundedCornerShape(15.dp)).background(K.Field))
                     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                         Wheel(hours, 24, hour, Modifier.weight(1f))
-                        Text(":", fontSize = 28.sp, fontWeight = FontWeight.ExtraBold, color = K.Green, modifier = Modifier.width(18.dp), textAlign = TextAlign.Center)
+                        Text(":", fontSize = 28.sp, fontWeight = FontWeight.ExtraBold, color = K.Navy, modifier = Modifier.width(18.dp), textAlign = TextAlign.Center)
                         Wheel(minutes, 60, minute, Modifier.weight(1f))
                     }
                 }
                 Text("Menit cepat", fontSize = 12.sp, fontWeight = FontWeight.ExtraBold, color = K.Ink2, modifier = Modifier.padding(start = 2.dp, top = 12.dp, bottom = 6.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     listOf(0, 15, 30, 45).forEach { m ->
-                        TimeChip(":%02d".format(m), Modifier.weight(1f), if (minute == m) K.Green else K.Tile, if (minute == m) K.OnGreen else K.Ink) { go(hour, m) }
+                        TimeChip(":%02d".format(m), Modifier.weight(1f), if (minute == m) K.Primary else K.Field, if (minute == m) K.OnPrimary else K.Ink) { go(hour, m) }
                     }
                 }
             }
 
             Row(Modifier.padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                TimeChip("Sekarang", Modifier.weight(1f), K.Yellow, K.Ink) {
+                TimeChip("Sekarang", Modifier.weight(1f), K.SunSoft, K.Ink) {
                     val c = Calendar.getInstance(); go(c.get(Calendar.HOUR_OF_DAY), c.get(Calendar.MINUTE))
                 }
                 TimeChip("−1 jam", Modifier.weight(1f), K.Field, K.Ink) { go((hour + 23) % 24, minute) }
@@ -99,8 +99,8 @@ fun TimePickerCard(
             }
 
             Row(Modifier.fillMaxWidth().padding(top = 16.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                CreamButton("Batal", Modifier.weight(1f), onClick = onDismiss)
-                RedButton("Pilih %02d.%02d".format(hour, minute), Modifier.weight(1f)) {
+                COutlineButton("Batal", Modifier.weight(1f), onClick = onDismiss)
+                CButton("Pilih %02d.%02d".format(hour, minute), Modifier.weight(1f)) {
                     onConfirm(hour, minute)
                     onDismiss()
                 }
@@ -129,7 +129,7 @@ private fun Wheel(state: LazyListState, count: Int, selected: Int, modifier: Mod
                     "%02d".format(i),
                     fontSize = when (d) { 0 -> 32.sp; 1 -> 22.sp; else -> 18.sp },
                     fontWeight = FontWeight.ExtraBold,
-                    color = when (d) { 0 -> K.Green; 1 -> K.Green.copy(alpha = 0.55f); else -> K.SageMid },
+                    color = when (d) { 0 -> K.Primary; 1 -> K.Primary.copy(alpha = 0.55f); else -> K.PrimaryMid },
                 )
             }
         }
